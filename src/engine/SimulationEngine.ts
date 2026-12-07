@@ -1,0 +1,390 @@
+import type { EquipmentId } from '../types/shelter.types.ts';
+import type {
+  AdvanceResult,
+  DailyDecisions,
+  SimulationContent,
+  SimulationState,
+} from '../types/simulation.types.ts';
+import { getDisasterModule } from './DisasterRegistry.ts';
+import { createEquipmentState, equipmentDefinition, isEquipmentId } from './equipment.ts';
+import { checkThresholds, rollEvents } from './EventEngine.ts';
+import {
+  applyMedicalCare,
+  canWork,
+  createInitialHuman,
+  effectiveActivity,
+  resolveIllness,
+  stepHuman,
+} from './HumanEngine.ts';
+import { appendLog, type LogDraft } from './log.ts';
+import { summarizeSelection } from './PreparationEngine.ts';
+import { initialStreamState, normalizeSeed, RandomGenerator } from './RandomGenerator.ts';
+import { applyLeak, clampResources, drinkWater, eatFood, getCapacities } from './ResourceEngine.ts';
+import {
+  applyStructuralDecay,
+  applyWear,
+  computeWeather,
+  maintainableEquipment,
+  performMaintenance,
+  runPowerSystem,
+  updateEnvironment,
+} from './ShelterEngine.ts';
+import {
+  getTimeInfo,
+  hoursUntilNextDay,
+  isSleepHour,
+  sleepHours,
+  totalTicks,
+} from './TimeEngine.ts';
+import { validateContent } from './validateContent.ts';
+
+/**
+ * SimulationEngine — the single entry point the UI talks to.
+ *
+ * Public functions are pure: they take a state and return a new one. Internally each call
+ * clones the state once and the sub-engines mutate that private draft hour by hour.
+ *
+ * Hour order (fixed, so results are reproducible):
+ *  1. day rollover (weather, slow decay)   5. leaks
+ *  2. disaster hazards (aftershocks)       6. meals and drinking
+ *  3. random events                        7. maintenance work
+ *  4. electricity and water treatment      8. indoor environment
+ *                                          9. physiology, medical care, wear, notices
+ */
+
+export const SAVE_SCHEMA_VERSION = 1;
+
+export interface NewGameOptions {
+  seed: number;
+  purchased: readonly EquipmentId[];
+  budget?: number;
+}
+
+export function createGame(options: NewGameOptions, content: SimulationContent): SimulationState {
+  validateContent(content);
+  const { scenario, config } = content;
+  const budget = options.budget ?? scenario.defaultBudget;
+  const selection = summarizeSelection(options.purchased, content, budget);
+  if (!selection.valid) throw new Error(selection.errors.join(' '));
+
+  const seed = normalizeSeed(options.seed);
+  const purchased = selection.items.map((item) => item.id);
+  const equipment = createEquipmentState(purchased);
+  const base = scenario.baseShelter;
+  const param = (id: EquipmentId, key: string) =>
+    purchased.includes(id) ? (equipmentDefinition(id, content).params[key] ?? 0) : 0;
+  const capacities = getCapacities(equipment, content);
+  const time = getTimeInfo(0, scenario);
+
+  const draft: SimulationState = {
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    scenarioId: scenario.id,
+    seed,
+    rngState: initialStreamState(seed),
+    tick: 0,
+    status: 'running',
+    setup: { initialBudget: budget, spent: selection.spent, purchased },
+    human: createInitialHuman(config),
+    shelter: {
+      temperatureC: base.temperatureC,
+      humidity: base.humidity,
+      airQuality: base.airQuality,
+      structural: 100,
+      equipment,
+      leakRateLph: 0,
+      seepage: 0,
+      generatorRunning: false,
+      power: {
+        solarW: 0,
+        generatorW: 0,
+        demandW: 0,
+        suppliedW: 0,
+        status: 'normal',
+        loads: { essentials: 1, ventilation: 1, filtration: 1, heating: 1 },
+      },
+    },
+    resources: {
+      foodKcal: base.foodKcal,
+      potableWaterL: base.potableWaterL,
+      rawWaterL: base.rawWaterL + param('waterTank', 'capacityL'),
+      batteryWh: capacities.batteryWh * base.batteryChargeFraction,
+      medicalUnits: base.medicalUnits + param('medicalSupplies', 'units'),
+      fuelL: base.fuelL + param('backupGenerator', 'includedFuelL'),
+    },
+    decisions: { ...config.defaultDecisions },
+    decisionHistory: [{ tick: 0, decisions: { ...config.defaultDecisions } }],
+    weather: computeWeather(seed, time, scenario),
+    events: [],
+    nextEventSeq: 1,
+    eventCooldowns: {},
+    randomEventsToday: [0, 0],
+    notices: {},
+    disaster: { aftershocks: 0, lastAftershockTick: null },
+  };
+
+  const rng = new RandomGenerator(draft.rngState);
+  const logs = getDisasterModule(scenario.disasterType).applyInitialImpact(draft, content, rng);
+  logs.push({
+    eventId: 'shelter-sealed',
+    title: 'Shelter sealed',
+    message: `You are alone underground. Survive ${scenario.durationDays} days.`,
+    severity: 'info',
+    category: 'milestone',
+    origin: 'disaster',
+  });
+  draft.rngState = rng.state;
+  clampResources(draft, content);
+  appendLog(draft, logs, config.events.logLimit);
+  return draft;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Decisions
+// ---------------------------------------------------------------------------------------------
+
+/** Keeps only valid values; anything invalid falls back to the current decision. */
+export function sanitizeDecisions(
+  requested: Partial<DailyDecisions>,
+  state: SimulationState,
+  content: SimulationContent,
+): DailyDecisions {
+  const opts = content.config.decisionOptions;
+  const current = state.decisions;
+  const pick = <K extends keyof typeof opts>(
+    key: K,
+    value: unknown,
+    fallback: DailyDecisions[K],
+  ) =>
+    (opts[key] as { value: unknown }[]).some((o) => o.value === value)
+      ? (value as DailyDecisions[K])
+      : fallback;
+
+  const target = requested.maintenanceTarget;
+  const validTarget =
+    target === 'none' ||
+    target === 'structure' ||
+    (target !== undefined &&
+      isEquipmentId(target) &&
+      maintainableEquipment(state, content).includes(target));
+
+  return {
+    foodRation: pick('foodRation', requested.foodRation, current.foodRation),
+    waterRationL: pick('waterRationL', requested.waterRationL, current.waterRationL),
+    activity: pick('activity', requested.activity, current.activity),
+    sleep: pick('sleep', requested.sleep, current.sleep),
+    heating: pick('heating', requested.heating, current.heating),
+    ventilation: pick('ventilation', requested.ventilation, current.ventilation),
+    maintenanceTarget: validTarget ? target : current.maintenanceTarget,
+  };
+}
+
+/**
+ * Sets the player's standing orders. They take effect from the next simulated hour, i.e. before
+ * any of the hours they affect are processed, and are recorded for replay.
+ */
+export function setDecisions(
+  state: SimulationState,
+  requested: Partial<DailyDecisions>,
+  content: SimulationContent,
+): SimulationState {
+  if (state.status !== 'running') return state;
+  const decisions = sanitizeDecisions(requested, state, content);
+  const history = state.decisionHistory.filter((record) => record.tick !== state.tick);
+  return {
+    ...state,
+    decisions,
+    decisionHistory: [...history, { tick: state.tick, decisions }],
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Time advancement
+// ---------------------------------------------------------------------------------------------
+
+/** Simulates exactly one hour on a private draft. */
+function simulateHour(draft: SimulationState, content: SimulationContent): void {
+  if (draft.status !== 'running') return;
+  const { scenario, config } = content;
+  const time = getTimeInfo(draft.tick, scenario);
+  const rng = new RandomGenerator(draft.rngState);
+  const logs: LogDraft[] = [];
+  const res = draft.resources;
+  const human = draft.human;
+  const decisions = draft.decisions;
+
+  // 1. Day rollover.
+  if (time.isDayStart) {
+    draft.weather = computeWeather(draft.seed, time, scenario);
+    if (draft.tick > 0) applyStructuralDecay(draft, content);
+  }
+
+  // 2–3. Hazards and random events.
+  logs.push(...getDisasterModule(scenario.disasterType).stepHour(draft, content, rng, time));
+  logs.push(...rollEvents(draft, content, rng, time));
+
+  // Occupant's plan for this hour.
+  const asleep = isSleepHour(time.hourOfDay, decisions.sleep, config);
+  human.asleep = asleep;
+  const activity = effectiveActivity(human, decisions.activity, config);
+  const working =
+    !asleep &&
+    decisions.maintenanceTarget !== 'none' &&
+    config.schedule.maintenanceHours.includes(time.hourOfDay) &&
+    canWork(human, config);
+
+  // 4–5. Electricity, water treatment and leaks.
+  runPowerSystem(draft, content, time);
+  applyLeak(draft);
+
+  // 6. Meals and drinking (spread over waking hours).
+  const meals = config.schedule.mealHours;
+  const kcalEaten =
+    !asleep && meals.includes(time.hourOfDay)
+      ? eatFood(
+          res,
+          (decisions.foodRation * config.human.nutrition.fullRationKcalPerDay) / meals.length,
+        )
+      : 0;
+  const awakeHours = 24 - sleepHours(decisions.sleep, config);
+  const water = asleep
+    ? { potableL: 0, rawL: 0 }
+    : drinkWater(res, decisions.waterRationL / awakeHours);
+
+  // 7. Maintenance.
+  if (working) logs.push(...performMaintenance(draft, content, human));
+
+  // 8. Environment.
+  updateEnvironment(draft, content, time, asleep ? 'asleep' : working ? 'moderate' : activity);
+
+  // 9. Physiology, care, wear and notices.
+  stepHuman(
+    human,
+    {
+      asleep,
+      working,
+      activity,
+      kcalEaten,
+      potableDrunkL: water.potableL,
+      rawDrunkL: water.rawL,
+      shelterTemperatureC: draft.shelter.temperatureC,
+      airQuality: draft.shelter.airQuality,
+      tick: draft.tick,
+    },
+    content,
+  );
+  logs.push(...resolveIllness(human));
+  logs.push(...applyMedicalCare(draft, content));
+  logs.push(...applyWear(draft, content));
+  clampResources(draft, content);
+  logs.push(...checkThresholds(draft, content, time));
+
+  // End conditions.
+  if (!human.alive) {
+    draft.status = 'deceased';
+    logs.push({
+      eventId: 'death',
+      title: 'You did not survive',
+      message: `Died on day ${time.dayNumber} from ${human.causeOfDeath ?? 'deteriorating health'}.`,
+      severity: 'critical',
+      category: 'health',
+      origin: 'consequence',
+    });
+  } else if (draft.tick + 1 >= totalTicks(scenario)) {
+    draft.status = 'survived';
+    logs.push({
+      eventId: 'survived',
+      title: `${scenario.durationDays} days survived`,
+      message: 'You made it through the year. The hatch can finally open.',
+      severity: 'info',
+      category: 'milestone',
+      origin: 'consequence',
+    });
+  }
+
+  draft.rngState = rng.state;
+  appendLog(draft, logs, config.events.logLimit);
+  draft.tick += 1;
+}
+
+export interface AdvanceOptions {
+  /** Stop after an hour that logged a critical event. */
+  stopOnCritical?: boolean;
+}
+
+/** Advances up to `hours` hours. Stops early on game over (and optionally on critical events). */
+export function advance(
+  state: SimulationState,
+  hours: number,
+  content: SimulationContent,
+  options: AdvanceOptions = {},
+): AdvanceResult {
+  if (state.status !== 'running' || hours <= 0) {
+    return {
+      state,
+      hoursProcessed: 0,
+      interruptedBy: state.status !== 'running' ? 'game-over' : null,
+    };
+  }
+  const draft = structuredClone(state);
+  let processed = 0;
+  let interruptedBy: AdvanceResult['interruptedBy'] = null;
+
+  while (processed < hours) {
+    const seqBefore = draft.nextEventSeq;
+    simulateHour(draft, content);
+    processed += 1;
+    if (draft.status !== 'running') {
+      interruptedBy = 'game-over';
+      break;
+    }
+    if (
+      options.stopOnCritical &&
+      draft.events.some((e) => e.seq >= seqBefore && e.severity === 'critical')
+    ) {
+      interruptedBy = 'critical-event';
+      break;
+    }
+  }
+  return { state: draft, hoursProcessed: processed, interruptedBy };
+}
+
+export function advanceHour(
+  state: SimulationState,
+  content: SimulationContent,
+  options?: AdvanceOptions,
+): AdvanceResult {
+  return advance(state, 1, content, options);
+}
+
+/** Advances to the start of the next survival day. */
+export function advanceDay(
+  state: SimulationState,
+  content: SimulationContent,
+  options?: AdvanceOptions,
+): AdvanceResult {
+  return advance(state, hoursUntilNextDay(state.tick), content, options);
+}
+
+/**
+ * Rebuilds a game from its seed, setup and decision history up to `untilTick`.
+ * Used to verify reproducibility and to debug reported games.
+ */
+export function replay(
+  options: NewGameOptions,
+  history: SimulationState['decisionHistory'],
+  untilTick: number,
+  content: SimulationContent,
+): SimulationState {
+  let state = createGame(options, content);
+  const byTick = new Map(history.map((record) => [record.tick, record.decisions]));
+  while (state.tick < untilTick && state.status === 'running') {
+    const decisions = byTick.get(state.tick);
+    if (decisions) state = setDecisions(state, decisions, content);
+    const next = byTick.keys();
+    // Advance until the next recorded decision (or the target tick) in one batch.
+    let stop = untilTick;
+    for (const t of next) if (t > state.tick && t < stop) stop = t;
+    state = advance(state, stop - state.tick, content).state;
+  }
+  return state;
+}

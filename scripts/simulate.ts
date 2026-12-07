@@ -1,0 +1,154 @@
+/**
+ * Headless batch runner: plays many seeded games without the UI and reports outcomes and any
+ * invariant violations.
+ *
+ *   npm run simulate -- --games 20 --days 365 --preset balanced --seed 1
+ *
+ * Presets are fixed shelter configurations and standing decisions. Unless --passive is given, a
+ * simple caretaker bot also adjusts two decisions each morning: the maintenance target (most
+ * urgent suggestion) and the food ration (as much as the remaining food allows).
+ */
+import { parseArgs } from 'node:util';
+import { defaultContent } from '../src/data/content.ts';
+import { advance, createGame, setDecisions } from '../src/engine/SimulationEngine.ts';
+import { checkInvariants } from '../src/engine/invariants.ts';
+import { maintenanceSuggestions } from '../src/engine/selectors.ts';
+import { getTimeInfo } from '../src/engine/TimeEngine.ts';
+import type { EquipmentId } from '../src/types/shelter.types.ts';
+import type { DailyDecisions, SimulationState } from '../src/types/simulation.types.ts';
+
+interface Preset {
+  purchased: EquipmentId[];
+  decisions: Partial<DailyDecisions>;
+}
+
+const PRESETS: Record<string, Preset> = {
+  none: { purchased: [], decisions: {} },
+  balanced: {
+    purchased: ['solarPanels', 'batteryStorage', 'waterTank', 'waterFiltration', 'medicalSupplies'],
+    decisions: {
+      foodRation: 0.75,
+      waterRationL: 2,
+      activity: 'light',
+      ventilation: 'off',
+      heating: 'off',
+    },
+  },
+  water: {
+    purchased: [
+      'waterTank',
+      'waterFiltration',
+      'ventilation',
+      'backupGenerator',
+      'thermalInsulation',
+      'medicalSupplies',
+    ],
+    decisions: { foodRation: 0.75, waterRationL: 2, activity: 'light', ventilation: 'low' },
+  },
+  careless: {
+    purchased: ['solarPanels', 'batteryStorage', 'waterTank', 'waterFiltration', 'medicalSupplies'],
+    decisions: {
+      foodRation: 1,
+      waterRationL: 3,
+      activity: 'moderate',
+      sleep: 'low',
+      ventilation: 'off',
+      heating: 'medium',
+    },
+  },
+  fortress: {
+    purchased: ['structuralReinforcement', 'waterTank', 'waterFiltration', 'solarPanels'],
+    decisions: { foodRation: 0.75, waterRationL: 2, ventilation: 'off' },
+  },
+};
+
+const { values } = parseArgs({
+  options: {
+    games: { type: 'string', default: '10' },
+    days: { type: 'string', default: '365' },
+    seed: { type: 'string', default: '1' },
+    preset: { type: 'string', default: 'balanced' },
+    verbose: { type: 'boolean', default: false },
+    passive: { type: 'boolean', default: false },
+  },
+});
+
+const selectedPreset = PRESETS[values.preset];
+if (!selectedPreset) {
+  console.error(`Unknown preset "${values.preset}". Available: ${Object.keys(PRESETS).join(', ')}`);
+  process.exit(1);
+}
+const preset: Preset = selectedPreset;
+const games = Number(values.games);
+const days = Number(values.days);
+const firstSeed = Number(values.seed);
+const content = defaultContent;
+
+interface Outcome {
+  seed: number;
+  state: SimulationState;
+  violations: string[];
+}
+
+function play(seed: number): Outcome {
+  let state = createGame({ seed, purchased: preset.purchased }, content);
+  state = setDecisions(state, preset.decisions, content);
+  const violations = new Set<string>();
+  for (let day = 0; day < days && state.status === 'running'; day++) {
+    if (!values.passive) {
+      // Ration planner: eat as much as the remaining food allows for the remaining days.
+      const daysLeft = content.scenario.durationDays - state.tick / 24;
+      const affordable =
+        state.resources.foodKcal / (daysLeft * content.config.human.nutrition.fullRationKcalPerDay);
+      const options = content.config.decisionOptions.foodRation
+        .map((o) => o.value)
+        .sort((a, b) => a - b);
+      const ration = options.filter((v) => v <= affordable).pop() ?? options[0] ?? 0.5;
+      if (ration !== state.decisions.foodRation)
+        state = setDecisions(state, { foodRation: ration }, content);
+      const target = maintenanceSuggestions(state, content)[0]?.target ?? 'none';
+      if (target !== state.decisions.maintenanceTarget)
+        state = setDecisions(state, { maintenanceTarget: target }, content);
+    }
+    state = advance(state, 24, content).state;
+    for (const v of checkInvariants(state, content)) violations.add(`day ${day + 1}: ${v}`);
+  }
+  return { seed, state, violations: [...violations] };
+}
+
+const started = performance.now();
+const outcomes = Array.from({ length: games }, (_, i) => play(firstSeed + i));
+const elapsed = ((performance.now() - started) / 1000).toFixed(1);
+
+const pct = (n: number) => `${Math.round(n)}`.padStart(3);
+console.log(
+  `SHELTER batch run — preset "${values.preset}", ${games} games × ${days} days (${elapsed}s)\n`,
+);
+console.log('seed      result     day  health hydr hunger phys  food(kcal) water(L) batt%  events');
+for (const { seed, state } of outcomes) {
+  const t = getTimeInfo(Math.max(0, state.tick - 1), content.scenario);
+  const h = state.human;
+  const r = state.resources;
+  const result =
+    state.status === 'deceased' ? `died:${(h.causeOfDeath ?? '?').slice(0, 10)}` : state.status;
+  console.log(
+    `${String(seed).padEnd(9)} ${result.padEnd(16)} ${String(t.dayNumber).padStart(3)}   ${pct(h.health)}   ${pct(h.hydration)}  ${pct(h.hunger)}   ${pct(h.physicalCondition)}  ${String(Math.round(r.foodKcal)).padStart(9)}  ${String(Math.round(r.potableWaterL + r.rawWaterL)).padStart(7)}  ${pct((r.batteryWh / 1000) * 10)}    ${state.events.length}`,
+  );
+  if (values.verbose)
+    for (const e of state.events)
+      console.log(`   [d${Math.floor(e.tick / 24) + 1}] ${e.severity.padEnd(8)} ${e.title}`);
+}
+
+const survived = outcomes.filter((o) => o.state.status === 'survived').length;
+const running = outcomes.filter((o) => o.state.status === 'running').length;
+const violations = outcomes.flatMap((o) => o.violations.map((v) => `seed ${o.seed} ${v}`));
+console.log(
+  `\nSurvived: ${survived}/${games}   Still running: ${running}   Died: ${games - survived - running}`,
+);
+if (violations.length > 0) {
+  console.log(`\nInvariant violations (${violations.length}):`);
+  for (const v of violations.slice(0, 30)) console.log(`  - ${v}`);
+  process.exitCode = 1;
+} else {
+  console.log('Invariant violations: none');
+}

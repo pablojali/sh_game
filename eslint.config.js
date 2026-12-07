@@ -47,7 +47,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.config.{js,ts}'],
+    // Tests may assert presence with `!` after checking it.
+    files: ['**/*.test.ts', 'src/engine/tests/**/*.ts'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
+  {
+    files: ['*.config.{js,ts}', 'scripts/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
 );

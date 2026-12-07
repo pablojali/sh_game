@@ -1,0 +1,102 @@
+import type { EquipmentId } from './shelter.types.ts';
+
+export type EventSeverity = 'info' | 'warning' | 'critical';
+export type EventCategory =
+  | 'disaster'
+  | 'equipment'
+  | 'power'
+  | 'water'
+  | 'food'
+  | 'air'
+  | 'health'
+  | 'structure'
+  | 'milestone'
+  | 'decision';
+
+/** How an event entered the log. */
+export type EventOrigin = 'disaster' | 'random' | 'threshold' | 'consequence' | 'player';
+
+export interface EventLogEntry {
+  /** Sequential id, unique within a game. */
+  seq: number;
+  tick: number;
+  eventId: string;
+  title: string;
+  message: string;
+  severity: EventSeverity;
+  category: EventCategory;
+  origin: EventOrigin;
+}
+
+/**
+ * Normalised (0–1) state factors that raise an event's probability.
+ * Each is computed by the EventEngine from the current state.
+ */
+export type EventFactor =
+  | 'equipmentWear'
+  | 'maintenanceOverdue'
+  | 'structuralDamage'
+  | 'humidity'
+  | 'poorAirQuality'
+  | 'untreatedWater'
+  | 'weakCondition'
+  | 'fatigue'
+  | 'coldInterior'
+  | 'warmInterior';
+
+export interface EventModifier {
+  factor: EventFactor;
+  /** Chance multiplier is (1 + Σ weight × factor). */
+  weight: number;
+  /** Equipment the factor refers to (for equipment factors). */
+  equipment?: EquipmentId;
+}
+
+export interface EventRequirements {
+  /** Equipment that must be installed and not failed. */
+  equipment?: EquipmentId;
+  /** At least one of these must be installed and not failed. */
+  anyEquipment?: EquipmentId[];
+  noActiveIllness?: boolean;
+  noActiveLeak?: boolean;
+}
+
+export type EventEffect =
+  | {
+      type: 'equipmentFailure';
+      equipment?: EquipmentId;
+      pool?: EquipmentId[];
+      conditionLoss: number;
+    }
+  | { type: 'equipmentDamage'; equipment: EquipmentId; amount: number }
+  | { type: 'waterLeak'; litersPerHour: number }
+  | {
+      type: 'illness';
+      name: string;
+      severity: number;
+      durationHours: number;
+      /** Extra fluid need while ill, as a fraction of normal need × severity. */
+      fluidLossFactor?: number;
+    }
+  | { type: 'structuralDamage'; amount: number; seepage: number }
+  | { type: 'foodSpoilage'; fraction: number }
+  | { type: 'injury'; amount: number };
+
+export interface EventDefinition {
+  id: string;
+  title: string;
+  message: string;
+  category: EventCategory;
+  severity: EventSeverity;
+  /** Probability per day before modifiers. */
+  baseChancePerDay: number;
+  /** Upper bound on the modified daily probability. */
+  maxChancePerDay: number;
+  /** Earliest survival day on which the event can happen. */
+  minDay: number;
+  /** Days before the same event can happen again. */
+  cooldownDays: number;
+  requires?: EventRequirements;
+  modifiers: EventModifier[];
+  effect: EventEffect;
+}
