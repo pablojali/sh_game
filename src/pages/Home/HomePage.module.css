@@ -1,0 +1,102 @@
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.header {
+  text-align: center;
+  padding-top: var(--space-4);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2rem, 9vw, 4rem);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.05;
+  color: var(--color-text);
+}
+
+.subtitle {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: 0.32em;
+  color: var(--color-accent);
+}
+
+.stage {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 60dvh;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0,
+      transparent 23px,
+      var(--color-grid) 23px,
+      var(--color-grid) 24px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent 23px,
+      var(--color-grid) 23px,
+      var(--color-grid) 24px
+    ),
+    radial-gradient(ellipse at center, var(--color-surface-raised) 0%, var(--color-surface) 70%);
+}
+
+.stageInner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.stageStatus {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-accent-muted);
+}
+
+.stageHint {
+  font-size: var(--text-sm);
+  color: var(--color-text-faint);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.actions > button {
+  width: 100%;
+  max-width: 320px;
+}
+
+.note {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+@media (min-width: 768px) {
+  .stage {
+    aspect-ratio: 16 / 9;
+  }
+}
