@@ -1,0 +1,13 @@
+/** Public API of the simulation engine. The UI should import from here only. */
+export * from './SimulationEngine.ts';
+export * from './PreparationEngine.ts';
+export * from './SaveSerializer.ts';
+export * from './selectors.ts';
+export { EQUIPMENT_IDS } from './equipment.ts';
+export {
+  HOURS_PER_DAY,
+  INITIAL_PLAYBACK,
+  ticksForElapsed,
+  type PlaybackSpeed,
+  type PlaybackState,
+} from './TimeEngine.ts';

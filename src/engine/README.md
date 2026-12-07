@@ -1,29 +1,34 @@
 # Engine
 
-Home of the future SHELTER simulation engine. **Empty by design in this phase.**
+The SHELTER simulation engine: **pure TypeScript, no React, no DOM, no clock, no `Math.random`.**
+ESLint blocks React and UI imports here. Model details: [`docs/SIMULATION.md`](../../docs/SIMULATION.md).
+
+## Modules
+
+| File                   | Responsibility                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `SimulationEngine.ts`  | Entry point: `createGame`, `setDecisions`, `advance`/`advanceHour`/`advanceDay`, `replay`. Orchestrates the hourly step. |
+| `TimeEngine.ts`        | Tick ↔ day/hour/date, sleep schedule, playback arithmetic (pause / speeds).                                              |
+| `HumanEngine.ts`       | Physiology, sleep, health, automatic medical care.                                                                       |
+| `ShelterEngine.ts`     | Climate, electricity, indoor environment, wear, maintenance, structure.                                                  |
+| `ResourceEngine.ts`    | Capacities, withdrawals, filtration, leaks. Keeps stock in `[0, capacity]`.                                              |
+| `EventEngine.ts`       | Random and state-conditioned events, threshold notices.                                                                  |
+| `EarthquakeEngine.ts`  | Main shock and aftershocks (a `DisasterModule`).                                                                         |
+| `DisasterRegistry.ts`  | Maps a scenario's `disasterType` to its module.                                                                          |
+| `RandomGenerator.ts`   | Seeded RNG stream and hash-derived values.                                                                               |
+| `PreparationEngine.ts` | Budget rules for the purchase phase.                                                                                     |
+| `SaveSerializer.ts`    | Versioned save format.                                                                                                   |
+| `selectors.ts`         | Derived values for display (levels, days left, suggestions).                                                             |
+| `invariants.ts`        | State consistency checks used by tests and the batch runner.                                                             |
+| `index.ts`             | Public API for the UI.                                                                                                   |
 
 ## Rules
 
-1. **Pure TypeScript only.** No React, no DOM, no browser APIs (`window`, `localStorage`, timers).
-   ESLint blocks imports of React and UI folders from here.
-2. **Deterministic.** Given the same state, input and random seed, the engine must produce the same
-   result. Randomness and time are injected, never read from globals (`Math.random`, `Date.now`).
-3. **State in, state out.** Engine functions take plain, serialisable data and return new data.
-   The UI renders that data and dispatches player intents; it never computes simulation results.
-4. **Independently testable.** Every module can be unit-tested in Node with no browser.
-5. **Systems are modules.** Each future system (physiology, food & water, energy, infrastructure,
-   environment, events, time) gets its own folder with a narrow public API, composed by a
-   top-level simulation step. Systems communicate through shared state, not by importing each
-   other's internals.
-
-## Dependency direction
-
-```
-pages / components  ──►  app (adapters, hooks)  ──►  engine  ──►  data (static definitions)
-                                                       ▲
-                                     types shared via src/types or engine exports
-```
-
-The engine never imports from `app`, `components` or `pages`.
-
-Gameplay rules will be specified in a later phase. Do not add simulation logic until then.
+1. **State in, state out.** Public functions return a new state. Internally each call clones the
+   state once and sub-engines mutate that private draft.
+2. **Deterministic.** Randomness comes only from the stored RNG state or `hashRandom(seed, …)`.
+3. **Content is injected.** Every function takes a `SimulationContent` bundle (scenario, catalogue,
+   events, config). No tuning numbers are hard-coded in the engine.
+4. **Relative imports with `.ts` extensions**, so the engine also runs directly in Node
+   (`npm run simulate`).
+5. Tests live in `tests/` and run in Node (`npm test`).

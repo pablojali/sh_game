@@ -1,0 +1,352 @@
+import type { ActivityLevel, HumanState } from '../types/human.types.ts';
+import type { SimulationConfig } from '../types/config.types.ts';
+import type { SimulationContent, SimulationState } from '../types/simulation.types.ts';
+import type { LogDraft } from './log.ts';
+import { clamp, clamp01, clampPercent } from './math.ts';
+import { consumeMedicalUnit } from './ResourceEngine.ts';
+
+/**
+ * Human physiology, one hour at a time.
+ *
+ * Transparent, simplified model — not a medical simulation:
+ * - Food: calorie debt drives hunger; body reserves cover sustained deficits and metabolism
+ *   slows as reserves run out. Starvation harms health only once reserves are nearly gone.
+ * - Water: a water deficit drives hydration; the body conserves water as it dehydrates.
+ * - Sleep: fatigue builds while awake and recovers during sleep, scaled by sleep quality.
+ * - Temperature: body temperature drifts when the shelter is too cold or hot, or with fever.
+ * - Health: each harmful condition contributes a capped hourly loss, so decline is progressive.
+ */
+
+export interface HourContext {
+  asleep: boolean;
+  /** Spending this hour on maintenance work. */
+  working: boolean;
+  /** Activity the occupant can actually sustain this hour. */
+  activity: ActivityLevel;
+  kcalEaten: number;
+  potableDrunkL: number;
+  rawDrunkL: number;
+  shelterTemperatureC: number;
+  airQuality: number;
+  tick: number;
+}
+
+export function createInitialHuman(config: SimulationConfig): HumanState {
+  const i = config.human.initial;
+  const human: HumanState = {
+    hunger: 0,
+    hydration: 100,
+    energy: i.energy,
+    fatigue: i.fatigue,
+    bodyTemperature: i.bodyTemperature,
+    health: i.health,
+    physicalCondition: i.physicalCondition,
+    calorieDebtKcal: i.calorieDebtKcal,
+    bodyReserveKcal: i.bodyReserveKcal,
+    waterDeficitL: i.waterDeficitL,
+    untreatedWaterExposureL: 0,
+    asleep: false,
+    injury: 0,
+    injuryTreated: false,
+    illness: null,
+    lastMedicalCareTick: null,
+    alive: true,
+    causeOfDeath: null,
+  };
+  human.hunger = hungerFromDebt(human.calorieDebtKcal, config);
+  human.hydration = hydrationFromDeficit(human.waterDeficitL, config);
+  return human;
+}
+
+export function hungerFromDebt(debtKcal: number, config: SimulationConfig): number {
+  return clampPercent((debtKcal / config.human.nutrition.hungerScaleKcal) * 100);
+}
+
+export function hydrationFromDeficit(deficitL: number, config: SimulationConfig): number {
+  return clampPercent(100 * (1 - deficitL / config.human.hydration.criticalDeficitL));
+}
+
+/** The activity the occupant can sustain given their energy. */
+export function effectiveActivity(
+  human: HumanState,
+  requested: ActivityLevel,
+  config: SimulationConfig,
+): ActivityLevel {
+  if (human.energy < 10) return 'rest';
+  if (requested === 'intense' && human.energy < config.human.energy.minForIntenseActivity)
+    return 'moderate';
+  return requested;
+}
+
+export function canWork(human: HumanState, config: SimulationConfig): boolean {
+  return human.alive && !human.asleep && human.energy >= config.human.energy.minForMaintenance;
+}
+
+/** Sleep quality 0.3–1 from room temperature, air, illness and hunger. */
+export function sleepQuality(
+  human: HumanState,
+  temperatureC: number,
+  airQuality: number,
+  config: SimulationConfig,
+): number {
+  const c = config.human.comfort;
+  const q =
+    1 -
+    0.06 * Math.max(0, c.sleepLowC - temperatureC) -
+    0.06 * Math.max(0, temperatureC - c.sleepHighC) -
+    (airQuality < 50 ? (50 - airQuality) / 100 : 0) -
+    (human.illness ? human.illness.severity * 0.3 : 0) -
+    Math.max(0, human.hunger - 70) / 100;
+  return clamp(q, 0.3, 1);
+}
+
+/** Advances the occupant by one hour. Mutates `human`. */
+export function stepHuman(human: HumanState, ctx: HourContext, content: SimulationContent): void {
+  if (!human.alive) return;
+  const cfg = content.config.human;
+  const n = cfg.nutrition;
+  const T = ctx.shelterTemperatureC;
+  human.asleep = ctx.asleep;
+
+  // --- Food ---------------------------------------------------------------------------------
+  const reserveFraction = clamp01(human.bodyReserveKcal / cfg.initial.bodyReserveKcal);
+  const metabolic = n.minMetabolicFactor + (1 - n.minMetabolicFactor) * reserveFraction;
+  const activityFactor = ctx.asleep
+    ? n.sleepFactor
+    : ctx.working
+      ? Math.max(n.maintenanceFactor, n.activityFactor[ctx.activity])
+      : n.activityFactor[ctx.activity];
+  const coldStress = Math.max(0, cfg.comfort.comfortLowC - T) * n.coldBurnPerDegree;
+  const illnessBurn = human.illness ? 1 + 0.1 * human.illness.severity : 1;
+  const burn =
+    (n.basalKcalPerDay / 24) * activityFactor * metabolic * (1 + coldStress) * illnessBurn;
+
+  human.calorieDebtKcal += burn - ctx.kcalEaten;
+  if (human.calorieDebtKcal < 0) {
+    human.bodyReserveKcal = Math.min(
+      cfg.initial.bodyReserveKcal * 1.2,
+      human.bodyReserveKcal - human.calorieDebtKcal * n.surplusStorageEfficiency,
+    );
+    human.calorieDebtKcal = 0;
+  }
+  if (human.calorieDebtKcal > n.reserveMobilizationThresholdKcal && human.bodyReserveKcal > 0) {
+    const mobilized = Math.min(
+      n.reserveMobilizationKcalPerHour,
+      human.bodyReserveKcal,
+      human.calorieDebtKcal - n.reserveMobilizationThresholdKcal,
+    );
+    human.calorieDebtKcal -= mobilized;
+    human.bodyReserveKcal -= mobilized;
+  }
+  human.calorieDebtKcal = Math.min(human.calorieDebtKcal, n.maxCalorieDebtKcal);
+  human.hunger = hungerFromDebt(human.calorieDebtKcal, content.config);
+
+  // --- Water --------------------------------------------------------------------------------
+  const h = cfg.hydration;
+  const waterActivity = ctx.asleep
+    ? h.activityFactor.rest * 0.8
+    : h.activityFactor[ctx.working ? 'moderate' : ctx.activity];
+  const heat = 1 + Math.max(0, T - h.heatThresholdC) * h.heatFactorPerDegree;
+  const conservation =
+    h.minConservationFactor + (1 - h.minConservationFactor) * (human.hydration / 100);
+  const illnessFluid = human.illness
+    ? 1 + human.illness.fluidLossFactor * human.illness.severity
+    : 1;
+  const need = (h.baseNeedLPerDay / 24) * waterActivity * heat * conservation * illnessFluid;
+  const drunk = ctx.potableDrunkL + ctx.rawDrunkL;
+  human.waterDeficitL = clamp(human.waterDeficitL + need - drunk, 0, h.criticalDeficitL * 1.5);
+  human.hydration = hydrationFromDeficit(human.waterDeficitL, content.config);
+  human.untreatedWaterExposureL =
+    human.untreatedWaterExposureL * (1 - h.untreatedExposureDecayPerHour) + ctx.rawDrunkL;
+
+  // --- Body temperature ----------------------------------------------------------------------
+  const c = cfg.comfort;
+  let target = 37;
+  if (T < c.hypothermiaBelowC) target -= (c.hypothermiaBelowC - T) * c.coldBodyDropPerDegree;
+  if (T > c.hyperthermiaAboveC) target += (T - c.hyperthermiaAboveC) * c.heatBodyRisePerDegree;
+  if (human.illness) target += human.illness.severity * c.feverPerSeverity;
+  human.bodyTemperature += (target - human.bodyTemperature) * c.bodyTempResponsePerHour;
+
+  // --- Energy and fatigue --------------------------------------------------------------------
+  const quality = sleepQuality(human, T, ctx.airQuality, content.config);
+  const energyCap = clampPercent(
+    100 -
+      Math.max(0, human.hunger - 50) * 0.8 -
+      Math.max(0, 60 - human.hydration) * 0.8 -
+      (100 - human.health) * 0.3 -
+      (human.illness ? human.illness.severity * 20 : 0),
+  );
+  if (ctx.asleep) {
+    human.energy += cfg.energy.sleepRecoveryPerHour * quality;
+    human.fatigue -= cfg.fatigue.sleepRecoveryPerHour * quality;
+  } else {
+    const act = ctx.working ? 'moderate' : ctx.activity;
+    human.energy -= cfg.energy.awakeDrainPerHour[act];
+    human.fatigue +=
+      cfg.fatigue.awakeGainPerHour[act] +
+      (ctx.airQuality < 50 ? cfg.fatigue.poorAirExtraPerHour : 0);
+  }
+  human.energy = clamp(human.energy, 0, energyCap);
+  human.fatigue = clampPercent(human.fatigue);
+
+  // --- Illness and injury --------------------------------------------------------------------
+  if (human.illness) {
+    human.illness.remainingHours -= 1;
+  }
+  if (human.injury > 0) {
+    const mult = human.injuryTreated ? cfg.injury.treatedHealMultiplier : 1;
+    human.injury = Math.max(0, human.injury - cfg.injury.healPerHour * mult);
+    if (human.injury === 0) human.injuryTreated = false;
+  }
+
+  // --- Health --------------------------------------------------------------------------------
+  const hc = cfg.health;
+  const fever = human.illness ? human.illness.severity * c.feverPerSeverity : 0;
+  const losses: Record<string, number> = {
+    dehydration:
+      human.hydration < hc.dehydrationThreshold
+        ? hc.dehydrationMaxLossPerHour *
+          ((hc.dehydrationThreshold - human.hydration) / hc.dehydrationThreshold) ** 2
+        : 0,
+    starvation:
+      human.bodyReserveKcal <= cfg.initial.bodyReserveKcal * hc.starvationReserveFraction &&
+      human.hunger > 80
+        ? hc.starvationLossPerHour
+        : 0,
+    hypothermia:
+      human.bodyTemperature < 37 - hc.bodyTempToleranceC
+        ? (37 - hc.bodyTempToleranceC - human.bodyTemperature) * hc.bodyTempLossPerDegreePerHour
+        : 0,
+    // Fever is accounted for under illness, so it does not count as overheating.
+    hyperthermia:
+      human.bodyTemperature > 37 + hc.bodyTempToleranceC + fever
+        ? (human.bodyTemperature - 37 - hc.bodyTempToleranceC - fever) *
+          hc.bodyTempLossPerDegreePerHour
+        : 0,
+    'poor air quality':
+      ctx.airQuality < hc.poorAirThreshold
+        ? hc.poorAirMaxLossPerHour * ((hc.poorAirThreshold - ctx.airQuality) / hc.poorAirThreshold)
+        : 0,
+    illness: human.illness
+      ? hc.illnessLossPerHour *
+        human.illness.severity *
+        (human.illness.treated ? hc.treatedIllnessFactor : 1)
+      : 0,
+    injuries: human.injury * hc.injuryLossPerPointPerHour,
+    exhaustion: human.fatigue >= hc.exhaustionThreshold ? hc.exhaustionLossPerHour : 0,
+  };
+  let totalLoss = 0;
+  let mainCause = '';
+  let mainLoss = 0;
+  for (const [cause, loss] of Object.entries(losses)) {
+    totalLoss += loss;
+    if (loss > mainLoss) {
+      mainLoss = loss;
+      mainCause = cause;
+    }
+  }
+  totalLoss = Math.min(totalLoss, hc.maxLossPerHour);
+
+  const wellCared = human.hydration > 50 && human.hunger < 80 && !human.illness && human.injury < 5;
+  const regen =
+    totalLoss < 0.01 && wellCared
+      ? hc.regenPerHour *
+        (0.5 + human.physicalCondition / 200) *
+        (ctx.asleep ? hc.sleepRegenMultiplier : 1)
+      : 0;
+  human.health = clampPercent(human.health - totalLoss + regen);
+
+  // --- Physical condition (slow) -------------------------------------------------------------
+  const pc = cfg.physicalCondition;
+  let pcDelta = pc.activityPerDay[ctx.activity];
+  if (pcDelta > 0 && human.hunger > pc.trainingHungerLimit) pcDelta = 0;
+  if (reserveFraction < pc.malnutritionReserveFraction) {
+    pcDelta -=
+      pc.malnutritionMaxLossPerDay * (1 - reserveFraction / pc.malnutritionReserveFraction);
+  }
+  if (human.illness) pcDelta -= pc.illnessLossPerDay;
+  if (human.hydration < pc.dehydrationThreshold) pcDelta -= pc.dehydrationLossPerDay;
+  human.physicalCondition = clampPercent(human.physicalCondition + pcDelta / 24);
+
+  if (human.health <= 0) {
+    human.alive = false;
+    human.causeOfDeath = mainCause || 'deteriorating health';
+  }
+}
+
+/**
+ * Automatic medical care: treats new illnesses and significant injuries, and gives supportive
+ * care when health is low. Each treatment uses one medical unit. Mutates the draft.
+ */
+export function applyMedicalCare(draft: SimulationState, content: SimulationContent): LogDraft[] {
+  const human = draft.human;
+  const med = content.config.human.medical;
+  const logs: LogDraft[] = [];
+  if (!human.alive) return logs;
+
+  if (human.illness && !human.illness.treated && consumeMedicalUnit(draft.resources)) {
+    human.illness.treated = true;
+    human.illness.remainingHours = Math.ceil(
+      human.illness.remainingHours * med.treatedIllnessDurationFactor,
+    );
+    logs.push(
+      medLog(
+        'treat-illness',
+        `Treated: ${human.illness.name}`,
+        'A medical unit was used. Recovery will be faster.',
+      ),
+    );
+  }
+
+  if (
+    human.injury > content.config.human.injury.treatAbove &&
+    !human.injuryTreated &&
+    consumeMedicalUnit(draft.resources)
+  ) {
+    human.injuryTreated = true;
+    logs.push(
+      medLog(
+        'treat-injury',
+        'Injury treated',
+        'Wounds were cleaned and dressed with a medical unit.',
+      ),
+    );
+  }
+
+  const due =
+    human.lastMedicalCareTick === null ||
+    draft.tick - human.lastMedicalCareTick >= med.careIntervalHours;
+  if (human.health < med.careBelowHealth && due && consumeMedicalUnit(draft.resources)) {
+    human.health = clampPercent(human.health + med.careHealthGain);
+    human.lastMedicalCareTick = draft.tick;
+    logs.push(
+      medLog(
+        'supportive-care',
+        'Supportive care',
+        'Health is low. A medical unit was used for supportive care.',
+      ),
+    );
+  }
+  return logs;
+}
+
+/** Ends illnesses whose course has run. */
+export function resolveIllness(human: HumanState): LogDraft[] {
+  if (!human.illness || human.illness.remainingHours > 0) return [];
+  const name = human.illness.name;
+  human.illness = null;
+  return [
+    {
+      eventId: 'illness-recovered',
+      title: `Recovered: ${name}`,
+      message: 'The illness has passed.',
+      severity: 'info',
+      category: 'health',
+      origin: 'consequence',
+    },
+  ];
+}
+
+function medLog(eventId: string, title: string, message: string): LogDraft {
+  return { eventId, title, message, severity: 'info', category: 'health', origin: 'consequence' };
+}

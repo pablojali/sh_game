@@ -4,9 +4,20 @@
 in an underground shelter after a major disaster and must survive for a full year. The first planned
 scenario is an earthquake, and the player will prepare the shelter beforehand on a limited budget.
 
-> **Status: Phase 0 — technical foundation.** No gameplay or simulation is implemented yet. Future
-> systems (physiology, food & water, energy, infrastructure, environment, events, time) will be added
-> in later phases on top of the architecture described below.
+> **Status: Phase 1 — first playable prototype.** Shelter preparation, the earthquake scenario,
+> an hourly simulation of the survivor, shelter and resources, seeded events, a dashboard and local
+> saves. The model is a simplified prototype; see [`docs/SIMULATION.md`](docs/SIMULATION.md).
+
+### How to play
+
+1. **Prepare** — spend up to 20,000 credits on installations (solar, batteries, water tank,
+   filtration, ventilation, insulation, generator, reinforcement, medical supplies). Each has
+   limits, dependencies and upkeep; nothing guarantees survival.
+2. **Survive** — the earthquake hits. Set standing orders (rations, activity, sleep, heating,
+   ventilation, maintenance target) and advance time by the hour, the day, or with play /
+   fast-forward. Playback pauses itself on critical events.
+3. The game autosaves each simulated day (and when you pause or leave the tab). Reload and
+   choose **Continue**.
 
 ---
 
@@ -42,17 +53,31 @@ Open http://localhost:5173.
 
 ## Commands
 
-| Command                | What it does                                         |
-| ---------------------- | ---------------------------------------------------- |
-| `npm run dev`          | Start the Vite dev server with hot reload            |
-| `npm run build`        | Type-check, then build for production into `dist/`   |
-| `npm run preview`      | Serve the production build locally (port 4173)       |
-| `npm run typecheck`    | TypeScript project check (`tsc -b`)                  |
-| `npm run lint`         | ESLint                                               |
-| `npm run lint:fix`     | ESLint with auto-fix                                 |
-| `npm run format`       | Format everything with Prettier                      |
-| `npm run format:check` | Verify formatting                                    |
-| `npm run check`        | typecheck + lint + format check (run before pushing) |
+| Command                | What it does                                           |
+| ---------------------- | ------------------------------------------------------ |
+| `npm run dev`          | Start the Vite dev server with hot reload              |
+| `npm run build`        | Type-check, then build for production into `dist/`     |
+| `npm run preview`      | Serve the production build locally (port 4173)         |
+| `npm run typecheck`    | TypeScript project check (`tsc -b`)                    |
+| `npm run lint`         | ESLint                                                 |
+| `npm run lint:fix`     | ESLint with auto-fix                                   |
+| `npm run format`       | Format everything with Prettier                        |
+| `npm run format:check` | Verify formatting                                      |
+| `npm test`             | Run the automated engine tests once                    |
+| `npm run test:watch`   | Tests in watch mode                                    |
+| `npm run simulate`     | Headless batch runner (see below)                      |
+| `npm run check`        | typecheck + lint + format + tests (run before pushing) |
+
+### Headless simulation runner
+
+Plays many seeded games without the UI and reports outcomes and invariant violations:
+
+```bash
+npm run simulate -- --games 20 --days 365 --preset balanced --seed 1
+```
+
+Presets: `none`, `balanced`, `water`, `careless`, `fortress`. By default a simple caretaker bot
+picks the maintenance target and food ration each morning; add `--passive` to disable it.
 
 ## Production build
 
@@ -70,30 +95,27 @@ the Cloudflare `_redirects` and `_headers` files).
 
 ```
 .
-├── .github/workflows/ci.yml   # CI: typecheck, lint, format, build
-├── public/                    # Copied verbatim into dist/
-│   ├── _redirects             # Cloudflare Pages SPA fallback
-│   ├── _headers               # Security + cache headers
-│   ├── assets/                # Future static game assets (images, audio)
-│   └── favicon/
+├── .github/workflows/ci.yml   # CI: typecheck, lint, format, tests, batch sim, build
+├── docs/SIMULATION.md         # Simulation model and assumptions
+├── scripts/simulate.ts        # Headless batch runner (runs the engine directly in Node)
+├── public/                    # Copied verbatim into dist/ (_redirects, _headers, favicon)
 ├── src/
-│   ├── main.tsx               # Entry: mounts React, loads global styles
-│   ├── app/                   # App wiring: root component, router, config
-│   │   ├── App.tsx
-│   │   ├── config.ts          # Branding / copy (not game rules)
-│   │   └── routes/            # Route table + path constants
+│   ├── main.tsx
+│   ├── app/                   # Wiring: App, router, config, formatting
+│   │   ├── game/              # GameStore (engine ↔ React bridge, playback, autosave)
+│   │   └── persistence/       # IndexedDB save slot
 │   ├── components/
-│   │   ├── layout/            # App shell (page frame, footer)
-│   │   └── common/            # Reusable UI primitives (Button, Panel)
-│   ├── pages/                 # Route-level screens (Home, NotFound)
-│   ├── engine/                # Future simulation engine — pure TS, no React
-│   ├── data/                  # Future static game content (scenarios, items)
-│   ├── styles/                # variables.css (design tokens), global.css
-│   └── types/                 # Project-wide ambient/shared types
-├── index.html
-├── vite.config.ts
-├── tsconfig*.json             # app + node project references, strict mode
-└── eslint.config.js
+│   │   ├── layout/            # App shell
+│   │   ├── common/            # Button, Panel, Meter
+│   │   └── game/              # Dashboard panels, status bar, decision controls, event log
+│   ├── pages/                 # Home, Prepare, Game, NotFound
+│   ├── engine/                # Simulation engine — pure TS, no React (see its README)
+│   │   └── tests/             # Vitest suites for the engine
+│   ├── data/                  # JSON content: scenario, catalogue, events, config
+│   ├── types/                 # Domain types (simulation, human, shelter, resource, event, config)
+│   └── styles/                # Design tokens and global CSS
+├── vitest.config.ts
+└── vite.config.ts
 ```
 
 The project lives at the repository root (not in a `shelter-game/` subfolder) so Cloudflare Pages
@@ -101,14 +123,14 @@ needs no root-directory setting.
 
 ### Architecture principles
 
-- **Engine independent of React.** `src/engine` will hold pure, deterministic TypeScript modules
-  (state in → state out, injected randomness and time), unit-testable in Node. ESLint rejects any
-  import of React or UI folders from `src/engine`.
-- **UI only renders and dispatches.** Components show engine state and send player intents; they do
-  not compute simulation results or contain gameplay rules.
-- **Data separate from logic.** Tunable content (scenarios, items, constants) goes in `src/data`.
-- **Systems as modules.** Each future system gets its own folder in `src/engine` with a small public
-  API, so new systems can be added without rewriting existing ones. See `src/engine/README.md`.
+- **Engine independent of React.** `src/engine` is pure, deterministic TypeScript (state in → state
+  out, seeded randomness, no clock), tested in Node. ESLint rejects React/UI imports there.
+- **UI only renders and dispatches.** Components read engine state through selectors and send
+  decisions; `GameStore` drives playback and saving. No simulation rules in components.
+- **Data separate from logic.** Every price, rate and probability is in `src/data/*.json`.
+- **Extensible.** Systems are separate engine modules; disasters plug in via `DisasterRegistry`;
+  events are data-driven; decisions are validated against options in config.
+- **Reproducible.** The seed, RNG position and decision history are part of the saved state.
 - Imports use the `@/` alias for `src/`.
 
 ---

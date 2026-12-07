@@ -1,0 +1,238 @@
+[
+  {
+    "id": "water-leak",
+    "title": "Water leak",
+    "message": "A joint in the water tank gave way. Stored water is being lost until the tank is repaired.",
+    "category": "water",
+    "severity": "warning",
+    "baseChancePerDay": 0.006,
+    "maxChancePerDay": 0.06,
+    "minDay": 2,
+    "cooldownDays": 10,
+    "requires": { "equipment": "waterTank", "noActiveLeak": true },
+    "modifiers": [
+      { "factor": "equipmentWear", "equipment": "waterTank", "weight": 4 },
+      { "factor": "maintenanceOverdue", "equipment": "waterTank", "weight": 1.5 },
+      { "factor": "structuralDamage", "weight": 3 }
+    ],
+    "effect": { "type": "waterLeak", "litersPerHour": 1.5 }
+  },
+  {
+    "id": "filtration-failure",
+    "title": "Water filtration failure",
+    "message": "The filtration pump stopped. No new drinking water can be treated until it is repaired.",
+    "category": "equipment",
+    "severity": "warning",
+    "baseChancePerDay": 0.004,
+    "maxChancePerDay": 0.08,
+    "minDay": 3,
+    "cooldownDays": 12,
+    "requires": { "equipment": "waterFiltration" },
+    "modifiers": [
+      { "factor": "equipmentWear", "equipment": "waterFiltration", "weight": 5 },
+      { "factor": "maintenanceOverdue", "equipment": "waterFiltration", "weight": 3 },
+      { "factor": "humidity", "weight": 1 }
+    ],
+    "effect": { "type": "equipmentFailure", "equipment": "waterFiltration", "conditionLoss": 10 }
+  },
+  {
+    "id": "filter-clogging",
+    "title": "Filter deterioration",
+    "message": "Sediment is clogging the water filter. Treatment is slower until it is serviced.",
+    "category": "water",
+    "severity": "info",
+    "baseChancePerDay": 0.01,
+    "maxChancePerDay": 0.06,
+    "minDay": 5,
+    "cooldownDays": 8,
+    "requires": { "equipment": "waterFiltration" },
+    "modifiers": [
+      { "factor": "maintenanceOverdue", "equipment": "waterFiltration", "weight": 3 },
+      { "factor": "structuralDamage", "weight": 1 }
+    ],
+    "effect": { "type": "equipmentDamage", "equipment": "waterFiltration", "amount": 12 }
+  },
+  {
+    "id": "ventilation-failure",
+    "title": "Ventilation fan failure",
+    "message": "A ventilation fan seized. Air exchange has stopped until it is repaired.",
+    "category": "air",
+    "severity": "warning",
+    "baseChancePerDay": 0.004,
+    "maxChancePerDay": 0.07,
+    "minDay": 3,
+    "cooldownDays": 12,
+    "requires": { "equipment": "ventilation" },
+    "modifiers": [
+      { "factor": "equipmentWear", "equipment": "ventilation", "weight": 5 },
+      { "factor": "maintenanceOverdue", "equipment": "ventilation", "weight": 3 },
+      { "factor": "humidity", "weight": 1 }
+    ],
+    "effect": { "type": "equipmentFailure", "equipment": "ventilation", "conditionLoss": 10 }
+  },
+  {
+    "id": "electrical-fault",
+    "title": "Electrical fault",
+    "message": "A short circuit tripped part of the electrical system. The affected equipment is offline until repaired.",
+    "category": "power",
+    "severity": "warning",
+    "baseChancePerDay": 0.004,
+    "maxChancePerDay": 0.05,
+    "minDay": 2,
+    "cooldownDays": 10,
+    "requires": {
+      "anyEquipment": ["solarPanels", "batteryStorage", "backupGenerator", "ventilation"]
+    },
+    "modifiers": [
+      { "factor": "humidity", "weight": 3 },
+      { "factor": "structuralDamage", "weight": 2 }
+    ],
+    "effect": {
+      "type": "equipmentFailure",
+      "pool": ["solarPanels", "batteryStorage", "backupGenerator", "ventilation"],
+      "conditionLoss": 8
+    }
+  },
+  {
+    "id": "generator-failure",
+    "title": "Generator breakdown",
+    "message": "The generator failed to start. It needs repair before it can run again.",
+    "category": "equipment",
+    "severity": "warning",
+    "baseChancePerDay": 0.003,
+    "maxChancePerDay": 0.06,
+    "minDay": 4,
+    "cooldownDays": 12,
+    "requires": { "equipment": "backupGenerator" },
+    "modifiers": [
+      { "factor": "equipmentWear", "equipment": "backupGenerator", "weight": 5 },
+      { "factor": "maintenanceOverdue", "equipment": "backupGenerator", "weight": 3 }
+    ],
+    "effect": { "type": "equipmentFailure", "equipment": "backupGenerator", "conditionLoss": 10 }
+  },
+  {
+    "id": "battery-degradation",
+    "title": "Battery cell degradation",
+    "message": "Several battery cells are swelling. Usable storage capacity has dropped.",
+    "category": "power",
+    "severity": "info",
+    "baseChancePerDay": 0.003,
+    "maxChancePerDay": 0.04,
+    "minDay": 10,
+    "cooldownDays": 20,
+    "requires": { "equipment": "batteryStorage" },
+    "modifiers": [
+      { "factor": "humidity", "weight": 2 },
+      { "factor": "equipmentWear", "equipment": "batteryStorage", "weight": 3 },
+      { "factor": "warmInterior", "weight": 1 }
+    ],
+    "effect": { "type": "equipmentDamage", "equipment": "batteryStorage", "amount": 10 }
+  },
+  {
+    "id": "solar-debris",
+    "title": "Debris on solar panels",
+    "message": "Ash and debris have settled on the panels. Solar output is reduced until they are cleaned.",
+    "category": "power",
+    "severity": "info",
+    "baseChancePerDay": 0.012,
+    "maxChancePerDay": 0.03,
+    "minDay": 1,
+    "cooldownDays": 7,
+    "requires": { "equipment": "solarPanels" },
+    "modifiers": [],
+    "effect": { "type": "equipmentDamage", "equipment": "solarPanels", "amount": 8 }
+  },
+  {
+    "id": "gastro-illness",
+    "title": "Stomach illness",
+    "message": "Nausea and diarrhoea: likely contaminated water. Fluid needs rise while it lasts.",
+    "category": "health",
+    "severity": "warning",
+    "baseChancePerDay": 0.002,
+    "maxChancePerDay": 0.25,
+    "minDay": 1,
+    "cooldownDays": 6,
+    "requires": { "noActiveIllness": true },
+    "modifiers": [
+      { "factor": "untreatedWater", "weight": 60 },
+      { "factor": "humidity", "weight": 1 },
+      { "factor": "weakCondition", "weight": 1 }
+    ],
+    "effect": {
+      "type": "illness",
+      "name": "Stomach illness",
+      "severity": 0.5,
+      "durationHours": 96,
+      "fluidLossFactor": 1
+    }
+  },
+  {
+    "id": "respiratory-illness",
+    "title": "Respiratory infection",
+    "message": "A persistent cough and fever. Stale, damp or cold air makes it worse.",
+    "category": "health",
+    "severity": "warning",
+    "baseChancePerDay": 0.002,
+    "maxChancePerDay": 0.05,
+    "minDay": 3,
+    "cooldownDays": 10,
+    "requires": { "noActiveIllness": true },
+    "modifiers": [
+      { "factor": "poorAirQuality", "weight": 6 },
+      { "factor": "humidity", "weight": 3 },
+      { "factor": "coldInterior", "weight": 3 },
+      { "factor": "weakCondition", "weight": 2 }
+    ],
+    "effect": {
+      "type": "illness",
+      "name": "Respiratory infection",
+      "severity": 0.6,
+      "durationHours": 144
+    }
+  },
+  {
+    "id": "structural-crack",
+    "title": "New structural crack",
+    "message": "A crack opened in the shell. Integrity dropped and groundwater is seeping in.",
+    "category": "structure",
+    "severity": "warning",
+    "baseChancePerDay": 0.001,
+    "maxChancePerDay": 0.05,
+    "minDay": 2,
+    "cooldownDays": 10,
+    "modifiers": [{ "factor": "structuralDamage", "weight": 12 }],
+    "effect": { "type": "structuralDamage", "amount": 4, "seepage": 0.4 }
+  },
+  {
+    "id": "food-spoilage",
+    "title": "Food spoilage",
+    "message": "Mould got into part of the food store. The affected supplies were discarded.",
+    "category": "food",
+    "severity": "warning",
+    "baseChancePerDay": 0.001,
+    "maxChancePerDay": 0.05,
+    "minDay": 7,
+    "cooldownDays": 14,
+    "modifiers": [
+      { "factor": "humidity", "weight": 12 },
+      { "factor": "warmInterior", "weight": 4 }
+    ],
+    "effect": { "type": "foodSpoilage", "fraction": 0.03 }
+  },
+  {
+    "id": "minor-injury",
+    "title": "Minor injury",
+    "message": "A careless moment while working: cuts and a sprained wrist.",
+    "category": "health",
+    "severity": "info",
+    "baseChancePerDay": 0.003,
+    "maxChancePerDay": 0.05,
+    "minDay": 1,
+    "cooldownDays": 7,
+    "modifiers": [
+      { "factor": "fatigue", "weight": 6 },
+      { "factor": "weakCondition", "weight": 1 }
+    ],
+    "effect": { "type": "injury", "amount": 10 }
+  }
+]

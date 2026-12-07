@@ -1,0 +1,270 @@
+import type { ActivityLevel, SleepPriority } from './human.types.ts';
+import type { DailyDecisions, HeatingLevel, VentilationLevel } from './simulation.types.ts';
+
+interface Range {
+  min: number;
+  max: number;
+}
+
+export interface ScenarioDefinition {
+  id: string;
+  name: string;
+  description: string;
+  /** Selects the disaster module (see engine/DisasterRegistry.ts). */
+  disasterType: string;
+  /** ISO date (YYYY-MM-DD) of the disaster. */
+  startDate: string;
+  /** Clock hour (0–23) at which the disaster hits; also the daily rollover hour. */
+  startHour: number;
+  durationDays: number;
+  defaultBudget: number;
+  climate: {
+    /** Annual mean outside air temperature, °C. */
+    outsideMeanC: number;
+    outsideSeasonalAmplitudeC: number;
+    outsideDailyAmplitudeC: number;
+    /** Day of year with the coldest weather. */
+    coldestDayOfYear: number;
+    groundMeanC: number;
+    groundSeasonalAmplitudeC: number;
+    /** Ground temperature lags the air by this many days. */
+    groundLagDays: number;
+    daylightHours: Range;
+    /** Mean daily clear-sky share and its random spread. */
+    sunlight: { mean: number; spread: number };
+  };
+  baseShelter: {
+    foodKcal: number;
+    potableWaterL: number;
+    potableCapacityL: number;
+    rawWaterL: number;
+    rawCapacityL: number;
+    batteryCapacityWh: number;
+    batteryChargeFraction: number;
+    medicalUnits: number;
+    fuelL: number;
+    temperatureC: number;
+    humidity: number;
+    airQuality: number;
+  };
+  /** Disaster-specific parameters, read by the disaster module. */
+  disaster: Record<string, unknown>;
+}
+
+export interface EarthquakeParameters {
+  magnitude: number;
+  /** 0–1 overall intensity at the shelter. Scales all damage. */
+  severity: number;
+  structuralDamage: Range;
+  equipmentDamage: Range;
+  /** Base probability (× vulnerability × severity) that an item fails outright. */
+  equipmentFailureChance: number;
+  waterLeakChance: number;
+  leakLitersPerHour: number;
+  potableLossFraction: Range;
+  foodLossFraction: Range;
+  injuryChance: number;
+  injury: Range;
+  aftershocks: {
+    /** Omori law: rate(t) = productivity / (t + c)^p events per day, t in days. */
+    productivity: number;
+    c: number;
+    p: number;
+    /** Aftershock damage relative to the main shock. */
+    damageScale: Range;
+    minHoursBetween: number;
+  };
+}
+
+export interface SimulationConfig {
+  schemaVersion: number;
+  defaultDecisions: DailyDecisions;
+  decisionOptions: {
+    foodRation: { value: number; label: string }[];
+    waterRationL: { value: number; label: string }[];
+    activity: { value: ActivityLevel; label: string }[];
+    sleep: { value: SleepPriority; label: string }[];
+    heating: { value: HeatingLevel; label: string }[];
+    ventilation: { value: VentilationLevel; label: string }[];
+  };
+  /** Real milliseconds per simulated hour for each playback speed (UI pacing). */
+  playback: Record<'normal' | 'fast' | 'turbo', number>;
+  schedule: {
+    bedtimeHour: number;
+    sleepHours: Record<SleepPriority, number>;
+    mealHours: number[];
+    maintenanceHours: number[];
+  };
+  human: {
+    initial: {
+      calorieDebtKcal: number;
+      bodyReserveKcal: number;
+      waterDeficitL: number;
+      energy: number;
+      fatigue: number;
+      bodyTemperature: number;
+      health: number;
+      physicalCondition: number;
+    };
+    nutrition: {
+      fullRationKcalPerDay: number;
+      basalKcalPerDay: number;
+      /** Hourly burn multiplier while awake, by activity. */
+      activityFactor: Record<ActivityLevel, number>;
+      sleepFactor: number;
+      maintenanceFactor: number;
+      /** Extra burn per °C below comfortLowC. */
+      coldBurnPerDegree: number;
+      /** Hunger reaches 100 at this calorie debt. */
+      hungerScaleKcal: number;
+      /** Body reserves start covering the debt above this level. */
+      reserveMobilizationThresholdKcal: number;
+      reserveMobilizationKcalPerHour: number;
+      /** Metabolism slows to this fraction as reserves run out (adaptation). */
+      minMetabolicFactor: number;
+      surplusStorageEfficiency: number;
+      maxCalorieDebtKcal: number;
+    };
+    hydration: {
+      baseNeedLPerDay: number;
+      activityFactor: Record<ActivityLevel, number>;
+      heatThresholdC: number;
+      heatFactorPerDegree: number;
+      /** Water need scales between this and 1 as hydration goes 0 → 100 (renal conservation). */
+      minConservationFactor: number;
+      /** Hydration reaches 0 at this deficit, litres. */
+      criticalDeficitL: number;
+      untreatedExposureDecayPerHour: number;
+    };
+    energy: {
+      awakeDrainPerHour: Record<ActivityLevel, number>;
+      sleepRecoveryPerHour: number;
+      minForIntenseActivity: number;
+      minForMaintenance: number;
+    };
+    fatigue: {
+      awakeGainPerHour: Record<ActivityLevel, number>;
+      sleepRecoveryPerHour: number;
+      poorAirExtraPerHour: number;
+    };
+    comfort: {
+      sleepLowC: number;
+      sleepHighC: number;
+      comfortLowC: number;
+      hypothermiaBelowC: number;
+      hyperthermiaAboveC: number;
+      coldBodyDropPerDegree: number;
+      heatBodyRisePerDegree: number;
+      bodyTempResponsePerHour: number;
+      feverPerSeverity: number;
+    };
+    health: {
+      maxLossPerHour: number;
+      dehydrationThreshold: number;
+      dehydrationMaxLossPerHour: number;
+      starvationReserveFraction: number;
+      starvationLossPerHour: number;
+      bodyTempToleranceC: number;
+      bodyTempLossPerDegreePerHour: number;
+      poorAirThreshold: number;
+      poorAirMaxLossPerHour: number;
+      illnessLossPerHour: number;
+      treatedIllnessFactor: number;
+      injuryLossPerPointPerHour: number;
+      exhaustionThreshold: number;
+      exhaustionLossPerHour: number;
+      regenPerHour: number;
+      sleepRegenMultiplier: number;
+    };
+    physicalCondition: {
+      /** Change per day by activity level. */
+      activityPerDay: Record<ActivityLevel, number>;
+      malnutritionReserveFraction: number;
+      malnutritionMaxLossPerDay: number;
+      illnessLossPerDay: number;
+      dehydrationLossPerDay: number;
+      dehydrationThreshold: number;
+      /** Activity gains require hunger below this. */
+      trainingHungerLimit: number;
+    };
+    injury: {
+      healPerHour: number;
+      treatedHealMultiplier: number;
+      treatAbove: number;
+    };
+    medical: {
+      /** Auto-use a unit when health falls below this… */
+      careBelowHealth: number;
+      /** …at most once per this many hours… */
+      careIntervalHours: number;
+      /** …restoring this much health. */
+      careHealthGain: number;
+      treatedIllnessDurationFactor: number;
+    };
+  };
+  shelter: {
+    thermal: {
+      /** Thermal mass of air + structure, Wh per °C. */
+      heatCapacityWhPerC: number;
+      /** Heat loss to the surrounding ground, W per °C. */
+      groundLossWPerC: number;
+      /** Heat carried by air exchange, W per °C per unit of exchange rate. */
+      airExchangeLossWPerC: number;
+      bodyHeatW: Record<'asleep' | ActivityLevel, number>;
+      generatorWasteHeatW: number;
+      heaterW: Record<HeatingLevel, number>;
+    };
+    air: {
+      /** Air-quality points consumed per hour by the occupant, by activity. */
+      occupantLoadPerHour: Record<'asleep' | ActivityLevel, number>;
+      generatorFumesPerHour: number;
+      /** Fraction of indoor air renewed per hour without ventilation. */
+      passiveExchange: number;
+      /** Extra passive exchange from cracks at 0 structural integrity. */
+      crackExchange: number;
+      ventilationExchange: Record<VentilationLevel, number>;
+      outsideHumidity: number;
+      occupantMoisturePerHour: number;
+      leakMoisturePerLiter: number;
+      seepageDecayPerHour: number;
+    };
+    power: {
+      essentialsW: number;
+      ventilationW: Record<VentilationLevel, number>;
+      batteryChargeEfficiency: number;
+      batterySelfDischargePerDay: number;
+      /** Battery capacity at 0 condition, as a fraction of nominal. */
+      batteryMinCapacityFraction: number;
+    };
+    equipment: {
+      /** Efficiency at 0 condition (scales linearly to 1 at 100). */
+      minEfficiency: number;
+      humidityWearThreshold: number;
+      humidityWearMultiplier: number;
+      /** Hours without maintenance after which equipment counts as fully overdue. */
+      maintenanceOverdueHours: number;
+      repairPerHour: number;
+      structureRepairPerHour: number;
+      structureRepairCap: number;
+      /** Condition a failed item must reach to be put back in service. */
+      returnToServiceCondition: number;
+      /** Repair efficiency when there is no light (essentials unpowered). */
+      darkRepairFactor: number;
+    };
+  };
+  structure: {
+    /** Below this integrity, damaged structure keeps deteriorating slowly. */
+    decayThreshold: number;
+    decayPerDay: number;
+  };
+  events: {
+    maxRandomEventsPerDay: number;
+    logLimit: number;
+  };
+  thresholds: {
+    lowWaterDays: number;
+    lowFoodDays: number;
+    criticalHealth: number;
+    milestoneDays: number[];
+  };
+}

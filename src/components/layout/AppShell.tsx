@@ -1,10 +1,11 @@
-import { Outlet } from 'react-router';
+import { Outlet, ScrollRestoration } from 'react-router';
 import { APP_CONFIG } from '@/app/config';
 import styles from './AppShell.module.css';
 
 export function AppShell() {
   return (
     <div className={styles.shell}>
+      <ScrollRestoration />
       <main className={styles.main}>
         <Outlet />
       </main>

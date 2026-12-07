@@ -21,6 +21,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
+      - run: npm test
+      - name: Batch simulation (headless)
+        run: npm run simulate -- --games 10 --preset balanced
       - run: npm run build
       - name: Verify Cloudflare Pages output
         run: test -f dist/index.html && test -f dist/_redirects && test -f dist/_headers

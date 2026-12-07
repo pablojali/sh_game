@@ -1,0 +1,36 @@
+import type { SimulationContent, SimulationState } from '../types/simulation.types.ts';
+import type { LogDraft } from './log.ts';
+import type { RandomGenerator } from './RandomGenerator.ts';
+import type { TimeInfo } from './TimeEngine.ts';
+import { earthquakeModule } from './EarthquakeEngine.ts';
+
+/**
+ * A disaster scenario plugs into the simulation through this interface.
+ * New disasters (flood, pandemic…) add a module here; the core engine does not change.
+ */
+export interface DisasterModule {
+  type: string;
+  /** Applies the initial impact at tick 0. Mutates the draft. */
+  applyInitialImpact(
+    draft: SimulationState,
+    content: SimulationContent,
+    rng: RandomGenerator,
+  ): LogDraft[];
+  /** Ongoing hazards (aftershocks, rising water…). Mutates the draft. */
+  stepHour(
+    draft: SimulationState,
+    content: SimulationContent,
+    rng: RandomGenerator,
+    time: TimeInfo,
+  ): LogDraft[];
+}
+
+const registry: Record<string, DisasterModule> = {
+  [earthquakeModule.type]: earthquakeModule,
+};
+
+export function getDisasterModule(type: string): DisasterModule {
+  const module = registry[type];
+  if (!module) throw new Error(`No disaster module registered for "${type}"`);
+  return module;
+}

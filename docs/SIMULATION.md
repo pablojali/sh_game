@@ -1,0 +1,118 @@
+# SHELTER — Simulation model (Phase 1)
+
+This document describes the **simplified, transparent** model used by the first playable
+prototype. The formulas are game approximations chosen for clarity and tunability — **they are not
+scientifically or medically accurate**. Every number lives in `src/data`; the formulas live in
+`src/engine` and can be refined without changing the engine's structure.
+
+## Time
+
+- One tick = **one simulated hour**. Tick 0 is the moment of the earthquake (06:00, 15 Oct 2027).
+- A survival day is 24 ticks and rolls over at 06:00. The game is won at tick `365 × 24`.
+- Each hour is processed in a fixed order (see `SimulationEngine.ts`):
+  1. day rollover (weather, structural decay) → 2. aftershocks → 3. random events →
+  2. electricity + water treatment → 5. leaks → 6. meals and drinking → 7. maintenance →
+  3. indoor environment → 9. physiology, medical care, wear, threshold notices, end check.
+- **Decisions** are standing orders. `setDecisions` stores them immediately, so they apply from the
+  next processed hour — never retroactively. Every change is recorded with its tick
+  (`decisionHistory`) for replay.
+- Playback speeds (pause / normal / fast / very fast) only change how many hours the UI asks the
+  engine to process per real second (`config.playback`). Playback auto-pauses on critical events.
+
+## Randomness and reproducibility
+
+- `RandomGenerator` (mulberry32) is the only source of randomness. Its 32-bit state is stored in
+  the game state (`rngState`) and saved, so a restored game continues identically.
+- Weather is derived by hashing `(seed, day)` and does **not** consume the event stream, so player
+  decisions never change the weather.
+- Same seed + same configuration + same decisions ⇒ identical game (tested, including `replay`).
+
+## Human physiology (`HumanEngine.ts`)
+
+All stats are 0–100 except body temperature.
+
+| Variable             | Model                                                                                                                                                                                                                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Calorie burn         | `basal/24 × activity factor × metabolic adaptation × (1 + cold stress)`; sleep and maintenance have their own factors.                                                                                                                                                                             |
+| Hunger               | Calorie debt ÷ `hungerScaleKcal`. Above a threshold, **body reserves** (80,000 kcal) cover the debt at up to 60 kcal/h.                                                                                                                                                                            |
+| Metabolic adaptation | Burn falls linearly to 75 % as body reserves run out.                                                                                                                                                                                                                                              |
+| Hydration            | Water deficit ÷ 4 L. Need = 2.4 L/day × activity × heat × **conservation** (need drops as hydration falls). Illness can add fluid loss.                                                                                                                                                            |
+| Energy               | Short-term stamina: drains while awake (by activity), recovers in sleep; capped by hunger, hydration, health and illness.                                                                                                                                                                          |
+| Fatigue              | Sleep debt: +≈1/h awake, −2.2/h × sleep quality asleep. 8 h sleep roughly balances; 6 h accumulates, 10 h recovers.                                                                                                                                                                                |
+| Sleep quality        | Lowered by cold/heat, stale air, illness and hunger (0.3–1).                                                                                                                                                                                                                                       |
+| Body temperature     | Drifts towards 37 °C, lower below 12 °C indoors, higher above 31 °C, plus fever.                                                                                                                                                                                                                   |
+| Health               | Sum of capped hourly losses: dehydration (< 30), starvation (reserves < 5 % and hunger > 80), body temperature deviation > 1 °C, poor air (< 35), illness, injury, exhaustion (fatigue ≥ 90). **Total loss ≤ 1.5/h**, so decline is always progressive. Slow regeneration when no harm is present. |
+| Physical condition   | Slow (per day): −0.2 resting, +0.15 moderate, +0.3 intense (only if not hungry); −malnutrition when reserves < 40 %; −illness, −dehydration.                                                                                                                                                       |
+| Medical care         | Automatic: one unit treats a new illness (halves its duration, reduces drain), one treats an injury > 10, one gives +5 health when health < 35 (max every 72 h).                                                                                                                                   |
+
+Death occurs only when health reaches 0; the cause is the largest contributor in that hour.
+
+## Shelter (`ShelterEngine.ts`)
+
+- **Temperature**: one thermal mass (1,800 Wh/°C). Heat in = body heat + heater + electronics +
+  generator waste heat. Heat out = ground loss (22 W/°C, halved by insulation) × (T − ground) +
+  air exchange × 150 W/°C × (T − outside air).
+- **Air quality**: `+ exchange × (100 − AQ) − occupant load − generator fumes`.
+- **Humidity**: `+ occupant moisture + leak + seepage − exchange × (RH − 55)`.
+- **Air exchange** = passive 0.02/h (× 0.6 with insulation) + cracks (up to 0.05/h as structure
+  falls) + ventilation (0.06 low / 0.15 high, × power × condition).
+- **Structure**: reduced by the quake, aftershocks and crack events; below 70 % it decays
+  0.05 %/day (halved with reinforcement). Maintenance can restore it to at most 85 %.
+
+### Electricity
+
+Hourly balance. Loads are served in priority order: essentials (40 W) → ventilation →
+filtration (60 W while treating) → heating (150/300/600 W). Supply = solar + generator, then the
+battery covers the rest. Surplus charges the battery at 90 % efficiency.
+
+- **Solar**: `peak × daylight curve(day of year, hour) × (0.25 + 0.75 × sunlight) × efficiency`.
+- **Generator**: starts below 20 % battery, stops at 80 %; 1.5 kW for 0.6 L/h; exhaust degrades air.
+- **Battery**: 1.5 kWh base + 10 kWh option; option capacity fades to 50 % as condition falls;
+  0.3 %/day self-discharge.
+
+### Equipment
+
+- Efficiency = `0.4 + 0.6 × condition/100` (0 when failed or at 0 condition).
+- Wear per hour in service plus wear per use (litres filtered, kWh cycled, generator hours);
+  humidity above 65 % multiplies wear for sensitive equipment.
+- At 0 condition the item breaks down. **Maintenance** (2 h/day, 10:00–11:00, needs energy ≥ 20)
+  restores `6 × work efficiency` per hour; work efficiency depends on physical condition, fatigue,
+  injury and lighting. A failed item returns to service at ≥ 20 % condition. Maintaining the tank
+  seals leaks.
+
+## Resources (`ResourceEngine.ts`)
+
+Food (kcal), drinking water (L, cap 200), stored untreated water (L), battery (Wh), medical units,
+fuel (L). Stock is always clamped to `[0, capacity]`; shortages reduce intake instead of going
+negative. Drinking uses safe water first, then untreated water (raising illness exposure).
+Filtration only runs when drinking water is below 30 L.
+
+## Earthquake (`EarthquakeEngine.ts`)
+
+- Main shock (severity 0.75): structural damage 15–35 × severity, equipment damage 10–40 ×
+  severity × vulnerability, chance of outright failure, tank leak, lost supplies and injury.
+- **Structural reinforcement** halves damage to the shell and indoor equipment (not to surface
+  solar panels) and halves slow decay. It never removes damage completely.
+- Aftershocks follow a modified Omori law: `rate(t) = 2 / (t + 0.5)^1.1` per day, with smaller
+  damage (5–30 % of the main shock) and at least 6 h apart.
+- New disasters plug in through `DisasterRegistry.ts` without engine changes.
+
+## Events (`EventEngine.ts`, `data/events/earthquake-events.json`)
+
+1. **Deterministic consequences**: breakdowns, repairs, recoveries, and threshold notices
+   (power outage, low water/food, dehydration, hypothermia, stale air…), each logged once per crossing.
+2. **Probability-based events** with a base daily chance.
+3. **State-conditioned**: `chance/day = min(max, base × (1 + Σ weight × factor))`, factors in 0–1
+   (equipment wear, overdue maintenance, structural damage, humidity, air quality, untreated water,
+   weak condition, fatigue, cold, warmth).
+
+Fairness: minimum day, per-event cooldown, at most 2 random events per day, and requirements
+(equipment events need that equipment installed and working).
+
+## Known simplifications
+
+- No psychology/morale, hygiene, sanitation or waste.
+- One room, well mixed; no per-room temperatures.
+- Food has no nutrients or expiry; spoilage is event-driven.
+- Medical care is automatic and generic.
+- Balance has been checked with the batch runner (`npm run simulate`), not with player testing.

@@ -1,13 +1,13 @@
 # Data
 
-Static, declarative game content for future phases: scenario definitions (e.g. earthquake),
-item and equipment catalogues, shelter module definitions, tuning constants.
+All tunable content. Changing these files changes the game without touching engine code.
 
-## Rules
+| File                            | Contents                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `scenarios/earthquake.json`     | Start date, duration, budget, climate, base shelter stock, earthquake damage and aftershock parameters.       |
+| `equipment/catalog.json`        | Purchasable items: price, description, effects, limitations, technical parameters, wear, quake vulnerability. |
+| `events/earthquake-events.json` | Random events: base chance, cap, cooldown, requirements, state modifiers, effect.                             |
+| `config/simulation-config.json` | Decision options, schedule, physiology, shelter physics, power, wear, thresholds, playback speeds.            |
+| `content.ts`                    | Bundles the JSON into the typed `SimulationContent` the engine consumes.                                      |
 
-- Data only: plain typed objects or JSON. No functions with side effects, no React.
-- The engine reads from here; the UI should go through the engine (or thin selectors) rather
-  than interpreting game data itself.
-- Values here are tuning, not rules — rules live in `src/engine`.
-
-Empty by design in this phase.
+Types for every file are in `src/types/`. The engine validates the bundle when a game starts.
