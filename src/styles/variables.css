@@ -20,6 +20,10 @@
   --color-accent-strong: #eb9a38;
   --color-accent-muted: #a8712f;
 
+  /* Status (muted, to keep the industrial palette) */
+  --color-good: #7f9a74;
+  --color-danger: #c4553f;
+
   /* Typography */
   --font-sans:
     'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -45,7 +49,7 @@
   --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.03), inset 0 0 40px rgba(0, 0, 0, 0.35);
 
   /* Layout */
-  --layout-max-width: 1120px;
+  --layout-max-width: 1360px;
 
   /* Motion */
   --transition-fast: 150ms ease;

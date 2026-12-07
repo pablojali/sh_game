@@ -30,48 +30,27 @@
 
 .stage {
   width: 100%;
-  aspect-ratio: 4 / 5;
-  max-height: 60dvh;
-  background:
-    repeating-linear-gradient(
-      0deg,
-      transparent 0,
-      transparent 23px,
-      var(--color-grid) 23px,
-      var(--color-grid) 24px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0,
-      transparent 23px,
-      var(--color-grid) 23px,
-      var(--color-grid) 24px
-    ),
-    radial-gradient(ellipse at center, var(--color-surface-raised) 0%, var(--color-surface) 70%);
+  max-width: 720px;
 }
 
 .stageInner {
-  height: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-6);
-  text-align: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-6) var(--space-6);
 }
 
-.stageStatus {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--color-accent-muted);
+.brief {
+  margin: 0;
+  color: var(--color-text);
 }
 
-.stageHint {
+.points {
+  margin: 0;
+  padding-left: var(--space-4);
   font-size: var(--text-sm);
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
+  list-style: '– ';
 }
 
 .actions {
@@ -85,18 +64,4 @@
 .actions > button {
   width: 100%;
   max-width: 320px;
-}
-
-.note {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-text-faint);
-}
-
-@media (min-width: 768px) {
-  .stage {
-    aspect-ratio: 16 / 9;
-  }
 }
