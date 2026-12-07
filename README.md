@@ -32,8 +32,8 @@ No backend, database, Workers or state-management library at this stage.
 Requirements: Node.js 24 LTS (or ≥ 22.22) and npm 10+.
 
 ```bash
-git clone https://github.com/pablojali/Sh_game.git
-cd Sh_game
+git clone https://github.com/pablojali/sh_game.git
+cd sh_game
 npm ci
 npm run dev
 ```
@@ -115,7 +115,7 @@ needs no root-directory setting.
 
 ## GitHub workflow
 
-- Repository: `pablojali/Sh_game`. `main` is the production branch.
+- Repository: `pablojali/sh_game`. `main` is the production branch.
 - Work on feature branches (`feature/…`, `fix/…`), open a pull request into `main`.
 - CI runs on every PR and on pushes to `main`; merge only when it is green.
 - Commit messages: short imperative summary (e.g. `Add shelter view placeholder`).
@@ -130,11 +130,12 @@ One-time setup (free plan, no paid features needed):
 
 1. Log in at https://dash.cloudflare.com → **Workers & Pages** → **Create** → **Pages** tab →
    **Connect to Git**.
-2. Authorize the Cloudflare GitHub app and grant it access to the `Sh_game` repository only.
+2. Authorize the Cloudflare GitHub app and grant it access to the `sh_game` repository only.
 3. Select the repository and configure:
    - **Project name:** `sh-game` (gives `sh-game.pages.dev`)
    - **Production branch:** `main`
-   - **Framework preset:** `Vite` (or `None` — the values below are what matter)
+   - **Framework preset:** `None` (Cloudflare has no plain "Vite" preset — do **not** pick
+     `VitePress`; the build command and output directory below are what matter)
    - **Build command:** `npm run build`
    - **Build output directory:** `dist`
    - **Root directory:** _(leave empty)_
