@@ -1,12 +1,9 @@
 .bar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-2) var(--space-4);
+  grid-template-columns: auto minmax(120px, 1fr) auto;
+  gap: var(--space-1) var(--space-6);
   align-items: center;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-4);
   background: rgba(15, 16, 18, 0.94);
   backdrop-filter: blur(6px);
   border: 1px solid var(--color-border);
@@ -42,7 +39,6 @@
 }
 
 .progress {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -65,8 +61,6 @@
 }
 
 .controls {
-  grid-row: 1;
-  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -74,8 +68,8 @@
 }
 
 .controls button {
-  min-width: 40px;
-  min-height: 40px;
+  min-width: 36px;
+  min-height: 34px;
   padding: 0 var(--space-2);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -117,10 +111,27 @@
   color: var(--color-danger);
 }
 
-@media (max-width: 560px) {
+@media (max-height: 520px) {
+  .bar {
+    padding: var(--space-1) var(--space-3);
+  }
+
+  .day {
+    font-size: var(--text-base);
+  }
+
+  .controls button {
+    min-width: 32px;
+    min-height: 30px;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 700px) {
+  .bar {
+    grid-template-columns: 1fr;
+  }
+
   .controls {
-    grid-row: auto;
-    grid-column: 1 / -1;
     justify-content: stretch;
   }
 

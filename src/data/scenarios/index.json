@@ -1,0 +1,32 @@
+[
+  {
+    "id": "earthquake",
+    "name": "Earthquake",
+    "tagline": "The ground gives way at dawn. Aftershocks follow for months.",
+    "available": true
+  },
+  {
+    "id": "flood",
+    "name": "Flood",
+    "tagline": "Rivers break their banks and the water keeps rising.",
+    "available": false
+  },
+  {
+    "id": "pandemic",
+    "name": "Pandemic",
+    "tagline": "An airborne outbreak empties the streets.",
+    "available": false
+  },
+  {
+    "id": "nuclear",
+    "name": "Nuclear fallout",
+    "tagline": "A distant flash. The air outside turns lethal.",
+    "available": false
+  },
+  {
+    "id": "volcano",
+    "name": "Volcanic eruption",
+    "tagline": "Ash blots out the sun for a year.",
+    "available": false
+  }
+]

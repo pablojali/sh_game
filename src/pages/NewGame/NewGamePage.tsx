@@ -1,0 +1,78 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { scenarioList } from '@/data/content';
+import { ROUTES } from '@/app/routes/paths';
+import { Button } from '@/components/common/Button';
+import { Icon } from '@/components/icons/Icon';
+import { DisasterArt } from '@/components/illustrations/DisasterArt';
+import styles from './NewGamePage.module.css';
+
+export function NewGamePage() {
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState<string | null>(null);
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <button
+          type="button"
+          className={styles.back}
+          onClick={() => void navigate(ROUTES.home)}
+          aria-label="Back"
+        >
+          <Icon name="back" size={22} />
+        </button>
+        <div>
+          <p className={styles.kicker}>New game · Step 1 of 2</p>
+          <h1 className={styles.title}>Choose the disaster</h1>
+        </div>
+      </header>
+
+      <div className={styles.cards} role="radiogroup" aria-label="Disaster">
+        {scenarioList.map((s) => {
+          const active = selected === s.id;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              aria-disabled={!s.available}
+              disabled={!s.available}
+              className={styles.card}
+              data-active={active}
+              onClick={() => setSelected(active ? null : s.id)}
+            >
+              <span className={styles.art}>
+                <DisasterArt id={s.id} />
+              </span>
+              <span className={styles.body}>
+                <span className={styles.nameRow}>
+                  <span className={styles.check} aria-hidden="true">
+                    {s.available ? (
+                      active && <Icon name="check" size={16} />
+                    ) : (
+                      <Icon name="lock" size={14} />
+                    )}
+                  </span>
+                  <span className={styles.name}>{s.name}</span>
+                </span>
+                <span className={styles.tagline}>{s.tagline}</span>
+                {!s.available && <span className={styles.soon}>Coming soon</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <footer className={styles.footer}>
+        <Button
+          disabled={!selected}
+          onClick={() => void navigate(`${ROUTES.prepare}?scenario=${selected ?? ''}`)}
+        >
+          Continue
+        </Button>
+      </footer>
+    </div>
+  );
+}

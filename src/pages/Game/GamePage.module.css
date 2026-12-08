@@ -1,7 +1,9 @@
 .page {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-2);
 }
 
 .loading {
@@ -9,52 +11,77 @@
   color: var(--color-text-muted);
 }
 
-.grid {
+.layout {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  gap: var(--space-6);
+  grid-template-columns: minmax(230px, 0.75fr) minmax(0, 2fr) minmax(260px, 0.85fr);
+  gap: var(--space-3);
 }
 
-.col {
-  display: contents;
+.left,
+.right,
+.center {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  min-width: 0;
 }
 
-.human {
-  order: 1;
+.left {
+  overflow-y: auto;
+  padding-top: var(--space-2);
 }
-.decisions {
-  order: 2;
+
+.right {
+  padding-top: var(--space-2);
 }
-.resources {
-  order: 3;
+
+.left > *,
+.right > :first-child {
+  flex: none;
 }
-.shelter {
-  order: 4;
+
+.right > :last-child {
+  flex: 1;
+  min-height: 140px;
 }
-.log {
-  order: 5;
+
+.view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .over {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
-  padding: var(--space-6) var(--space-4);
+  padding: var(--space-6);
   text-align: center;
-  background: var(--color-surface);
-  border: 1px solid var(--color-danger);
-  border-radius: var(--radius-md);
-}
-
-.over[data-outcome='survived'] {
-  border-color: var(--color-accent);
+  background: rgba(10, 11, 12, 0.82);
+  backdrop-filter: blur(2px);
 }
 
 .over h2 {
   margin: 0;
-  font-size: var(--text-xl);
+  font-size: clamp(1.4rem, 3vw, 2.2rem);
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  color: var(--color-danger);
+}
+
+.over[data-outcome='survived'] h2 {
+  color: var(--color-good);
 }
 
 .over p {
@@ -62,39 +89,91 @@
   color: var(--color-text-muted);
 }
 
-.over .meta {
+.meta {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  color: var(--color-text-faint);
 }
 
 .footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  justify-content: flex-end;
+  gap: var(--space-4);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  letter-spacing: 0.08em;
   color: var(--color-text-faint);
 }
 
 .footer button {
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  font-size: var(--text-xs);
+  padding: 2px var(--space-2);
+  font: inherit;
+  color: var(--color-text-muted);
+  background: none;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
 }
 
-@media (min-width: 1100px) {
-  .grid {
-    grid-template-columns: 1fr 1fr 1.2fr;
-    align-items: start;
+.footer button:hover {
+  color: var(--color-accent);
+  border-color: var(--color-accent-muted);
+}
+
+.footer button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1100px) and (orientation: landscape) {
+  .layout {
+    grid-template-columns: minmax(210px, 0.8fr) minmax(0, 1.7fr) minmax(220px, 0.9fr);
+    gap: var(--space-2);
+  }
+}
+
+/* Phones in landscape: the side columns scroll on their own. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .layout {
+    grid-template-columns: minmax(180px, 0.8fr) minmax(0, 1.6fr) minmax(220px, 1fr);
+    gap: var(--space-2);
   }
 
-  .col {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-    min-width: 0;
+  .left,
+  .center,
+  .right {
+    gap: var(--space-2);
+  }
+
+  .right {
+    overflow-y: auto;
+  }
+
+  .footer {
+    display: none;
+  }
+}
+
+/* Portrait phones/tablets: stack and let the page scroll. */
+@media (orientation: portrait) and (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .center {
+    order: -1;
+  }
+
+  .view {
+    flex: none;
+    aspect-ratio: 960 / 440;
+  }
+
+  .left {
+    overflow: visible;
+  }
+
+  .right > :last-child {
+    max-height: 360px;
   }
 }
