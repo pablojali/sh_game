@@ -10,6 +10,7 @@ export const EQUIPMENT_IDS: readonly EquipmentId[] = [
   'ventilation',
   'backupGenerator',
   'medicalSupplies',
+  'radio',
   'foodLittle',
   'foodMedium',
   'foodLots',

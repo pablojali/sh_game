@@ -154,6 +154,31 @@
     "maintainable": false
   },
   {
+    "id": "radio",
+    "name": "Radio",
+    "description": "Battery-backed shortwave receiver with an antenna run up the access shaft.",
+    "price": 900,
+    "kind": "installation",
+    "category": "comms",
+    "effects": [
+      "Every evening at 20:00 you hear the news: rescue-team sweeps, supply drops, weather forecasts and other survivors.",
+      "Knowing when the search team is near lets you go out to meet them."
+    ],
+    "limitations": [
+      "Needs electricity: silent during power outages.",
+      "Only receives; nobody can hear you.",
+      "Sensitive to shocks; needs occasional maintenance."
+    ],
+    "params": {},
+    "degradation": {
+      "wearPerHour": 0.001,
+      "wearPerUse": 0,
+      "humiditySensitive": true
+    },
+    "quakeVulnerability": 0.6,
+    "maintainable": true
+  },
+  {
     "id": "foodLittle",
     "name": "Food · little",
     "description": "Canned and dried food for about 2 months.",

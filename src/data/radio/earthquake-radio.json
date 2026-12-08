@@ -1,0 +1,37 @@
+{
+  "places": [
+    "the old market square",
+    "the football stadium",
+    "the hospital car park",
+    "the railway yard",
+    "the school playground",
+    "the riverside park"
+  ],
+  "sweepAnnounce": [
+    "This is Search and Rescue, team four. We will sweep your district from {from} to {to}. Survivors: get to the surface in daylight and make yourselves seen.",
+    "Rescue convoy update: sector sweeps resume {from} through {to}. If you can hear this, be outside and signal. Smoke, mirrors, anything."
+  ],
+  "sweepToday": [
+    "Search and Rescue is in your district today. Get to the surface and signal. We will not be back for weeks.",
+    "Team four on air: we are moving street by street through your sector right now. Come out and make noise."
+  ],
+  "dropAnnounce": [
+    "Relief flight confirms a supply drop over {place}. Water, rations, medicine. It will not last long once people find it.",
+    "Air drop delivered at {place}. If you are short of food or water, now is the time to go."
+  ],
+  "chatter": [
+    "…anyone on this frequency, I'm in a cellar off Main Street. Two of us. We're okay. Over.",
+    "Search and Rescue reminder: keep dry and keep warm. Illness kills more people than the quake did.",
+    "This is Radio Relief. Aftershocks continue. Stay away from damaged buildings.",
+    "…is there anyone out there? I keep the radio on all night. It helps.",
+    "Search and Rescue: we know you are out there. Ration carefully and hold on.",
+    "Family message for the Kovač family: your daughter is safe at the north camp.",
+    "Relief camps report overcrowding. Evacuations continue district by district.",
+    "…if you hear this, the bridge on the ring road is gone. Do not try to cross."
+  ],
+  "forecastRain": [
+    "Weather: rain expected tomorrow across the region.",
+    "Forecast for tomorrow: overcast with steady rain."
+  ],
+  "forecastDry": ["Weather: dry and clear tomorrow.", "Forecast for tomorrow: no rain expected."]
+}

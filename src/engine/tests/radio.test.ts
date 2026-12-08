@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { outcomeWeights } from '../ExpeditionEngine.ts';
+import { rescueSweeps, supplyDrops } from '../RadioEngine.ts';
+import { goOutside, goOutsideBlocker, replay } from '../SimulationEngine.ts';
+import { newGame, quietContent, run } from './helpers.ts';
+
+const content = quietContent();
+const KIT = ['solarPanels', 'batteryStorage', 'radio', 'foodLots', 'waterLots'] as const;
+
+/** Runs to `hour` o'clock on survival day `day` (days roll over at 06:00). */
+function runTo(state: ReturnType<typeof newGame>, day: number, hour: number) {
+  const target = day * 24 + ((hour - 6 + 24) % 24);
+  return run(state, target - state.tick, content);
+}
+
+describe('World schedule', () => {
+  it('is derived from the seed and spread over the year', () => {
+    const a = rescueSweeps(7, content);
+    expect(rescueSweeps(7, content)).toEqual(a);
+    expect(rescueSweeps(8, content)).not.toEqual(a);
+    expect(a.length).toBeGreaterThanOrEqual(3);
+    for (const w of [...a, ...supplyDrops(7, content)]) {
+      expect(w.toDay).toBeGreaterThanOrEqual(w.fromDay);
+      expect(w.toDay).toBeLessThan(content.scenario.durationDays);
+    }
+  });
+});
+
+describe('Radio broadcasts', () => {
+  it('announces a rescue sweep in advance', () => {
+    const s0 = newGame([...KIT], {}, content, 7);
+    const sweep = rescueSweeps(7, content)[0]!;
+    const s = runTo(s0, sweep.fromDay - 1, 21);
+    expect(s.radio.knownSweeps).toContainEqual(sweep);
+    expect(s.events.some((e) => e.title === 'Radio: rescue team coming')).toBe(true);
+  });
+
+  it('announces supply drops and plays chatter', () => {
+    const s0 = newGame([...KIT], {}, content, 7);
+    const drop = supplyDrops(7, content)[0]!;
+    const s = runTo(s0, drop.fromDay, 21);
+    expect(s.radio.knownDrops).toContainEqual(drop);
+    expect(s.events.filter((e) => e.category === 'radio').length).toBeGreaterThan(3);
+  });
+
+  it('stays silent without a working radio', () => {
+    const none = runTo(newGame(['foodLots', 'waterLots'], {}, content, 7), 40, 21);
+    expect(none.events.some((e) => e.category === 'radio')).toBe(false);
+    expect(none.radio.knownSweeps).toEqual([]);
+
+    const broken = newGame([...KIT], {}, content, 7);
+    broken.shelter.equipment.radio.failed = true;
+    expect(runTo(broken, 20, 21).events.some((e) => e.category === 'radio')).toBe(false);
+  });
+});
+
+describe('Going outside by choice', () => {
+  it('starts a trip and records it for replay', () => {
+    const s0 = runTo(newGame([...KIT], {}, content, 3), 2, 10);
+    expect(goOutsideBlocker(s0, content)).toBeNull();
+    const out = goOutside(s0, content);
+    expect(out.expedition).toMatchObject({ reason: 'voluntary' });
+    const later = run(out, 30, content);
+    expect(later.expedition).toBeNull();
+    const replayed = replay(
+      { seed: 3, purchased: [...KIT] },
+      later.decisionHistory,
+      later.tick,
+      content,
+    );
+    expect(replayed).toEqual(later);
+  });
+
+  it('is not allowed at night or while already outside', () => {
+    const night = runTo(newGame([...KIT], {}, content, 3), 2, 2);
+    expect(goOutsideBlocker(night, content)).toMatch(/night/);
+    expect(goOutside(night, content)).toBe(night);
+    const day = runTo(newGame([...KIT], {}, content, 3), 2, 10);
+    expect(goOutsideBlocker(goOutside(day, content), content)).toMatch(/outside/i);
+  });
+
+  it('meeting the rescue team makes rescue far more likely', () => {
+    const sweep = rescueSweeps(3, content)[0]!;
+    const before = runTo(newGame([...KIT], {}, content, 3), sweep.fromDay - 3, 12);
+    const during = runTo(newGame([...KIT], {}, content, 3), sweep.fromDay, 12);
+    expect(outcomeWeights(during, content).rescued).toBeGreaterThan(
+      outcomeWeights(before, content).rescued + 15,
+    );
+  });
+});

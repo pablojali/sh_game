@@ -31,6 +31,14 @@ const ICONS = {
       <path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3" />
     </>
   ),
+  radio: (
+    <>
+      <rect x="3" y="9" width="18" height="12" rx="2" />
+      <path d="M7 9 17 3" />
+      <circle cx="15" cy="15" r="3" />
+      <path d="M6 13h3M6 16h3M6 19h3" />
+    </>
+  ),
   hatch: (
     <>
       <path d="M4 20h16" />

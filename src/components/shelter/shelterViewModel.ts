@@ -1,4 +1,11 @@
-import { clockView, installedEquipment, projectShelter, resourceView } from '@/engine';
+import {
+  clockView,
+  installedEquipment,
+  projectShelter,
+  radioWorks,
+  resourceView,
+  rescueSweeps,
+} from '@/engine';
 import type { EquipmentId } from '@/types/shelter.types';
 import type { SimulationContent, SimulationState } from '@/types/simulation.types';
 
@@ -20,6 +27,10 @@ export interface ShelterViewModel {
   humidity: number;
   structural: number;
   raining: boolean;
+  /** Radio receiver: off (absent, broken or unpowered), on, or receiving the evening broadcast. */
+  radio: 'off' | 'on' | 'live';
+  /** A rescue sweep is in the district today. */
+  rescueNearby: boolean;
   generatorRunning: boolean;
   ventilating: boolean;
   powered: boolean;
@@ -48,6 +59,7 @@ function emptyItems(): Record<EquipmentId, ItemStatus> {
     ventilation: 'absent',
     backupGenerator: 'absent',
     medicalSupplies: 'absent',
+    radio: 'absent',
     foodLittle: 'absent',
     foodMedium: 'absent',
     foodLots: 'absent',
@@ -130,6 +142,10 @@ export function liveShelterModel(
     humidity: sh.humidity,
     structural: sh.structural,
     raining: game.weather.sunlight < rainThreshold,
+    radio: !radioWorks(game) ? 'off' : hour === content.config.radio.broadcastHour ? 'live' : 'on',
+    rescueNearby: rescueSweeps(game.seed, content).some(
+      (w) => game.tick / 24 >= w.fromDay && game.tick / 24 < w.toDay + 1,
+    ),
     generatorRunning: sh.generatorRunning,
     ventilating:
       sh.power.loads.ventilation > 0 &&
@@ -170,6 +186,8 @@ export function previewShelterModel(
     humidity: base.humidity,
     structural: 100,
     raining: false,
+    radio: purchased.includes('radio') ? 'on' : 'off',
+    rescueNearby: false,
     generatorRunning: false,
     ventilating: purchased.includes('ventilation'),
     powered: true,

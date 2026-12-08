@@ -6,6 +6,7 @@ import type {
 } from '../types/simulation.types.ts';
 import type { LogDraft } from './log.ts';
 import type { RandomGenerator } from './RandomGenerator.ts';
+import { dropOnDay, sweepOnDay } from './RadioEngine.ts';
 import { deposit, getCapacities } from './ResourceEngine.ts';
 
 /**
@@ -41,6 +42,42 @@ export function supplyShortage(
 
 export function isAway(draft: SimulationState): boolean {
   return draft.expedition !== null;
+}
+
+/** Why the survivor cannot choose to go out right now, or null if they can. */
+export function voluntaryTripBlocker(
+  state: SimulationState,
+  content: SimulationContent,
+  asleepNow: boolean,
+): string | null {
+  if (state.status !== 'running') return 'The game is over.';
+  if (state.expedition) return 'Already outside.';
+  if (asleepNow) return 'It is the middle of the night.';
+  if (state.tick < state.trips.nextAllowedTick) return 'Too exhausted from the last trip.';
+  if (state.human.energy < content.config.human.energy.minForMaintenance)
+    return 'Too weak to go out.';
+  return null;
+}
+
+/** Starts a trip the player chose. Assumes `voluntaryTripBlocker` returned null. */
+export function departVoluntarily(draft: SimulationState, content: SimulationContent): LogDraft[] {
+  const hours = content.config.expedition.durationHours;
+  draft.expedition = {
+    reason: 'voluntary',
+    departedTick: draft.tick,
+    returnTick: draft.tick + hours,
+  };
+  draft.trips.count += 1;
+  return [
+    {
+      eventId: 'expedition-depart',
+      title: 'Going outside',
+      message: `You open the hatch and climb out into the ruins. Back in about ${hours} hours — if all goes well.`,
+      severity: 'warning',
+      category: 'expedition',
+      origin: 'player',
+    },
+  ];
 }
 
 /** Starts a trip if supplies ran out and the survivor may leave now. */
@@ -83,6 +120,15 @@ export function outcomeWeights(
   w.rescued += cfg.rescuePerDay * day;
   w.killed += cfg.deathPerMissingHealth * (100 - draft.human.health);
   w.injured += draft.human.injury / 10 + (100 - draft.human.physicalCondition) / 20;
+  // World events the radio may have announced: the survivor meets the rescue team or the crates.
+  const dayIndex = Math.floor(draft.tick / 24);
+  if (sweepOnDay(draft.seed, dayIndex, content))
+    w.rescued += content.config.radio.sweeps.rescueWeight;
+  if (dropOnDay(draft.seed, dayIndex, content)) {
+    const m = content.config.radio.drops.findMultiplier;
+    w.cache *= m;
+    w.supplies *= m;
+  }
   return w;
 }
 
@@ -156,6 +202,7 @@ export function maybeReturn(
     case 'scraps': {
       const food = trip.reason !== 'water';
       const water = trip.reason !== 'food';
+      // (A voluntary trip brings back a bit of both.)
       return [
         entry(
           'A few scraps',

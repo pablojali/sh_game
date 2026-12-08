@@ -4,6 +4,7 @@ import {
   advanceHour,
   createGame,
   deserializeGame,
+  goOutside,
   INITIAL_PLAYBACK,
   serializeGame,
   setDecisions,
@@ -106,6 +107,13 @@ export class GameStore {
     const game = this.#snapshot.game;
     if (!game) return;
     this.#set({ game: setDecisions(game, decisions, this.#content) });
+  }
+
+  /** Sends the survivor outside (from the next hour) if allowed. */
+  goOutside(): void {
+    const game = this.#snapshot.game;
+    if (!game) return;
+    this.#set({ game: goOutside(game, this.#content) });
   }
 
   stepHour(): void {

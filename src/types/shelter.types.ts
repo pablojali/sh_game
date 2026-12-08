@@ -7,6 +7,7 @@ export type EquipmentId =
   | 'ventilation'
   | 'backupGenerator'
   | 'medicalSupplies'
+  | 'radio'
   | 'foodLittle'
   | 'foodMedium'
   | 'foodLots'
@@ -15,7 +16,7 @@ export type EquipmentId =
   | 'waterLots';
 
 export type EquipmentKind = 'installation' | 'supply';
-export type EquipmentCategory = 'power' | 'water' | 'air' | 'food' | 'medical';
+export type EquipmentCategory = 'power' | 'water' | 'air' | 'food' | 'medical' | 'comms';
 
 export interface EquipmentDegradation {
   /** Condition points lost per hour while the equipment is in service. */

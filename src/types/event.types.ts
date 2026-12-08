@@ -12,6 +12,7 @@ export type EventCategory =
   | 'structure'
   | 'milestone'
   | 'expedition'
+  | 'radio'
   | 'decision';
 
 /** How an event entered the log. */

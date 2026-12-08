@@ -142,3 +142,37 @@
     animation: none;
   }
 }
+
+.blink {
+  animation: blink 0.9s steps(2, start) infinite;
+}
+
+.heli {
+  animation: fly 14s linear infinite;
+}
+
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+@keyframes fly {
+  from {
+    transform: translate(1000px, 40px);
+  }
+  to {
+    transform: translate(-60px, 30px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blink,
+  .heli {
+    animation: none;
+  }
+
+  .heli {
+    transform: translate(560px, 40px);
+  }
+}

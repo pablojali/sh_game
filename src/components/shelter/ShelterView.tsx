@@ -159,6 +159,15 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
       <rect y={GROUND_Y} width="960" height={440 - GROUND_Y} fill={C.ground} />
       <rect y={GROUND_Y} width="960" height={440 - GROUND_Y} fill="url(#strata)" />
       <path d={`M0 ${GROUND_Y}h960`} stroke={C.wall} strokeWidth="3" />
+      {m.rescueNearby && (
+        <g className={styles.heli} fill="#8a8f96">
+          <title>Rescue helicopter</title>
+          <ellipse cx="0" cy="0" rx="22" ry="9" />
+          <path d="M18 -2h30v4h-30z" />
+          <path d="M-30 -14h60" stroke="#8a8f96" strokeWidth="2.5" />
+          <path d="M0 -9v-5M-12 9l-4 6h32l-4-6" stroke="#8a8f96" strokeWidth="2" fill="none" />
+        </g>
+      )}
       {m.raining && (
         <g className={styles.rain} stroke="#5d6b78" strokeWidth="1.5">
           <title>Raining</title>
@@ -334,7 +343,37 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
           stroke={C.faint}
           strokeWidth="3"
         />
-        <rect x="282" y={FLOOR_Y - 58} width="14" height="12" fill={C.accentMuted} />
+        <rect x="262" y={FLOOR_Y - 58} width="14" height="12" fill={C.accentMuted} />
+        <Item status={it.radio} preview={preview} label="Radio" failX={326} failY={FLOOR_Y - 80}>
+          <path d={`M300 ${FLOOR_Y - 62}l14-22`} stroke={C.text} strokeWidth="2" />
+          <rect
+            x="288"
+            y={FLOOR_Y - 64}
+            width="34"
+            height="18"
+            rx="3"
+            fill="#2a2e33"
+            stroke={C.text}
+            strokeWidth="2"
+          />
+          <circle cx="313" cy={FLOOR_Y - 55} r="4" fill="none" stroke={C.faint} strokeWidth="1.5" />
+          <circle
+            cx="296"
+            cy={FLOOR_Y - 55}
+            r="2.5"
+            fill={m.radio === 'off' ? C.wallDark : C.good}
+            className={m.radio === 'live' ? styles.blink : undefined}
+          />
+          {m.radio === 'live' && (
+            <path
+              d={`M318 ${FLOOR_Y - 90}a8 8 0 0 1 8 8M318 ${FLOOR_Y - 98}a16 16 0 0 1 16 16`}
+              fill="none"
+              stroke={C.good}
+              strokeWidth="1.5"
+              className={styles.blink}
+            />
+          )}
+        </Item>
 
         <Item
           status={it.medicalSupplies}

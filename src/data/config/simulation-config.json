@@ -340,6 +340,23 @@
     },
     "injury": [12, 30]
   },
+  "radio": {
+    "broadcastHour": 20,
+    "sweeps": {
+      "firstDay": 45,
+      "gapDays": [40, 70],
+      "lengthDays": 2,
+      "noticeDays": 2,
+      "rescueWeight": 18
+    },
+    "drops": {
+      "firstDay": 10,
+      "gapDays": [20, 40],
+      "lengthDays": 4,
+      "findMultiplier": 2.5
+    },
+    "chatterEveryDays": 2
+  },
   "thresholds": {
     "lowWaterDays": 5,
     "lowFoodDays": 14,

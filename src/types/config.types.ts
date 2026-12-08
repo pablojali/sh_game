@@ -267,6 +267,30 @@ export interface SimulationConfig {
     maxRandomEventsPerDay: number;
     logLimit: number;
   };
+  /** Radio broadcasts and the world events they announce (rescue sweeps, supply drops). */
+  radio: {
+    /** Clock hour of the nightly broadcast. */
+    broadcastHour: number;
+    sweeps: {
+      firstDay: number;
+      /** Days between the start of one sweep and the next. */
+      gapDays: [number, number];
+      lengthDays: number;
+      /** The radio announces a sweep this many days ahead. */
+      noticeDays: number;
+      /** Extra rescue weight for a trip that ends during a sweep. */
+      rescueWeight: number;
+    };
+    drops: {
+      firstDay: number;
+      gapDays: [number, number];
+      lengthDays: number;
+      /** Supply-finding weights are multiplied by this during a drop. */
+      findMultiplier: number;
+    };
+    /** Plain chatter and forecasts come every this many days when nothing else is on air. */
+    chatterEveryDays: number;
+  };
   /** Forced trips outside when food or water runs out. */
   expedition: {
     /** Leave when the food store holds less than this many kcal… */

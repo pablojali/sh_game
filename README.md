@@ -12,13 +12,16 @@ scenario is an earthquake, and the player will prepare the shelter beforehand on
 
 1. **Choose the disaster** — five are listed; only the earthquake is playable for now.
 2. **Prepare** — spend up to 20,000 credits on installations (solar panels, batteries, rain
-   collector, ventilation, generator, medical supplies) and on food and water (little, medium or
+   collector, ventilation, generator, medical supplies, radio) and on food and water (little, medium or
    lots). Each has limits and upkeep; nothing guarantees survival.
 3. **Survive** — the earthquake hits. Set standing orders (rations, activity, sleep, heating,
    ventilation, maintenance target) and advance time by the hour, the day, or with play /
    fast-forward. Playback pauses itself on critical events.
    When food or water runs out you are forced to go outside: you may come back with supplies, with
    nothing or hurt — or be rescued, or never come back.
+   With a working **radio** you hear the search team every evening: it announces rescue sweeps
+   and supply drops in your district. Press **Go outside** to meet them — the right day makes a
+   rescue or a good find far more likely.
 4. The game autosaves locally each simulated day (and when you pause or leave the tab); no account
    is needed. Reload and choose **Continue**.
 
@@ -82,7 +85,7 @@ Plays many seeded games without the UI and reports outcomes and invariant violat
 npm run simulate -- --games 20 --days 365 --preset balanced --seed 1
 ```
 
-Presets: `none`, `balanced`, `water`, `careless`, `fortress`. By default a simple caretaker bot
+Presets: `none`, `balanced`, `stocked`, `scavenger`, `listener` (uses the radio), `careless`. By default a simple caretaker bot
 picks the maintenance target and food ration each morning; add `--passive` to disable it.
 
 ## Production build

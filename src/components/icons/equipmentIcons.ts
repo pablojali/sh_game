@@ -9,6 +9,7 @@ export const EQUIPMENT_ICON: Record<EquipmentId, IconName> = {
   ventilation: 'fan',
   backupGenerator: 'generator',
   medicalSupplies: 'medical',
+  radio: 'radio',
   foodLittle: 'food',
   foodMedium: 'food',
   foodLots: 'food',

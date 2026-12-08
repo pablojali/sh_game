@@ -9,11 +9,10 @@ scientifically or medically accurate**. Every number lives in `src/data`; the fo
 
 - One tick = **one simulated hour**. Tick 0 is the moment of the earthquake (06:00, 15 Oct 2027).
 - A survival day is 24 ticks and rolls over at 06:00. The game is won at tick `365 × 24`.
-- Each hour is processed in a fixed order (see `SimulationEngine.ts`):
-  1. day rollover (weather, structural decay) → 2. aftershocks → 3. random events →
-  2. leave for a trip outside if food or water ran out → 5. electricity → 6. rain collection →
-  3. meals and drinking → 8. maintenance → 9. indoor environment → 10. physiology, medical care,
-     wear, trip return, threshold notices, end check.
+- Each hour is processed in a fixed order (see `SimulationEngine.ts`): day rollover (weather,
+  structural decay); aftershocks; random events; leaving for a forced trip if food or water ran
+  out; electricity; rain collection; the radio broadcast; meals and drinking; maintenance; indoor
+  environment; then physiology, medical care, wear, trip return, threshold notices and end check.
 - **Decisions** are standing orders. `setDecisions` stores them immediately, so they apply from the
   next processed hour — never retroactively. Every change is recorded with its tick
   (`decisionHistory`) for replay.
@@ -112,6 +111,28 @@ stores, heating off, exposed to the outside temperature. On return one outcome i
 Adjustments: finds shrink 6 % per previous trip (areas get picked over); rescue gains +0.015 per
 survival day; death gains +0.1 per missing health point; injury gains with existing injuries and
 low physical condition. Departure and return pause playback.
+
+The player can also **go outside by choice** (daytime, awake, not hurt, at most once per 16 h).
+Voluntary trips are recorded in the decision history so replays stay exact.
+
+## Radio (`RadioEngine.ts`, `data/radio/earthquake-radio.json`)
+
+The world outside runs on a schedule derived from the seed, whether or not you own a radio:
+
+- **Rescue sweeps** — a search team combs the district for 2 days, the first one from day 45 and
+  then every 40–70 days. A trip made during a sweep adds +18 to the _rescued_ weight.
+- **Supply drops** — aid is dropped for 4 days, the first from day 10 and then every 20–40 days.
+  Finds on trips during a drop are multiplied by 2.5.
+
+The radio (900 cr, needs power, wears and can break) only _tells_ you about them. Every evening at
+20:00, if it works and you are inside, it announces a sweep 2 days ahead, the sweep itself, a new
+drop on its first day, or — every 2 days — a weather forecast for tomorrow or survivor chatter.
+Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
+same sweeps and drops happen; you just have to be lucky to be outside at the right time.
+
+With `npm run simulate -- --preset listener`, a bot that goes out on announced sweeps (and on drops
+when low on food) is rescued in ~78 % of games and dies in ~16 %, against ~41 % and ~36 % for the
+same kit without a radio.
 
 ## Earthquake (`EarthquakeEngine.ts`)
 

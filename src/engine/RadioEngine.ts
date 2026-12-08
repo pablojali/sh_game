@@ -1,0 +1,183 @@
+import type { DayWindow, SimulationContent, SimulationState } from '../types/simulation.types.ts';
+import type { LogDraft } from './log.ts';
+import { isOperational } from './equipment.ts';
+import { hashRandom } from './RandomGenerator.ts';
+import { computeWeather } from './ShelterEngine.ts';
+import { getTimeInfo, type TimeInfo } from './TimeEngine.ts';
+
+/**
+ * The radio and the world it listens to.
+ *
+ * Rescue sweeps and supply drops happen whether or not anyone is listening: their days are derived
+ * from the seed (hash, not the event stream), so the world is the same with or without a radio.
+ * The radio only *reveals* them — every evening at the broadcast hour, if it works and has power.
+ * A trip outside that ends during a sweep is far more likely to end in rescue; during a drop it is
+ * far more likely to find supplies.
+ */
+
+function windows(
+  seed: number,
+  label: string,
+  firstDay: number,
+  gap: [number, number],
+  length: number,
+  lastDay: number,
+): DayWindow[] {
+  const list: DayWindow[] = [];
+  let day = firstDay + Math.floor(hashRandom(seed, label, 'first') * gap[0] * 0.5);
+  for (let i = 0; day <= lastDay; i++) {
+    list.push({ fromDay: day, toDay: Math.min(lastDay, day + length - 1) });
+    day += gap[0] + Math.floor(hashRandom(seed, label, i) * (gap[1] - gap[0] + 1));
+  }
+  return list;
+}
+
+/** Every rescue sweep of this game (survival day indices). */
+export function rescueSweeps(seed: number, content: SimulationContent): DayWindow[] {
+  const s = content.config.radio.sweeps;
+  return windows(
+    seed,
+    'sweep',
+    s.firstDay,
+    s.gapDays,
+    s.lengthDays,
+    content.scenario.durationDays - 1,
+  );
+}
+
+/** Every supply drop of this game (survival day indices). */
+export function supplyDrops(seed: number, content: SimulationContent): DayWindow[] {
+  const d = content.config.radio.drops;
+  return windows(
+    seed,
+    'drop',
+    d.firstDay,
+    d.gapDays,
+    d.lengthDays,
+    content.scenario.durationDays - 1,
+  );
+}
+
+const inWindow = (w: DayWindow, day: number) => day >= w.fromDay && day <= w.toDay;
+
+export function sweepOnDay(
+  seed: number,
+  day: number,
+  content: SimulationContent,
+): DayWindow | null {
+  return rescueSweeps(seed, content).find((w) => inWindow(w, day)) ?? null;
+}
+
+export function dropOnDay(seed: number, day: number, content: SimulationContent): DayWindow | null {
+  return supplyDrops(seed, content).find((w) => inWindow(w, day)) ?? null;
+}
+
+/** Whether the radio can receive this hour. */
+export function radioWorks(state: SimulationState): boolean {
+  return isOperational(state.shelter.equipment.radio) && state.shelter.power.loads.essentials >= 1;
+}
+
+function pickText(list: readonly string[], seed: number, ...labels: (string | number)[]): string {
+  if (list.length === 0) return '';
+  return list[Math.floor(hashRandom(seed, ...labels) * list.length)] ?? list[0] ?? '';
+}
+
+function dateLabel(day: number, content: SimulationContent): string {
+  const t = getTimeInfo(day * 24, content.scenario);
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return `${t.day} ${months[t.month - 1] ?? ''}`;
+}
+
+function broadcast(title: string, message: string, important: boolean): LogDraft {
+  return {
+    eventId: 'radio',
+    title,
+    message,
+    severity: important ? 'warning' : 'info',
+    category: 'radio',
+    origin: 'random',
+  };
+}
+
+/**
+ * The nightly broadcast. Runs after the power system so it knows whether the radio has power.
+ * Deterministic: texts and schedule come from hashes of the seed. Mutates `draft.radio`.
+ */
+export function stepRadio(
+  draft: SimulationState,
+  content: SimulationContent,
+  time: TimeInfo,
+): LogDraft[] {
+  const cfg = content.config.radio;
+  if (time.hourOfDay !== cfg.broadcastHour || !radioWorks(draft) || draft.expedition) return [];
+  const seed = draft.seed;
+  const day = time.dayIndex;
+  const script = content.radio;
+  draft.radio.messagesHeard += 1;
+
+  const announced = rescueSweeps(seed, content).find(
+    (w) => w.fromDay - day > 0 && w.fromDay - day <= cfg.sweeps.noticeDays,
+  );
+  if (announced) {
+    if (!draft.radio.knownSweeps.some((w) => w.fromDay === announced.fromDay))
+      draft.radio.knownSweeps.push(announced);
+    const text = pickText(script.sweepAnnounce, seed, 'sweep-text', announced.fromDay)
+      .replace('{from}', dateLabel(announced.fromDay, content))
+      .replace('{to}', dateLabel(announced.toDay, content));
+    return [broadcast('Radio: rescue team coming', text, true)];
+  }
+
+  const sweep = sweepOnDay(seed, day, content);
+  if (sweep) {
+    if (!draft.radio.knownSweeps.some((w) => w.fromDay === sweep.fromDay))
+      draft.radio.knownSweeps.push(sweep);
+    return [
+      broadcast(
+        'Radio: rescue team in your district',
+        pickText(script.sweepToday, seed, 'sweep-today', day),
+        true,
+      ),
+    ];
+  }
+
+  const drop = dropOnDay(seed, day, content);
+  if (drop && drop.fromDay === day) {
+    draft.radio.knownDrops.push(drop);
+    const place = pickText(script.places, seed, 'drop-place', day);
+    const text = pickText(script.dropAnnounce, seed, 'drop-text', day).replace('{place}', place);
+    return [broadcast('Radio: supply drop', text, true)];
+  }
+
+  if (day % cfg.chatterEveryDays !== 0) return [];
+  if (hashRandom(seed, 'forecast', day) < 0.4) {
+    const tomorrow = computeWeather(
+      seed,
+      getTimeInfo((day + 1) * 24, content.scenario),
+      content.scenario,
+    );
+    const threshold =
+      content.catalog.find((c) => c.id === 'rainCollector')?.params.rainBelowSunlight ?? 0;
+    const rain = tomorrow.sunlight < threshold;
+    return [
+      broadcast(
+        'Radio: weather',
+        pickText(rain ? script.forecastRain : script.forecastDry, seed, 'forecast-text', day),
+        false,
+      ),
+    ];
+  }
+  return [broadcast('Radio', pickText(script.chatter, seed, 'chatter', day), false)];
+}

@@ -6,6 +6,7 @@ import { Button } from '@/components/common/Button';
 import { DecisionPanel } from '@/components/game/DecisionPanel';
 import { EventLog } from '@/components/game/EventLog';
 import { HumanPanel } from '@/components/game/HumanPanel';
+import { RadioPanel } from '@/components/game/RadioPanel';
 import { ResourcePanel } from '@/components/game/ResourcePanel';
 import { ShelterPanel } from '@/components/game/ShelterPanel';
 import { StatusBar } from '@/components/game/StatusBar';
@@ -46,6 +47,7 @@ export function GamePage() {
         <div className={styles.left}>
           <HumanPanel human={game.human} />
           <ShelterPanel game={game} content={content} />
+          <RadioPanel game={game} content={content} />
         </div>
 
         <div className={styles.center}>

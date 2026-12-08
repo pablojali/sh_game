@@ -10,7 +10,13 @@
  */
 import { parseArgs } from 'node:util';
 import { defaultContent } from '../src/data/content.ts';
-import { advance, createGame, setDecisions } from '../src/engine/SimulationEngine.ts';
+import {
+  advance,
+  createGame,
+  goOutside,
+  goOutsideBlocker,
+  setDecisions,
+} from '../src/engine/SimulationEngine.ts';
 import { checkInvariants } from '../src/engine/invariants.ts';
 import { maintenanceSuggestions } from '../src/engine/selectors.ts';
 import { getTimeInfo } from '../src/engine/TimeEngine.ts';
@@ -20,6 +26,8 @@ import type { DailyDecisions, SimulationState } from '../src/types/simulation.ty
 interface Preset {
   purchased: EquipmentId[];
   decisions: Partial<DailyDecisions>;
+  /** Acts on the radio: goes out to meet rescue sweeps and supply drops it has heard about. */
+  listens?: boolean;
 }
 
 const PRESETS: Record<string, Preset> = {
@@ -55,6 +63,25 @@ const PRESETS: Record<string, Preset> = {
       'waterLittle',
     ],
     decisions: { foodRation: 0.75, waterRationL: 2, activity: 'light', ventilation: 'low' },
+  },
+  listener: {
+    purchased: [
+      'solarPanels',
+      'batteryStorage',
+      'rainCollector',
+      'radio',
+      'medicalSupplies',
+      'foodMedium',
+      'waterMedium',
+    ],
+    decisions: {
+      foodRation: 0.75,
+      waterRationL: 2,
+      activity: 'light',
+      ventilation: 'off',
+      heating: 'off',
+    },
+    listens: true,
   },
   careless: {
     purchased: [
@@ -125,7 +152,20 @@ function play(seed: number): Outcome {
       if (target !== state.decisions.maintenanceTarget)
         state = setDecisions(state, { maintenanceTarget: target }, content);
     }
-    state = advance(state, 24, content).state;
+    if (preset.listens) {
+      // Wait until 08:00, then go out if the radio told us where help will be today.
+      state = advance(state, 2, content).state;
+      const today = Math.floor(state.tick / 24);
+      const within = (w: { fromDay: number; toDay: number }) =>
+        today >= w.fromDay && today <= w.toDay;
+      const lowOnFood = state.resources.foodKcal < 60_000;
+      const worthIt =
+        state.radio.knownSweeps.some(within) || (lowOnFood && state.radio.knownDrops.some(within));
+      if (worthIt && goOutsideBlocker(state, content) === null) state = goOutside(state, content);
+      state = advance(state, 22, content).state;
+    } else {
+      state = advance(state, 24, content).state;
+    }
     for (const v of checkInvariants(state, content)) violations.add(`day ${day + 1}: ${v}`);
   }
   return { seed, state, violations: [...violations] };

@@ -13,7 +13,13 @@ import {
   isEquipmentId,
   purchasedParam,
 } from './equipment.ts';
-import { maybeDepart, maybeReturn } from './ExpeditionEngine.ts';
+import {
+  departVoluntarily,
+  maybeDepart,
+  maybeReturn,
+  voluntaryTripBlocker,
+} from './ExpeditionEngine.ts';
+import { stepRadio } from './RadioEngine.ts';
 import { checkThresholds, rollEvents } from './EventEngine.ts';
 import {
   applyMedicalCare,
@@ -132,6 +138,7 @@ export function createGame(options: NewGameOptions, content: SimulationContent):
     randomEventsToday: [0, 0],
     notices: {},
     expedition: null,
+    radio: { knownSweeps: [], knownDrops: [], messagesHeard: 0 },
     trips: { count: 0, nextAllowedTick: 0 },
     disaster: { aftershocks: 0, lastAftershockTick: null },
   };
@@ -203,12 +210,44 @@ export function setDecisions(
 ): SimulationState {
   if (state.status !== 'running') return state;
   const decisions = sanitizeDecisions(requested, state, content);
+  const previous = state.decisionHistory.find((record) => record.tick === state.tick);
   const history = state.decisionHistory.filter((record) => record.tick !== state.tick);
-  return {
-    ...state,
-    decisions,
-    decisionHistory: [...history, { tick: state.tick, decisions }],
-  };
+  const record = previous?.goOutside
+    ? { tick: state.tick, decisions, goOutside: true }
+    : { tick: state.tick, decisions };
+  return { ...state, decisions, decisionHistory: [...history, record] };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Going outside by choice
+// ---------------------------------------------------------------------------------------------
+
+/** Why the player cannot send the survivor outside now (null = allowed). */
+export function goOutsideBlocker(
+  state: SimulationState,
+  content: SimulationContent,
+): string | null {
+  const hour = getTimeInfo(state.tick, content.scenario).hourOfDay;
+  return voluntaryTripBlocker(
+    state,
+    content,
+    isSleepHour(hour, state.decisions.sleep, content.config),
+  );
+}
+
+/**
+ * Sends the survivor outside from the next hour (e.g. to meet a rescue team announced on the
+ * radio). Recorded in the decision history so replays stay exact. Unchanged state if not allowed.
+ */
+export function goOutside(state: SimulationState, content: SimulationContent): SimulationState {
+  if (goOutsideBlocker(state, content)) return state;
+  const draft = structuredClone(state);
+  appendLog(draft, departVoluntarily(draft, content), content.config.events.logLimit);
+  draft.decisionHistory = [
+    ...draft.decisionHistory.filter((record) => record.tick !== draft.tick),
+    { tick: draft.tick, decisions: { ...draft.decisions }, goOutside: true },
+  ];
+  return draft;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -253,6 +292,7 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
   // 4–5. Electricity and rain.
   runPowerSystem(draft, content, time, !away);
   collectRain(draft, content);
+  logs.push(...stepRadio(draft, content, time));
 
   // 6. Meals and drinking (spread over waking hours, only at home).
   const meals = config.schedule.mealHours;
@@ -403,10 +443,11 @@ export function replay(
   content: SimulationContent,
 ): SimulationState {
   let state = createGame(options, content);
-  const byTick = new Map(history.map((record) => [record.tick, record.decisions]));
+  const byTick = new Map(history.map((record) => [record.tick, record]));
   while (state.tick < untilTick && state.status === 'running') {
-    const decisions = byTick.get(state.tick);
-    if (decisions) state = setDecisions(state, decisions, content);
+    const record = byTick.get(state.tick);
+    if (record) state = setDecisions(state, record.decisions, content);
+    if (record?.goOutside) state = goOutside(state, content);
     const next = byTick.keys();
     // Advance until the next recorded decision (or the target tick) in one batch.
     let stop = untilTick;
