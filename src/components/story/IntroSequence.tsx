@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
-import { DISASTER_IMAGES } from '@/components/illustrations/disasterImages';
+import { INTRO_IMAGES } from '@/components/illustrations/introImages';
 import type { IntroSlide } from '@/types/story.types';
 import { StoryDialog } from './StoryDialog';
 
@@ -38,7 +38,8 @@ export function IntroSequence({
   return (
     <StoryDialog
       scene={slide.scene}
-      image={slide.image ? DISASTER_IMAGES[slide.image] : undefined}
+      image={slide.image ? INTRO_IMAGES[slide.image] : undefined}
+      imageLayout="tall"
       speaker={slide.speaker}
       kicker="Emergency broadcast"
       text={text}

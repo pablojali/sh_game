@@ -10,6 +10,8 @@ export interface StoryDialogProps {
   scene?: SceneId | undefined;
   /** A picture to show in place of the drawn scene. */
   image?: string | undefined;
+  /** "tall": a portrait picture shown whole in a column on the right instead of a strip on top. */
+  imageLayout?: 'strip' | 'tall' | undefined;
   /** Character portrait on the left; their name heads the text. */
   speaker?: SpeakerId | undefined;
   /** Small line above the title (e.g. "Radio · 20:00"). */
@@ -30,6 +32,7 @@ export interface StoryDialogProps {
 export function StoryDialog({
   scene,
   image,
+  imageLayout = 'strip',
   speaker,
   kicker,
   title,
@@ -59,6 +62,7 @@ export function StoryDialog({
         aria-label={title ?? character?.name ?? 'Message'}
         data-speaker={character ? 'yes' : 'no'}
         data-scene={scene || image ? 'yes' : 'no'}
+        data-layout={image && imageLayout === 'tall' ? 'tall' : undefined}
         data-tone={tone}
         data-variant={variant}
       >
@@ -68,7 +72,7 @@ export function StoryDialog({
           </div>
         )}
         <div className={styles.main}>
-          {image ? (
+          {image && imageLayout === 'tall' ? null : image ? (
             <div className={styles.scene}>
               <img className={styles.picture} src={image} alt="" />
             </div>
@@ -114,6 +118,11 @@ export function StoryDialog({
             </div>
           </div>
         </div>
+        {image && imageLayout === 'tall' && (
+          <div className={styles.tall}>
+            <img key={image} className={styles.tallPicture} src={image} alt="" />
+          </div>
+        )}
       </div>
     </div>
   );
