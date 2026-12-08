@@ -56,8 +56,21 @@ describe('Forced trips outside', () => {
     const s0 = outOfWater(content);
     const s = run(s0, hours, content);
     expect(s.expedition).toBeNull();
-    expect(s.resources.potableWaterL).toBeGreaterThan(10);
+    expect(s.resources.potableWaterL).toBeGreaterThan(s0.resources.potableWaterL);
     expect(s.events.some((e) => e.eventId === 'expedition-supplies')).toBe(true);
+  });
+
+  it('brings back no more than fits in a pack, even from a full storeroom', () => {
+    const cache = onlyOutcome('cache');
+    const { carryKg, foodKcalPerKg } = cache.config.expedition;
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const s0 = { ...outOfWater(cache), seed };
+      const s = run(s0, cache.config.expedition.durationHours, cache);
+      const waterKg = s.resources.potableWaterL - s0.resources.potableWaterL;
+      const foodKg = (s.resources.foodKcal - s0.resources.foodKcal) / foodKcalPerKg;
+      expect(waterKg).toBeGreaterThan(0);
+      expect(waterKg + foodKg).toBeLessThanOrEqual(carryKg + 0.1);
+    }
   });
 
   it('pauses playback on departure and return', () => {

@@ -333,10 +333,12 @@
     "rescuePerDay": 0.015,
     "deathPerMissingHealth": 0.1,
     "depletionPerTrip": 0.06,
-    "findDays": {
-      "cache": [40, 70],
-      "supplies": [15, 30],
-      "scraps": [5, 10]
+    "carryKg": 5,
+    "foodKcalPerKg": 3000,
+    "findLoad": {
+      "cache": [0.9, 1],
+      "supplies": [0.5, 0.85],
+      "scraps": [0.15, 0.4]
     },
     "injury": [12, 30]
   },

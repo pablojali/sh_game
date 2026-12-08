@@ -318,8 +318,12 @@ export interface SimulationConfig {
     deathPerMissingHealth: number;
     /** Each trip lowers the chance of finding supplies by this factor (areas get picked over). */
     depletionPerTrip: number;
-    /** Supplies found, in days at a normal ration. */
-    findDays: { cache: [number, number]; supplies: [number, number]; scraps: [number, number] };
+    /** The most the survivor can carry back from one trip, in kg (water: 1 kg per litre). */
+    carryKg: number;
+    /** Energy in a kilo of scavenged food (tins, packets, dry goods). */
+    foodKcalPerKg: number;
+    /** How full the pack comes back, as a fraction of `carryKg`. */
+    findLoad: { cache: [number, number]; supplies: [number, number]; scraps: [number, number] };
     injury: [number, number];
   };
   thresholds: {

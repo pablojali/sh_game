@@ -110,13 +110,17 @@ stores, heating off, exposed to the outside temperature. On return one outcome i
 
 | Outcome  | Base weight | Effect                                                                 |
 | -------- | ----------- | ---------------------------------------------------------------------- |
-| cache    | 10          | 40–70 days of food and water                                           |
-| supplies | 26          | 15–30 days of food and water                                           |
-| scraps   | 22          | 5–10 days of whatever ran out                                          |
+| cache    | 10          | a full pack: 90–100 % of 5 kg of food and water                        |
+| supplies | 26          | 50–85 % of a pack of food and water                                    |
+| scraps   | 22          | 15–40 % of a pack of whatever ran out                                  |
 | nothing  | 18          | empty-handed; must rest 16 h before the next trip                      |
 | injured  | 14          | +12–30 injury (−0.8 health per point at once), empty-handed; rest 16 h |
 | rescued  | 1.5         | **game won** — evacuated by a rescue convoy                            |
 | killed   | 3           | **game lost** — an accident in the ruins                               |
+
+The survivor carries at most **5 kg** back (`expedition.carryKg`; 1 L of water = 1 kg, 1 kg of
+food = 3,000 kcal). The load is split half and half, or 75 % towards whatever ran out. A trip
+buys a day or two of water, never weeks: the shelter has to be stocked before the disaster.
 
 Adjustments: finds shrink 6 % per previous trip (areas get picked over); rescue gains +0.015 per
 survival day; death gains +0.1 per missing health point; injury gains with existing injuries and
@@ -135,7 +139,7 @@ The world outside runs on a schedule derived from the seed, whether or not you o
   lockdown and then every 12–18 days. A trip made during a sweep adds +18 to the _rescued_ weight.
 - **Supply drops** — aid is dropped for 4 days, the first 0–4 days after the lockdown and then
   every 8–12 days.
-  Finds on trips during a drop are multiplied by 2.5.
+  During a drop, finding a cache or supplies is 2.5 times as likely (the pack still holds 5 kg).
 
 The radio (900 cr, hand-cranked so it needs no power, wears and can break) only _tells_ you about them. Every evening at
 20:00, if it works and you are inside, it announces a sweep 2 days ahead, the sweep itself, a new
@@ -157,11 +161,11 @@ same sweeps and drops happen; you just have to be lucky to be outside at the rig
 | Preset    | Kit                                                      | Survived | Rescued | Died |
 | --------- | -------------------------------------------------------- | -------- | ------- | ---- |
 | none      | nothing                                                  | 0        | 1       | 99   |
-| scavenger | battery only — no food or water bought                   | 28       | 4       | 68   |
+| scavenger | battery only — no food or water bought                   | 0        | 4       | 96   |
 | balanced  | medical, little food, little water                       | 100      | 0       | 0    |
 | stocked   | medium food, medium water                                | 100      | 0       | 0    |
-| careless  | balanced kit, full rations, heating on, little sleep     | 99       | 0       | 1    |
-| listener  | balanced kit + radio, goes out on announced sweeps/drops | 37       | 55      | 8    |
+| careless  | balanced kit, full rations, heating on, little sleep     | 98       | 1       | 1    |
+| listener  | balanced kit + radio, goes out on announced sweeps/drops | 32       | 58      | 10   |
 
 Length and budget grow with the difficulty (`data/scenarios/index.json`): earthquake 60 days /
 5,000 cr, tsunami 180 / 9,000, volcanic eruption 270 / 14,000, nuclear fallout 365 / 20,000,
