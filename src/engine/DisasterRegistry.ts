@@ -6,7 +6,7 @@ import { earthquakeModule } from './EarthquakeEngine.ts';
 
 /**
  * A disaster scenario plugs into the simulation through this interface.
- * New disasters (flood, pandemic…) add a module here; the core engine does not change.
+ * New disasters (tsunami, meteor strike…) add a module here; the core engine does not change.
  */
 export interface DisasterModule {
   type: string;

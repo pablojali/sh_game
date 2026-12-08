@@ -9,18 +9,18 @@
     "available": true
   },
   {
-    "id": "flood",
-    "name": "Flood",
-    "tagline": "Rivers break their banks and the water keeps rising.",
+    "id": "tsunami",
+    "name": "Tsunami",
+    "tagline": "A wall of water swallows the coast. The sea does not go back.",
     "durationDays": 120,
     "difficulty": 2,
     "budget": 9000,
     "available": false
   },
   {
-    "id": "pandemic",
-    "name": "Pandemic",
-    "tagline": "An airborne outbreak empties the streets.",
+    "id": "meteor",
+    "name": "Meteor strike",
+    "tagline": "Fire falls from the sky, and keeps falling.",
     "durationDays": 180,
     "difficulty": 3,
     "budget": 14000,

@@ -59,7 +59,7 @@ function Earthquake() {
 
 function Flood() {
   return (
-    <Frame id="flood">
+    <Frame id="tsunami">
       <path d={SKYLINE} fill="#2a2e33" />
       <g stroke="#3a3f46" strokeWidth="1">
         {[20, 34, 48, 62, 76, 90, 104, 118, 132, 146, 160, 174, 188, 202, 216, 230].map((x) => (
@@ -80,37 +80,6 @@ function Flood() {
         strokeWidth="2"
       />
       <path d="M150 104l14-4 12 4" fill="none" stroke="#d98a2b" strokeWidth="2" />
-    </Frame>
-  );
-}
-
-function Pandemic() {
-  const virus = (cx: number, cy: number, r: number, color: string) => (
-    <g key={`${cx}-${cy}`} stroke={color} strokeWidth="1.6" fill="none">
-      <circle cx={cx} cy={cy} r={r} />
-      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
-        const rad = (a * Math.PI) / 180;
-        const x1 = cx + Math.cos(rad) * r;
-        const y1 = cy + Math.sin(rad) * r;
-        const x2 = cx + Math.cos(rad) * (r + 5);
-        const y2 = cy + Math.sin(rad) * (r + 5);
-        return (
-          <g key={a}>
-            <path d={`M${x1} ${y1}L${x2} ${y2}`} />
-            <circle cx={x2} cy={y2} r="1.4" fill={color} />
-          </g>
-        );
-      })}
-    </g>
-  );
-  return (
-    <Frame id="pandemic">
-      <path d={SKYLINE} fill="#2a2e33" />
-      <path d="M0 118h240v32H0z" fill="#1b1a18" />
-      {virus(70, 44, 12, '#d98a2b')}
-      {virus(160, 30, 8, '#8a8f96')}
-      {virus(200, 62, 6, '#a8712f')}
-      {virus(30, 30, 5, '#8a8f96')}
     </Frame>
   );
 }
@@ -160,8 +129,7 @@ function Volcano() {
 
 const ART = {
   earthquake: Earthquake,
-  flood: Flood,
-  pandemic: Pandemic,
+  tsunami: Flood,
   nuclear: Nuclear,
   volcano: Volcano,
 } as const;

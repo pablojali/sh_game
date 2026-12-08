@@ -7,6 +7,8 @@ import styles from './StoryDialog.module.css';
 export interface StoryDialogProps {
   /** Illustration across the top. */
   scene?: SceneId | undefined;
+  /** A picture to show in place of the drawn scene. */
+  image?: string | undefined;
   /** Character portrait on the left; their name heads the text. */
   speaker?: SpeakerId | undefined;
   /** Small line above the title (e.g. "Radio · 20:00"). */
@@ -24,6 +26,7 @@ export interface StoryDialogProps {
 /** A modal story beat: an optional scene, an optional speaker and a line of text. */
 export function StoryDialog({
   scene,
+  image,
   speaker,
   kicker,
   title,
@@ -51,7 +54,7 @@ export function StoryDialog({
         aria-modal="true"
         aria-label={title ?? character?.name ?? 'Message'}
         data-speaker={character ? 'yes' : 'no'}
-        data-scene={scene ? 'yes' : 'no'}
+        data-scene={scene || image ? 'yes' : 'no'}
         data-tone={tone}
       >
         {character && (
@@ -60,10 +63,16 @@ export function StoryDialog({
           </div>
         )}
         <div className={styles.main}>
-          {scene && (
+          {image ? (
             <div className={styles.scene}>
-              <Scene id={scene} />
+              <img className={styles.picture} src={image} alt="" />
             </div>
+          ) : (
+            scene && (
+              <div className={styles.scene}>
+                <Scene id={scene} />
+              </div>
+            )
           )}
           <div
             className={styles.body}

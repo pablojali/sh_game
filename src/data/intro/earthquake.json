@@ -7,7 +7,8 @@
   {
     "scene": "quake",
     "speaker": "anchor",
-    "text": "Whole neighbourhoods collapsed in seconds. Gas lines are burning, bridges are down, and the aftershocks have not stopped."
+    "text": "Whole neighbourhoods collapsed in seconds. Gas lines are burning, bridges are down, and the aftershocks have not stopped.",
+    "image": "earthquake"
   },
   {
     "scene": "ruins",

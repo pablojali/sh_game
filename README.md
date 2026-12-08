@@ -3,7 +3,7 @@
 **SHELTER — Survive underground.** A single-player survival simulation web game. One person lives
 alone in an underground shelter after a major disaster and must hold out until the surface is safe.
 Each disaster lasts longer and is harder than the last, and comes with a bigger preparation budget:
-earthquake 60 days / 5,000 cr, flood 120 / 9,000, pandemic 180 / 14,000, nuclear fallout
+earthquake 60 days / 5,000 cr, tsunami 120 / 9,000, meteor strike 180 / 14,000, nuclear fallout
 270 / 20,000, volcanic eruption 365 / 26,000. The first playable scenario is the earthquake, and the player will prepare the shelter beforehand on a limited budget.
 
 > **Status: Phase 1 — first playable prototype.** Shelter preparation, the earthquake scenario,

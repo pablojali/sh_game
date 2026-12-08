@@ -76,6 +76,21 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+  animation: pan 9s ease-out both;
+}
+
+@keyframes pan {
+  from {
+    transform: scale(1.12);
+  }
+}
+
 .body {
   flex: 1 1 auto;
   min-height: 0;
@@ -210,7 +225,8 @@
 @media (prefers-reduced-motion: reduce) {
   .backdrop,
   .card,
-  .text {
+  .text,
+  .picture {
     animation: none;
   }
 }
