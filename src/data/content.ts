@@ -1,7 +1,12 @@
 import type { EquipmentDefinition } from '../types/shelter.types.ts';
 import type { EventDefinition } from '../types/event.types.ts';
-import type { ScenarioDefinition, SimulationConfig } from '../types/config.types.ts';
+import type {
+  ScenarioDefinition,
+  ScenarioSummary,
+  SimulationConfig,
+} from '../types/config.types.ts';
 import type { SimulationContent } from '../types/simulation.types.ts';
+import scenarioIndex from './scenarios/index.json' with { type: 'json' };
 import earthquake from './scenarios/earthquake.json' with { type: 'json' };
 import catalog from './equipment/catalog.json' with { type: 'json' };
 import earthquakeEvents from './events/earthquake-events.json' with { type: 'json' };
@@ -20,3 +25,11 @@ export const earthquakeContent: SimulationContent = {
 };
 
 export const defaultContent = earthquakeContent;
+
+/** Every disaster shown on the selection screen; only `available` ones have content. */
+export const scenarioList: ScenarioSummary[] = scenarioIndex;
+
+/** Playable content by scenario id. */
+export const contentByScenario: Record<string, SimulationContent> = {
+  earthquake: earthquakeContent,
+};

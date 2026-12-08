@@ -3,9 +3,11 @@ import type { SimulationContent, SimulationState } from '@/types/simulation.type
 import { formatPercent, formatPower, formatTemperature } from '@/app/format';
 import { Meter } from '@/components/common/Meter';
 import { Panel } from '@/components/common/Panel';
+import { Icon } from '@/components/icons/Icon';
+import { EQUIPMENT_ICON } from '@/components/icons/equipmentIcons';
 import styles from './panels.module.css';
 
-const POWER_LABEL = { normal: 'Normal', limited: 'Rationed', outage: 'Outage' } as const;
+const POWER_LABEL = { normal: 'Power OK', limited: 'Rationed', outage: 'Outage' } as const;
 
 function humidityLevel(h: number): Level {
   return h >= 30 && h <= 65 ? 'good' : h <= 75 ? 'fair' : h <= 85 ? 'poor' : 'critical';
@@ -32,12 +34,18 @@ export function ShelterPanel({
                 ? 'warn'
                 : 'danger'
           }
+          title={`Demand ${formatPower(sh.power.demandW)} · supplied ${formatPower(sh.power.suppliedW)}`}
         >
-          Power: {POWER_LABEL[sh.power.status]}
+          <Icon name="power" size={12} /> {POWER_LABEL[sh.power.status]}
         </span>
+        {sh.power.solarW > 0 && (
+          <span className={styles.tag}>
+            <Icon name="solar" size={12} /> {formatPower(sh.power.solarW)}
+          </span>
+        )}
         {sh.generatorRunning && (
           <span className={styles.tag} data-tone="warn">
-            Generator running
+            <Icon name="generator" size={12} /> {formatPower(sh.power.generatorW)}
           </span>
         )}
         {sh.leakRateLph > 0 && (
@@ -46,62 +54,56 @@ export function ShelterPanel({
           </span>
         )}
       </div>
-      <div className={styles.grid}>
+      <div className={styles.rows}>
         <Meter
+          variant="row"
+          icon="thermometer"
           label="Temperature"
           display={formatTemperature(sh.temperatureC)}
           fill={(sh.temperatureC / 35) * 100}
           level={temperatureLevel(sh.temperatureC)}
         />
         <Meter
+          variant="row"
+          icon="air"
           label="Air quality"
           display={formatPercent(sh.airQuality)}
           fill={sh.airQuality}
           level={levelHigherBetter(sh.airQuality, 65, 45, 30)}
         />
         <Meter
+          variant="row"
+          icon="humidity"
           label="Humidity"
           display={formatPercent(sh.humidity)}
           fill={sh.humidity}
           level={humidityLevel(sh.humidity)}
         />
         <Meter
+          variant="row"
+          icon="structure"
           label="Structure"
           display={formatPercent(sh.structural)}
           fill={sh.structural}
           level={levelHigherBetter(sh.structural, 75, 55, 35)}
         />
       </div>
-      <dl className={styles.facts}>
-        <dt>Solar</dt>
-        <dd>{formatPower(sh.power.solarW)}</dd>
-        <dt>Generator</dt>
-        <dd>{formatPower(sh.power.generatorW)}</dd>
-        <dt>Demand / supplied</dt>
-        <dd>
-          {formatPower(sh.power.demandW)} / {formatPower(sh.power.suppliedW)}
-        </dd>
-      </dl>
-
-      <h3 className={styles.subhead}>Installations</h3>
-      {equipment.length === 0 ? (
-        <p className={styles.hint}>
-          No installations. Only the base shelter systems are available.
-        </p>
-      ) : (
-        <ul className={styles.equipment}>
-          {equipment.map(({ definition, state, status }) => (
-            <li key={definition.id}>
-              <Meter
-                label={definition.name}
-                display={status === 'failed' ? 'OUT OF SERVICE' : formatPercent(state.condition)}
-                fill={state.condition}
-                level={
-                  status === 'failed' ? 'critical' : levelHigherBetter(state.condition, 60, 35, 15)
-                }
-              />
-            </li>
-          ))}
+      {equipment.length > 0 && (
+        <ul className={styles.equipment} aria-label="Installations">
+          {equipment.map(({ definition, state, status }) => {
+            const level: Level =
+              status === 'failed' ? 'critical' : levelHigherBetter(state.condition, 60, 35, 15);
+            return (
+              <li
+                key={definition.id}
+                data-level={level}
+                title={`${definition.name}: ${status === 'failed' ? 'out of service' : formatPercent(state.condition)}`}
+              >
+                <Icon name={EQUIPMENT_ICON[definition.id]} size={18} />
+                <span>{status === 'failed' ? 'OUT' : formatPercent(state.condition)}</span>
+              </li>
+            );
+          })}
         </ul>
       )}
     </Panel>

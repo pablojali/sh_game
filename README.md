@@ -10,14 +10,18 @@ scenario is an earthquake, and the player will prepare the shelter beforehand on
 
 ### How to play
 
-1. **Prepare** — spend up to 20,000 credits on installations (solar, batteries, water tank,
+1. **Choose the disaster** — five are listed; only the earthquake is playable for now.
+2. **Prepare** — spend up to 20,000 credits on installations (solar, batteries, water tank,
    filtration, ventilation, insulation, generator, reinforcement, medical supplies). Each has
    limits, dependencies and upkeep; nothing guarantees survival.
-2. **Survive** — the earthquake hits. Set standing orders (rations, activity, sleep, heating,
+3. **Survive** — the earthquake hits. Set standing orders (rations, activity, sleep, heating,
    ventilation, maintenance target) and advance time by the hour, the day, or with play /
    fast-forward. Playback pauses itself on critical events.
-3. The game autosaves each simulated day (and when you pause or leave the tab). Reload and
-   choose **Continue**.
+4. The game autosaves locally each simulated day (and when you pause or leave the tab); no account
+   is needed. Reload and choose **Continue**.
+
+Every screen is designed to fit one landscape viewport without page scrolling (desktop, tablet and
+phones held sideways); in portrait the layout stacks and scrolls.
 
 ---
 
@@ -107,11 +111,14 @@ the Cloudflare `_redirects` and `_headers` files).
 │   ├── components/
 │   │   ├── layout/            # App shell
 │   │   ├── common/            # Button, Panel, Meter
-│   │   └── game/              # Dashboard panels, status bar, decision controls, event log
-│   ├── pages/                 # Home, Prepare, Game, NotFound
+│   │   ├── game/              # Dashboard panels, status bar, decision controls, event log
+│   │   ├── icons/             # Inline SVG icon set
+│   │   ├── illustrations/     # Disaster artwork for the scenario picker
+│   │   └── shelter/           # Data-driven shelter cross-section (preview and live)
+│   ├── pages/                 # Home, NewGame, Prepare, Game, NotFound
 │   ├── engine/                # Simulation engine — pure TS, no React (see its README)
 │   │   └── tests/             # Vitest suites for the engine
-│   ├── data/                  # JSON content: scenario, catalogue, events, config
+│   ├── data/                  # JSON content: scenario list, scenario, catalogue, events, config
 │   ├── types/                 # Domain types (simulation, human, shelter, resource, event, config)
 │   └── styles/                # Design tokens and global CSS
 ├── vitest.config.ts

@@ -1,4 +1,8 @@
 .group {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   border: 0;
@@ -6,9 +10,12 @@
 }
 
 .legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  float: left;
   padding: 0;
-  margin-bottom: var(--space-1);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
@@ -25,12 +32,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
-  padding: 0 var(--space-1);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  min-height: 30px;
+  min-width: 0;
+  padding: 0 2px;
+  overflow: hidden;
+  font-size: 0.72rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   text-align: center;
   color: var(--color-text-muted);
   cursor: pointer;

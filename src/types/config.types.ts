@@ -6,6 +6,15 @@ interface Range {
   max: number;
 }
 
+/** Entry in the disaster selection list (data/scenarios/index.json). */
+export interface ScenarioSummary {
+  id: string;
+  name: string;
+  tagline: string;
+  /** Only available scenarios have content and can be played. */
+  available: boolean;
+}
+
 export interface ScenarioDefinition {
   id: string;
   name: string;

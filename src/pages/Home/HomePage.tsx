@@ -9,7 +9,7 @@ import styles from './HomePage.module.css';
 export function HomePage() {
   const { ready, game } = useGame();
   const navigate = useNavigate();
-  const canContinue = ready && game !== null;
+  const canContinue = ready && game !== null && game.status === 'running';
 
   return (
     <div className={styles.page}>
@@ -18,35 +18,24 @@ export function HomePage() {
         <p className={styles.subtitle}>{APP_CONFIG.subtitle}</p>
       </header>
 
-      <Panel label="Scenario · Earthquake" className={styles.stage}>
+      <Panel
+        label="Shelter view"
+        className={styles.stage}
+        aria-label="Game environment placeholder"
+      >
         <div className={styles.stageInner}>
-          <p className={styles.brief}>
-            A major earthquake strikes at dawn. You reach your underground shelter alone. Equip it
-            with a limited budget, then keep yourself and the shelter alive for a full year.
-          </p>
-          <ul className={styles.points}>
-            <li>Food, water, power and air are all limited — and connected.</li>
-            <li>Equipment breaks, wears out and needs maintenance.</li>
-            <li>Every decision has consequences, sometimes days later.</li>
-          </ul>
+          <span className={styles.stageStatus}>Environment offline</span>
+          <span className={styles.stageHint}>The shelter view will appear here.</span>
         </div>
       </Panel>
 
       <div className={styles.actions}>
+        <Button onClick={() => void navigate(ROUTES.newGame)}>New Game</Button>
         {canContinue && (
-          <Button onClick={() => void navigate(ROUTES.play)}>
-            {game.status === 'running'
-              ? `Continue · Day ${Math.floor(game.tick / 24) + 1}`
-              : 'View last game'}
+          <Button variant="ghost" onClick={() => void navigate(ROUTES.play)}>
+            Continue · Day {Math.floor(game.tick / 24) + 1}
           </Button>
         )}
-        <Button
-          variant={canContinue ? 'ghost' : 'primary'}
-          disabled={!ready}
-          onClick={() => void navigate(ROUTES.prepare)}
-        >
-          New game
-        </Button>
       </div>
     </div>
   );

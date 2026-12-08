@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { useGame, useGameStore } from '@/app/game/gameContext';
 import { ROUTES } from '@/app/routes/paths';
@@ -8,6 +9,8 @@ import { HumanPanel } from '@/components/game/HumanPanel';
 import { ResourcePanel } from '@/components/game/ResourcePanel';
 import { ShelterPanel } from '@/components/game/ShelterPanel';
 import { StatusBar } from '@/components/game/StatusBar';
+import { ShelterView } from '@/components/shelter/ShelterView';
+import { liveShelterModel } from '@/components/shelter/shelterViewModel';
 import styles from './GamePage.module.css';
 
 export function GamePage() {
@@ -15,77 +18,71 @@ export function GamePage() {
   const store = useGameStore();
   const navigate = useNavigate();
   const { game } = snapshot;
+  const content = store.content;
+  const model = useMemo(() => (game ? liveShelterModel(game, content) : null), [game, content]);
 
   if (!snapshot.ready) return <p className={styles.loading}>Loading shelter…</p>;
-  if (!game) return <Navigate to={ROUTES.home} replace />;
+  if (!game || !model) return <Navigate to={ROUTES.home} replace />;
 
-  const content = store.content;
   const over = game.status !== 'running';
   const lastDay = Math.ceil(game.tick / 24);
 
   const newGame = async () => {
     await store.abandonGame();
-    void navigate(ROUTES.prepare);
+    void navigate(ROUTES.newGame);
   };
+
+  const saveLabel = snapshot.saveError
+    ? snapshot.saveError
+    : snapshot.lastSavedTick !== null
+      ? `Saved · day ${Math.floor(snapshot.lastSavedTick / 24) + 1}`
+      : 'Not saved yet';
 
   return (
     <div className={styles.page}>
       <StatusBar snapshot={snapshot} />
 
-      {over && (
-        <section className={styles.over} data-outcome={game.status} aria-live="assertive">
-          <h2>{game.status === 'survived' ? 'You survived' : 'You did not survive'}</h2>
-          <p>
-            {game.status === 'survived'
-              ? `${content.scenario.durationDays} days underground. The hatch opens.`
-              : `Died on day ${lastDay} from ${game.human.causeOfDeath ?? 'deteriorating health'}.`}
-          </p>
-          <p className={styles.meta}>Seed {game.seed}</p>
-          <Button onClick={() => void newGame()}>New game</Button>
-        </section>
-      )}
+      <div className={styles.layout}>
+        <div className={styles.left}>
+          <HumanPanel human={game.human} />
+          <ShelterPanel game={game} content={content} />
+        </div>
 
-      {/* Columns on desktop; on mobile the columns dissolve and `order` sets the reading order. */}
-      <div className={styles.grid}>
-        <div className={styles.col}>
-          <div className={styles.human}>
-            <HumanPanel human={game.human} />
+        <div className={styles.center}>
+          <div className={styles.view}>
+            <ShelterView model={model} />
+            {over && (
+              <section className={styles.over} data-outcome={game.status} aria-live="assertive">
+                <h2>{game.status === 'survived' ? 'You survived' : 'You did not survive'}</h2>
+                <p>
+                  {game.status === 'survived'
+                    ? `${content.scenario.durationDays} days underground. The hatch opens.`
+                    : `Died on day ${lastDay} from ${game.human.causeOfDeath ?? 'deteriorating health'}.`}
+                </p>
+                <p className={styles.meta}>Seed {game.seed}</p>
+                <Button onClick={() => void newGame()}>New game</Button>
+              </section>
+            )}
           </div>
-          <div className={styles.resources}>
-            <ResourcePanel game={game} content={content} />
-          </div>
+          <ResourcePanel game={game} content={content} />
         </div>
-        <div className={styles.col}>
-          <div className={styles.shelter}>
-            <ShelterPanel game={game} content={content} />
-          </div>
-        </div>
-        <div className={styles.col}>
-          <div className={styles.decisions}>
-            <DecisionPanel game={game} content={content} />
-          </div>
-          <div className={styles.log}>
-            <EventLog events={game.events} content={content} />
-          </div>
+
+        <div className={styles.right}>
+          <DecisionPanel game={game} content={content} />
+          <EventLog events={game.events} content={content} />
         </div>
       </div>
 
       <footer className={styles.footer}>
         <span>Seed {game.seed}</span>
-        <span>
-          {snapshot.saveError
-            ? snapshot.saveError
-            : snapshot.lastSavedTick !== null
-              ? `Saved · day ${Math.floor(snapshot.lastSavedTick / 24) + 1}`
-              : 'Not saved yet'}
-        </span>
-        <Button variant="ghost" onClick={() => void store.save()}>
+        <span>{saveLabel}</span>
+        <button type="button" onClick={() => void store.save()}>
           Save now
-        </Button>
+        </button>
         {!over && (
-          <Button variant="ghost" onClick={() => void newGame()}>
-            Abandon game
-          </Button>
+          <button type="button" onClick={() => void newGame()}>
+            Abandon
+          </button>
         )}
       </footer>
     </div>

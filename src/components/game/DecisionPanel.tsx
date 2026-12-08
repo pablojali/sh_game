@@ -7,6 +7,7 @@ import type {
 } from '@/types/simulation.types';
 import { useGameStore } from '@/app/game/gameContext';
 import { Panel } from '@/components/common/Panel';
+import { Icon } from '@/components/icons/Icon';
 import { Segmented } from './Segmented';
 import styles from './panels.module.css';
 
@@ -33,14 +34,15 @@ export function DecisionPanel({
   const targetLabel = (t: MaintenanceTarget) => targets.find((o) => o.value === t)?.label ?? t;
 
   return (
-    <Panel label="Daily decisions" className={styles.panel}>
-      <p className={styles.hint}>
-        Orders apply from the next hour and stay in force until you change them.
-      </p>
-      <h3 className={styles.subhead}>Personal</h3>
-      <div className={`${styles.grid} ${styles.two}`}>
+    <Panel
+      label="Orders"
+      className={styles.panel}
+      title="Orders apply from the next hour and stay in force until you change them."
+    >
+      <div className={styles.decisions}>
         <Segmented
           label="Food ration"
+          icon="food"
           value={d.foodRation}
           options={opts.foodRation}
           onChange={(foodRation) => set({ foodRation })}
@@ -48,13 +50,15 @@ export function DecisionPanel({
         />
         <Segmented
           label="Water per day"
+          icon="water"
           value={d.waterRationL}
           options={opts.waterRationL}
           onChange={(waterRationL) => set({ waterRationL })}
           disabled={disabled}
         />
         <Segmented
-          label="Physical activity"
+          label="Activity"
+          icon="activity"
           value={d.activity}
           options={opts.activity}
           onChange={(activity) => set({ activity })}
@@ -62,16 +66,15 @@ export function DecisionPanel({
         />
         <Segmented
           label="Sleep"
+          icon="sleep"
           value={d.sleep}
           options={opts.sleep}
           onChange={(sleep) => set({ sleep })}
           disabled={disabled}
         />
-      </div>
-      <h3 className={styles.subhead}>Shelter</h3>
-      <div className={`${styles.grid} ${styles.two}`}>
         <Segmented
           label="Heating"
+          icon="heating"
           value={d.heating}
           options={opts.heating}
           onChange={(heating) => set({ heating })}
@@ -79,14 +82,17 @@ export function DecisionPanel({
         />
         <Segmented
           label="Ventilation"
+          icon="fan"
           value={d.ventilation}
           options={opts.ventilation}
           onChange={(ventilation) => set({ ventilation })}
           disabled={disabled || !game.shelter.equipment.ventilation.installed}
         />
       </div>
-      <label className={styles.label}>
-        Maintenance (2 h each morning)
+      <label className={styles.label} title="2 hours each morning">
+        <span>
+          <Icon name="wrench" size={14} /> Maintenance
+        </span>
         <select
           className={styles.select}
           value={d.maintenanceTarget}
@@ -102,7 +108,7 @@ export function DecisionPanel({
       </label>
       {suggestion && suggestion.target !== d.maintenanceTarget && (
         <p className={styles.hint}>
-          Needs attention: <strong>{suggestion.reason}</strong> → {targetLabel(suggestion.target)}
+          <strong>{suggestion.reason}</strong> → {targetLabel(suggestion.target)}
         </p>
       )}
     </Panel>

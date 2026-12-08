@@ -1,21 +1,36 @@
-import { Outlet, ScrollRestoration } from 'react-router';
+import { Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { APP_CONFIG } from '@/app/config';
+import { ROUTES } from '@/app/routes/paths';
+import { Icon } from '@/components/icons/Icon';
 import styles from './AppShell.module.css';
 
+/**
+ * Full-viewport frame. Game screens are designed for one landscape screen; on narrow portrait
+ * screens they stack and scroll, with a hint to rotate the device.
+ */
 export function AppShell() {
+  const { pathname } = useLocation();
+  const isHome = pathname === ROUTES.home;
   return (
     <div className={styles.shell}>
       <ScrollRestoration />
-      <main className={styles.main}>
+      {!isHome && (
+        <p className={styles.rotate} role="note">
+          <Icon name="rotate" size={18} /> Rotate your device to landscape for the full view.
+        </p>
+      )}
+      <main className={styles.main} data-wide={!isHome}>
         <Outlet />
       </main>
-      <footer className={styles.footer}>
-        <span>SHELTER</span>
-        <span aria-hidden="true">·</span>
-        <span>v{APP_CONFIG.version}</span>
-        <span aria-hidden="true">·</span>
-        <span>Pre-alpha</span>
-      </footer>
+      {isHome && (
+        <footer className={styles.footer}>
+          <span>SHELTER</span>
+          <span aria-hidden="true">·</span>
+          <span>v{APP_CONFIG.version}</span>
+          <span aria-hidden="true">·</span>
+          <span>Pre-alpha</span>
+        </footer>
+      )}
     </div>
   );
 }
