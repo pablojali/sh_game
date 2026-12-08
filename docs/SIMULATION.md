@@ -126,23 +126,25 @@ The world outside runs on a schedule derived from the seed, whether or not you o
 - **Supply drops** — aid is dropped for 4 days, the first from day 6 and then every 10–16 days.
   Finds on trips during a drop are multiplied by 2.5.
 
-The radio (900 cr, needs power, wears and can break) only _tells_ you about them. Every evening at
+The radio (900 cr, hand-cranked so it needs no power, wears and can break) only _tells_ you about them. Every evening at
 20:00, if it works and you are inside, it announces a sweep 2 days ahead, the sweep itself, a new
 drop on its first day, or — every 2 days — a weather forecast for tomorrow or survivor chatter.
 Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
 same sweeps and drops happen; you just have to be lucky to be outside at the right time.
 
-## Balance (earthquake, 60 days, 12,000 cr; `npm run simulate -- --games 100 --preset …`)
+## Balance (earthquake, 60 days, 5,000 cr; `npm run simulate -- --games 100 --preset …`)
 
-| Preset    | Kit                                                        | Survived | Rescued | Died |
-| --------- | ---------------------------------------------------------- | -------- | ------- | ---- |
-| none      | nothing                                                    | 67       | 7       | 26   |
-| scavenger | solar, battery, medical — no food or water bought          | 54       | 19      | 27   |
-| balanced  | solar, medical, little food, little water                  | 100      | 0       | 0    |
-| stocked   | ventilation, generator, medical, medium food, little water | 100      | 0       | 0    |
-| careless  | balanced kit, full rations, heating on, little sleep       | 99       | 1       | 0    |
-| listener  | balanced kit + radio, goes out on announced sweeps/drops   | 46       | 45      | 9    |
+| Preset    | Kit                                                      | Survived | Rescued | Died |
+| --------- | -------------------------------------------------------- | -------- | ------- | ---- |
+| none      | nothing                                                  | 67       | 7       | 26   |
+| scavenger | battery only — no food or water bought                   | 65       | 11      | 24   |
+| balanced  | medical, little food, little water                       | 100      | 0       | 0    |
+| stocked   | medium food, medium water                                | 100      | 0       | 0    |
+| careless  | balanced kit, full rations, heating on, little sleep     | 98       | 0       | 2    |
+| listener  | balanced kit + radio, goes out on announced sweeps/drops | 55       | 37      | 8    |
 
+Budgets grow with the difficulty (`data/scenarios/index.json`): earthquake 5,000 cr, flood 9,000,
+pandemic 14,000, nuclear fallout 20,000, volcanic eruption 26,000.
 The earthquake is the easiest disaster (difficulty 1 of 5): a sensible kit is enough. Going
 outside is a gamble even when the radio says help is near.
 

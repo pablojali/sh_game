@@ -18,6 +18,8 @@ export interface ScenarioSummary {
   durationDays: number;
   /** 1 (easiest) to 5 (hardest). */
   difficulty: number;
+  /** Credits to prepare the shelter; grows with the difficulty. */
+  budget: number;
   /** Only available scenarios have content and can be played. */
   available: boolean;
 }

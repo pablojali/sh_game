@@ -47,7 +47,7 @@ describe('GameStore save and restore', () => {
     const storage = createMemoryStorage();
     const store = new GameStore(defaultContent, storage);
     await store.init();
-    store.startNewGame(5, ['solarPanels', 'foodLittle']);
+    store.startNewGame(5, ['batteryStorage', 'waterLittle']);
     await store.save();
     const saved = await storage.load();
     const reference = store.getSnapshot().game!;

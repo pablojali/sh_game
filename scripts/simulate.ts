@@ -30,8 +30,8 @@ interface Preset {
   listens?: boolean;
 }
 
-// Kits fit the earthquake budget (12,000 cr).
-const BALANCED_KIT: EquipmentId[] = ['solarPanels', 'medicalSupplies', 'foodLittle', 'waterLittle'];
+// Kits fit the earthquake budget (5,000 cr).
+const BALANCED_KIT: EquipmentId[] = ['medicalSupplies', 'foodLittle', 'waterLittle'];
 
 const PRESETS: Record<string, Preset> = {
   none: { purchased: [], decisions: {} },
@@ -46,11 +46,11 @@ const PRESETS: Record<string, Preset> = {
     },
   },
   stocked: {
-    purchased: ['ventilation', 'backupGenerator', 'medicalSupplies', 'foodMedium', 'waterLittle'],
+    purchased: ['foodMedium', 'waterMedium'],
     decisions: { foodRation: 0.75, waterRationL: 2, activity: 'light', ventilation: 'low' },
   },
   scavenger: {
-    purchased: ['solarPanels', 'batteryStorage', 'medicalSupplies'],
+    purchased: ['batteryStorage'],
     decisions: { foodRation: 0.75, waterRationL: 2, activity: 'light', ventilation: 'off' },
   },
   listener: {

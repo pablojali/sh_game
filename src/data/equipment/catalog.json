@@ -156,7 +156,7 @@
   {
     "id": "radio",
     "name": "Radio",
-    "description": "Battery-backed shortwave receiver with an antenna run up the access shaft.",
+    "description": "Hand-crank shortwave receiver with an antenna run up the access shaft.",
     "price": 900,
     "kind": "installation",
     "category": "comms",
@@ -165,7 +165,7 @@
       "Knowing when the search team is near lets you go out to meet them."
     ],
     "limitations": [
-      "Needs electricity: silent during power outages.",
+      "Needs no electricity: a few turns of the crank each evening.",
       "Only receives; nobody can hear you.",
       "Sensitive to shocks; needs occasional maintenance."
     ],

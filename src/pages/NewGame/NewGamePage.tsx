@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { scenarioList } from '@/data/content';
 import { ROUTES } from '@/app/routes/paths';
+import { formatCredits } from '@/app/format';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/icons/Icon';
 import { DisasterArt } from '@/components/illustrations/DisasterArt';
@@ -69,6 +70,7 @@ export function NewGamePage() {
                       <span key={n} className={styles.pip} data-on={n <= s.difficulty} />
                     ))}
                   </span>
+                  <span className={styles.budget}>{formatCredits(s.budget)}</span>
                 </span>
                 {!s.available && <span className={styles.soon}>Coming soon</span>}
               </span>

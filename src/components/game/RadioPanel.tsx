@@ -28,11 +28,9 @@ export function RadioPanel({
   const blocker = goOutsideBlocker(game, content);
   const status = !radio.installed
     ? null
-    : radio.failed || radio.condition <= 0
-      ? { label: 'Broken', tone: 'danger' }
-      : radioWorks(game)
-        ? { label: `On air ${String(content.config.radio.broadcastHour)}:00`, tone: undefined }
-        : { label: 'No power', tone: 'warn' };
+    : radioWorks(game)
+      ? { label: `On air ${String(content.config.radio.broadcastHour)}:00`, tone: undefined }
+      : { label: 'Broken', tone: 'danger' };
 
   return (
     <Panel label="Radio" className={styles.panel}>

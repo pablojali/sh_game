@@ -74,7 +74,8 @@ export function dropOnDay(seed: number, day: number, content: SimulationContent)
 
 /** Whether the radio can receive this hour. */
 export function radioWorks(state: SimulationState): boolean {
-  return isOperational(state.shelter.equipment.radio) && state.shelter.power.loads.essentials >= 1;
+  // Hand-crank receiver: it needs no power from the shelter, only to be installed and intact.
+  return isOperational(state.shelter.equipment.radio);
 }
 
 function pickText(list: readonly string[], seed: number, ...labels: (string | number)[]): string {

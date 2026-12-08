@@ -2,8 +2,9 @@
 
 **SHELTER — Survive underground.** A single-player survival simulation web game. One person lives
 alone in an underground shelter after a major disaster and must hold out until the surface is safe.
-Each disaster lasts longer and is harder than the last: earthquake 60 days, flood 120, pandemic
-180, nuclear fallout 270, volcanic eruption 365. The first playable scenario is the earthquake, and the player will prepare the shelter beforehand on a limited budget.
+Each disaster lasts longer and is harder than the last, and comes with a bigger preparation budget:
+earthquake 60 days / 5,000 cr, flood 120 / 9,000, pandemic 180 / 14,000, nuclear fallout
+270 / 20,000, volcanic eruption 365 / 26,000. The first playable scenario is the earthquake, and the player will prepare the shelter beforehand on a limited budget.
 
 > **Status: Phase 1 — first playable prototype.** Shelter preparation, the earthquake scenario,
 > an hourly simulation of the survivor, shelter and resources, seeded events, a dashboard and local
@@ -13,7 +14,7 @@ Each disaster lasts longer and is harder than the last: earthquake 60 days, floo
 
 1. **Choose the disaster** — five are listed with their length and difficulty; only the earthquake
    (60 days, difficulty 1 of 5) is playable for now.
-2. **Prepare** — spend up to 12,000 credits (earthquake budget) on installations (solar panels, batteries, rain
+2. **Prepare** — spend the disaster's budget (5,000 credits for the earthquake) on installations (solar panels, batteries, rain
    collector, ventilation, generator, medical supplies, radio) and on food and water (little, medium or
    lots). Each has limits and upkeep; nothing guarantees survival.
 3. **Survive** — the earthquake hits. Set standing orders (rations, activity, sleep, heating,

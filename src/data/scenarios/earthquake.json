@@ -6,7 +6,7 @@
   "startDate": "2027-10-15",
   "startHour": 6,
   "durationDays": 60,
-  "defaultBudget": 12000,
+  "defaultBudget": 5000,
   "climate": {
     "outsideMeanC": 13,
     "outsideSeasonalAmplitudeC": 9,
