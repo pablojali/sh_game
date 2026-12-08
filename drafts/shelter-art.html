@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Shelter Survival — art draft: shelter and survivor</title>
+<style>
+  body { margin: 0; background: #0d0e10; color: #c9c5bc; font: 14px/1.5 system-ui, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px; display: grid; gap: 28px; }
+  h1 { margin: 0; font: 600 20px/1.2 ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: #e4e1da; }
+  h2 { margin: 0 0 8px; font: 600 13px ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: #d98a2b; }
+  p { margin: 0; color: #8d8a84; max-width: 80ch; }
+  figure { margin: 0; border: 1px solid #2c2f34; border-radius: 8px; overflow: hidden; background: #111214; }
+  figcaption { padding: 8px 12px; font: 12px ui-monospace, monospace; color: #6c7076; border-top: 1px solid #2c2f34; }
+  svg { display: block; width: 100%; height: auto; }
+  .poses { display: grid; grid-template-columns: repeat(6, 1fr); }
+  .poses figure { border: 0; border-right: 1px solid #2c2f34; border-radius: 0; }
+  .poses figure:last-child { border-right: 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Art draft · shelter &amp; survivor</h1>
+    <p>Same 960×440 frame and spots as the current shelter view, so it can replace it piece by piece.
+      Comic-ink style to match the intro: dark outlines, hatching, warm lamp light on cold concrete.</p>
+  </header>
+
+  <section>
+    <h2>1 · Shelter, night, survivor at the radio</h2>
+    <figure><svg id="night" viewBox="0 0 960 440"></svg>
+      <figcaption>Lamp on, battery low, radio live at 20:00 · stores half full · two cracks</figcaption></figure>
+  </section>
+
+  <section>
+    <h2>2 · Shelter, day, survivor repairing the battery bank — power outage</h2>
+    <figure><svg id="day" viewBox="0 0 960 440"></svg>
+      <figcaption>Lamp off (crank lantern on), solar panel and rain collector on the surface · water low</figcaption></figure>
+  </section>
+
+  <section>
+    <h2>3 · Survivor poses</h2>
+    <figure>
+      <div class="poses">
+        <figure><svg id="p-stand" viewBox="-60 -150 120 160"></svg><figcaption>idle</figcaption></figure>
+        <figure><svg id="p-walk" viewBox="-60 -150 120 160"></svg><figcaption>walk</figcaption></figure>
+        <figure><svg id="p-sit" viewBox="-60 -150 120 160"></svg><figcaption>radio</figcaption></figure>
+        <figure><svg id="p-kneel" viewBox="-60 -150 120 160"></svg><figcaption>repair</figcaption></figure>
+        <figure><svg id="p-sleep" viewBox="-60 -150 120 160"></svg><figcaption>sleep</figcaption></figure>
+        <figure><svg id="p-out" viewBox="-60 -150 120 160"></svg><figcaption>going out</figcaption></figure>
+      </div>
+      <figcaption>Condition tints the jacket: normal khaki · poor faded · critical pale with a bandage</figcaption>
+    </figure>
+  </section>
+</main>
+
+<script>
+const INK = '#17130f';
+const P = {
+  skin: '#d6a27c', skinShade: '#b07e5c', hair: '#3a2a1f', jacket: '#8b7a52', jacketShade: '#6b5c3c',
+  shirt: '#5a5f55', pants: '#3f4038', pantsShade: '#2e2f29', boots: '#3b2a1e', pack: '#7a5a34',
+  headset: '#2b2c2e',
+};
+const ink = (w = 1.6) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+
+/* ---------- Survivor: feet at (0,0), about 112 units tall ---------- */
+function head(x, y, { tilt = 0, headset = false, closed = false } = {}) {
+  return `<g transform="translate(${x} ${y}) rotate(${tilt})">
+    <path d="M-9 -2 q0 14 10 15 q9 -1 9 -14 l-1 -14 h-17z" fill="${P.skin}" ${ink()}/>
+    <path d="M-8 4 q4 9 9 9 q6 0 8 -9 q-3 3 -8 3 q-6 0 -9 -3z" fill="${P.hair}" opacity=".55"/>
+    <path d="M-11 -6 q-3 -16 10 -19 q14 -2 15 12 q-4 -6 -9 -5 q-2 4 -8 3 q-3 4 -6 9z" fill="${P.hair}" ${ink(1.4)}/>
+    <path d="M-2 -6 h3 M4 -6 h3" stroke="${INK}" stroke-width="${closed ? 1.6 : 2.2}"/>
+    <path d="M7 -2 l1.5 4 l-2 .5" fill="none" ${ink(1)}/>
+    ${headset ? `<path d="M-11 -6 q11 -22 22 0" fill="none" stroke="${P.headset}" stroke-width="3"/>
+      <rect x="-14" y="-8" width="6" height="10" rx="2" fill="${P.headset}" ${ink(1)}/>` : ''}
+  </g>`;
+}
+function torso(x, y, c) {
+  return `<g transform="translate(${x} ${y})">
+    <path d="M-15 0 q-2 22 0 44 h30 q2 -22 0 -44 q-15 -6 -30 0z" fill="${c.jacket}" ${ink()}/>
+    <path d="M-6 0 l6 10 l6 -10" fill="${P.shirt}" ${ink(1.2)}/>
+    <path d="M0 10 v34" ${ink(1)}/>
+    <rect x="-12" y="22" width="9" height="8" rx="1" fill="${c.jacketShade}" ${ink(1)}/>
+    <rect x="3" y="22" width="9" height="8" rx="1" fill="${c.jacketShade}" ${ink(1)}/>
+    <path d="M10 4 q4 18 2 38" stroke="${c.jacketShade}" stroke-width="4" opacity=".6" fill="none"/>
+  </g>`;
+}
+function arm(x, y, angle, bend, c, hand = true) {
+  return `<g transform="translate(${x} ${y}) rotate(${angle})">
+    <path d="M-5 0 h10 v22 h-10z" fill="${c.jacket}" ${ink()}/>
+    <g transform="translate(0 21) rotate(${bend})">
+      <path d="M-4.5 0 h9 v19 h-9z" fill="${c.jacket}" ${ink()}/>
+      ${hand ? `<circle cx="0" cy="22" r="4.5" fill="${P.skin}" ${ink(1.2)}/>` : ''}
+    </g>
+  </g>`;
+}
+function leg(x, y, angle, bend) {
+  return `<g transform="translate(${x} ${y}) rotate(${angle})">
+    <path d="M-6 0 h12 l-1 26 h-10z" fill="${P.pants}" ${ink()}/>
+    <g transform="translate(0 25) rotate(${bend})">
+      <path d="M-5 0 h10 l-1 21 h-8z" fill="${P.pants}" ${ink()}/>
+      <path d="M-6 19 h12 q6 0 6 5 v3 h-19 z" fill="${P.boots}" ${ink()}/>
+    </g>
+  </g>`;
+}
+const COND = {
+  good: { jacket: P.jacket, jacketShade: P.jacketShade },
+  poor: { jacket: '#7d7461', jacketShade: '#5f5848' },
+  critical: { jacket: '#8a8478', jacketShade: '#6a655c' },
+};
+function survivor(pose = 'stand', cond = 'good', extra = {}) {
+  const c = COND[cond];
+  const bandage = cond === 'critical'
+    ? `<path d="M-11 -113 q11 -6 22 0" stroke="#e8e2d6" stroke-width="4" fill="none"/>` : '';
+  const pack = (x, y) => `<rect x="${x}" y="${y}" width="16" height="30" rx="4" fill="${P.pack}" ${ink()}/>
+     <path d="M${x + 3} ${y + 8} h10" ${ink(1)}/>`;
+  if (pose === 'stand' || pose === 'out') return `<g>
+    ${pose === 'out' ? pack(-22, -94) : ''}
+    ${leg(-6, -50, 4, -2)}${leg(6, -50, -4, 2)}
+    ${arm(-15, -92, 12, -6, c)}
+    ${torso(0, -94, c)}
+    ${pose === 'out'
+      ? `${arm(15, -92, -55, -40, c)}<g transform="translate(36 -88) rotate(-10)">
+           <rect x="-3" y="-4" width="16" height="7" rx="2" fill="#4a4d52" ${ink(1)}/>
+           <path d="M13 -6 l40 -12 v28 z" fill="#f3d58a" opacity=".22"/></g>`
+      : arm(15, -92, -12, 6, c)}
+    ${head(0, -100)}${bandage}
+  </g>`;
+  if (pose === 'walk') return `<g>
+    ${leg(-4, -50, 22, -6)}${arm(-15, -92, -28, -18, c)}
+    ${leg(5, -50, -24, 28)}
+    ${torso(0, -94, c)}
+    ${arm(15, -92, 30, -10, c)}
+    ${head(1, -100, { tilt: 4 })}${bandage}
+  </g>`;
+  if (pose === 'sit') return `<g>
+    <rect x="-16" y="-42" width="26" height="6" fill="#4a3b2c" ${ink()}/>
+    <path d="M-12 -36 v36 M6 -36 v36" ${ink(3)}/>
+    <g transform="translate(0 -46)">${leg(0, 0, -84, 84).replace('<g', '<g')}</g>
+    ${torso(-2, -88, c).replace('translate(-2 -88)', 'translate(-2 -88) rotate(8)')}
+    ${arm(10, -84, -62, -50, c)}
+    ${head(6, -95, { tilt: 14, headset: extra.headset !== false })}${bandage}
+  </g>`;
+  if (pose === 'kneel') return `<g>
+    ${leg(-2, -36, -70, 110)}
+    <path d="M6 -36 l14 22 l-6 14 h-14" fill="${P.pants}" ${ink()}/>
+    <path d="M-2 -3 h22 q4 0 4 3 h-26z" fill="${P.boots}" ${ink()}/>
+    ${torso(0, -78, c).replace('translate(0 -78)', 'translate(0 -78) rotate(18)')}
+    ${arm(12, -74, -70, -10, c)}
+    <g transform="translate(44 -62) rotate(-30)"><rect x="0" y="-2" width="20" height="4" fill="#8c9096" ${ink(1)}/>
+      <path d="M20 -6 q6 0 6 6 q0 6 -6 6" fill="none" stroke="#8c9096" stroke-width="3"/></g>
+    ${head(14, -84, { tilt: 26 })}${bandage}
+  </g>`;
+  if (pose === 'sleep') return `<g>
+    <path d="M-64 -24 q0 -10 10 -10 h24 v16 h-34z" fill="#e3ddd0" ${ink()}/>
+    ${head(-44, -34, { tilt: -90, closed: true })}
+    <path d="M-34 -34 q30 -14 92 -4 q8 2 8 14 v4 h-100z" fill="#5d6b57" ${ink()}/>
+    <path d="M-20 -30 q30 -8 70 0 M-10 -22 q30 -6 60 0" stroke="#4a5646" stroke-width="2" fill="none"/>
+    ${extra.zzz === false ? '' : `<text x="-22" y="-66" font-family="ui-monospace, monospace" font-size="14" fill="#a3a6aa">z</text>
+      <text x="-10" y="-80" font-family="ui-monospace, monospace" font-size="18" fill="#a3a6aa">z</text>`}
+  </g>`;
+  return '';
+}
+
+/* ---------- Shelter cross-section (960×440, floor at y = 398) ---------- */
+const FLOOR = 398;
+function defs() {
+  return `<defs>
+    <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0f14"/><stop offset="1" stop-color="#232733"/></linearGradient>
+    <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b5246"/><stop offset="1" stop-color="#8a7356"/></linearGradient>
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3026"/><stop offset="1" stop-color="#1e1a16"/></linearGradient>
+    <linearGradient id="concrete" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b5e60"/><stop offset="1" stop-color="#3d3f41"/></linearGradient>
+    <linearGradient id="room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26282a"/><stop offset="1" stop-color="#1b1c1d"/></linearGradient>
+    <radialGradient id="lamp" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#f4c46c" stop-opacity=".55"/><stop offset=".55" stop-color="#d98a2b" stop-opacity=".14"/><stop offset="1" stop-color="#d98a2b" stop-opacity="0"/></radialGradient>
+    <radialGradient id="lantern" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f4c46c" stop-opacity=".45"/><stop offset="1" stop-color="#f4c46c" stop-opacity="0"/></radialGradient>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0 v6" stroke="#000" stroke-width="1.2" opacity=".28"/></pattern>
+    <pattern id="stones" width="60" height="40" patternUnits="userSpaceOnUse">
+      <ellipse cx="12" cy="10" rx="4" ry="2.5" fill="#4a3f33"/><ellipse cx="42" cy="28" rx="5" ry="3" fill="#463b30"/>
+      <ellipse cx="30" cy="6" rx="2" ry="1.5" fill="#54483a"/><path d="M0 34 q15 -4 30 0 t30 0" stroke="#2a231c" fill="none"/></pattern>
+  </defs>`;
+}
+function surface(day, kit) {
+  const sky = day ? 'url(#skyDay)' : 'url(#skyNight)';
+  const ruins = `<path d="M0 108 V70 h40 v-22 h26 v30 h30 V40 l12 -8 v76 h40 V60 h22 l10 14 v34 h46 V52 h30 v56
+     h60 V30 h14 l10 18 v60 h70 V64 h40 v44 h60 V44 l20 -10 v74 h50 V70 h38 v38 h60 V56 h30 v52 h70 V36 h24 v72 h40 V80 h40 v28z"
+     fill="${day ? '#4a4238' : '#15171c'}" opacity=".9"/>`;
+  return `<rect width="960" height="110" fill="${sky}"/>
+    ${day ? `<circle cx="760" cy="40" r="22" fill="#e9c98a" opacity=".55"/>`
+          : `<circle cx="140" cy="34" r="10" fill="#d8d4c8" opacity=".8"/>${[...Array(18)].map((_, i) =>
+              `<circle cx="${(i * 137) % 960}" cy="${(i * 53) % 70 + 6}" r="1" fill="#cfcac0" opacity=".5"/>`).join('')}`}
+    ${ruins}
+    <path d="M0 108 q120 -10 240 -2 t260 0 t250 -4 t210 4 V118 H0z" fill="#2f2a24" ${ink(1.4)}/>
+    ${[60, 300, 420, 610, 880].map((x, i) => `<path d="M${x} 110 l8 -9 l9 4 l6 -7 l10 12z" fill="#3b352d" ${ink(1)}/>`).join('')}
+    <g transform="translate(196 100)">
+      <path d="M-26 10 h52 v-8 h-52z" fill="#55595d" ${ink()}/>
+      <path d="M-22 2 l6 -14 h32 l6 14" fill="#6b6f73" ${ink()}/>
+      <circle cx="0" cy="-5" r="4" fill="#3a3d40" ${ink(1)}/>
+    </g>
+    ${kit.solar ? `<g transform="translate(820 92)">
+      <path d="M-50 12 l16 -26 h64 l-16 26z" fill="#2b3a4f" ${ink()}/>
+      ${[0, 1, 2, 3].map(i => `<path d="M${-42 + i * 16} 12 l16 -26" stroke="#9fb3c8" stroke-width=".8" opacity=".6"/>`).join('')}
+      <path d="M-40 0 h60" stroke="#9fb3c8" stroke-width=".8" opacity=".6"/>
+      <path d="M-10 12 v8 M20 12 v8" ${ink(2.4)}/>
+      ${day ? `<path d="M-30 -20 l10 -14 M0 -22 l4 -14 M24 -20 l-4 -14" stroke="#f3d58a" stroke-width="1.5" opacity=".6"/>` : ''}
+    </g>` : ''}
+    ${kit.rain ? `<g transform="translate(560 96)">
+      <path d="M-28 -16 h56 l-12 22 h-32z" fill="#5d6b74" ${ink()}/>
+      <rect x="-5" y="6" width="10" height="10" fill="#4a565e" ${ink(1)}/>
+    </g>` : ''}`;
+}
+function earth() {
+  return `<rect y="114" width="960" height="326" fill="url(#soil)"/>
+    <rect y="114" width="960" height="326" fill="url(#stones)" opacity=".7"/>
+    <path d="M0 150 q200 8 420 0 t540 4 M0 430 q240 -6 480 0 t480 -2" stroke="#2a231c" stroke-width="2" fill="none"/>`;
+}
+function bunker({ lampOn, cracks = 0, battery = .5, food = .6, water = .7, lantern = false, radioLive = false, generator = true }) {
+  const shell = `<path d="M28 150 h904 q10 0 10 10 v262 q0 10 -10 10 h-904 q-10 0 -10 -10 v-262 q0 -10 10 -10z" fill="url(#concrete)" ${ink(2.2)}/>
+    <rect x="28" y="150" width="904" height="282" fill="url(#hatch)" opacity=".5"/>
+    <rect x="48" y="168" width="864" height="242" rx="4" fill="url(#room)" ${ink(1.8)}/>
+    ${[...Array(15)].map((_, i) => `<circle cx="${70 + i * 60}" cy="159" r="2" fill="#2f3133"/><circle cx="${70 + i * 60}" cy="422" r="2" fill="#2f3133"/>`).join('')}`;
+  const ribs = [...Array(9)].map((_, i) => `<path d="M${96 + i * 100} 168 v16" stroke="#34373a" stroke-width="6"/>`).join('');
+  const pipes = `<path d="M48 180 h864" stroke="#4d4136" stroke-width="7"/><path d="M48 180 h864" stroke="#6b5a48" stroke-width="2" opacity=".6"/>
+    <path d="M48 190 h420" stroke="#3c4a52" stroke-width="4"/>
+    ${[140, 360, 600, 820].map(x => `<rect x="${x - 3}" y="175" width="6" height="11" fill="#2a2a2a"/>`).join('')}`;
+  const floor = `<rect x="48" y="${FLOOR}" width="864" height="12" fill="#2c2d2e" ${ink(1.4)}/>
+    ${[...Array(28)].map((_, i) => `<path d="M${52 + i * 31} ${FLOOR + 2} v8" stroke="#1d1e1f"/>`).join('')}`;
+  const walls = `<rect x="300" y="186" width="10" height="${FLOOR - 186}" fill="#3a3d40" ${ink(1.2)}/>
+    <rect x="540" y="186" width="10" height="${FLOOR - 186}" fill="#3a3d40" ${ink(1.2)}/>
+    <rect x="730" y="186" width="10" height="${FLOOR - 186}" fill="#3a3d40" ${ink(1.2)}/>`;
+  const ladder = `<rect x="180" y="110" width="32" height="74" fill="#141516" ${ink(1.4)}/>
+    <path d="M184 110 v${FLOOR - 110} M208 110 v${FLOOR - 110}" stroke="#7c8186" stroke-width="3"/>
+    ${[...Array(14)].map((_, i) => `<path d="M184 ${122 + i * 20} h24" stroke="#7c8186" stroke-width="2.4"/>`).join('')}`;
+  const lamps = [110, 420, 640, 830].map(x => `
+    <path d="M${x} 186 v14" ${ink(1.4)}/>
+    <path d="M${x - 9} 200 h18 l-3 12 h-12z" fill="${lampOn ? '#f4c46c' : '#4a4b4c'}" ${ink(1.4)}/>
+    <path d="M${x - 6} 202 v9 M${x} 202 v10 M${x + 6} 202 v9" stroke="${INK}" stroke-width="1"/>
+    ${lampOn ? `<ellipse cx="${x}" cy="300" rx="120" ry="110" fill="url(#lamp)"/>` : ''}`).join('');
+  const bed = `<g transform="translate(62 ${FLOOR})">
+    <rect x="0" y="-44" width="112" height="10" fill="#5a4632" ${ink()}/>
+    <path d="M4 -34 v34 M108 -34 v34" ${ink(4)}/>
+    <rect x="0" y="-104" width="112" height="8" fill="#5a4632" ${ink()}/>
+    <path d="M4 -96 v52 M108 -96 v52" ${ink(3)}/>
+    <rect x="6" y="-114" width="100" height="10" rx="4" fill="#6b5a44" ${ink(1.2)}/>
+    <rect x="70" y="-62" width="26" height="12" rx="3" fill="#4f5a49" ${ink(1)}/>
+  </g>`;
+  const desk = `<g transform="translate(222 ${FLOOR})">
+    <rect x="0" y="-52" width="74" height="7" fill="#5a4632" ${ink()}/>
+    <path d="M6 -45 v45 M68 -45 v45" ${ink(3)}/>
+    <g transform="translate(32 -78)">
+      <rect width="38" height="24" rx="3" fill="#5b5f63" ${ink()}/>
+      <rect x="4" y="4" width="18" height="8" fill="${radioLive ? '#c8d98a' : '#2f3a2c'}" ${ink(1)}/>
+      <circle cx="30" cy="12" r="5" fill="#3a3d40" ${ink(1)}/>
+      <path d="M32 0 l14 -26" ${ink(1.6)}/>
+      ${radioLive ? `<path d="M50 -30 q6 6 0 12 M56 -34 q10 10 0 20" stroke="#d98a2b" stroke-width="2" fill="none"/>` : ''}
+    </g>
+    ${lantern ? `<g transform="translate(56 -66)"><ellipse cx="0" cy="0" rx="46" ry="40" fill="url(#lantern)"/>
+      <rect x="-5" y="-8" width="10" height="14" rx="2" fill="#f4c46c" ${ink(1.2)}/><path d="M-4 -10 q4 -8 8 0" fill="none" ${ink(1)}/></g>` : ''}
+  </g>`;
+  const shelves = (x0) => {
+    const rows = [FLOOR - 140, FLOOR - 96, FLOOR - 52];
+    let out = `<path d="M${x0} ${FLOOR - 150} v150 M${x0 + 200} ${FLOOR - 150} v150" ${ink(3)}/>`;
+    let n = Math.round(food * 27);
+    rows.forEach((y) => {
+      out += `<rect x="${x0}" y="${y}" width="200" height="5" fill="#5a4632" ${ink(1.2)}/>`;
+      for (let i = 0; i < 9; i++) {
+        if (n-- <= 0) continue;
+        const bx = x0 + 6 + i * 21;
+        out += i % 3 === 2
+          ? `<rect x="${bx}" y="${y - 22}" width="18" height="22" fill="#8a6a42" ${ink(1.2)}/><path d="M${bx} ${y - 14} h18" ${ink(.8)}/>`
+          : `<rect x="${bx + 2}" y="${y - 16}" width="14" height="16" rx="2" fill="${i % 2 ? '#a14a3a' : '#7b8a5a'}" ${ink(1.2)}/>
+             <rect x="${bx + 2}" y="${y - 11}" width="14" height="5" fill="#d9cfb8" opacity=".8"/>`;
+      }
+    });
+    return out;
+  };
+  const tanks = (() => {
+    const total = 12, full = Math.round(water * total);
+    let out = '';
+    for (let i = 0; i < total; i++) {
+      const col = i % 4, row = Math.floor(i / 4);
+      const x = 574 + col * 36, y = FLOOR - 40 - row * 42;
+      const filled = i < full;
+      out += `<rect x="${x}" y="${y}" width="30" height="38" rx="5" fill="${filled ? '#3d6a8a' : '#2a3035'}" ${ink(1.3)}/>
+        <rect x="${x + 10}" y="${y - 5}" width="10" height="6" fill="#244257" ${ink(1)}/>
+        ${filled ? `<path d="M${x + 5} ${y + 8} v22" stroke="#8fb5cc" stroke-width="2" opacity=".6"/>` : ''}`;
+    }
+    return out;
+  })();
+  const power = `<g transform="translate(752 ${FLOOR})">
+    <rect x="0" y="-96" width="70" height="96" rx="3" fill="#33373b" ${ink()}/>
+    ${[0, 1, 2].map(i => `<rect x="8" y="${-88 + i * 30}" width="54" height="24" rx="2" fill="#4a4f54" ${ink(1)}/>
+       <circle cx="54" cy="${-76 + i * 30}" r="3" fill="${battery > (2 - i) / 3 ? '#7f9a74' : '#c4553f'}"/>`).join('')}
+    <rect x="10" y="-120" width="${50 * battery}" height="8" fill="${battery > .2 ? '#7f9a74' : '#c4553f'}"/>
+    <rect x="10" y="-120" width="50" height="8" fill="none" ${ink(1)}/>
+    ${generator ? `<g transform="translate(86 0)"><rect x="0" y="-46" width="58" height="46" rx="4" fill="#6b5a2c" ${ink()}/>
+      <circle cx="20" cy="-23" r="12" fill="#4a4120" ${ink(1.2)}/><path d="M20 -35 v24 M8 -23 h24" ${ink(1)}/>
+      <rect x="40" y="-60" width="8" height="14" fill="#3a3d40" ${ink(1)}/></g>` : ''}
+  </g>`;
+  const crackPaths = ['M120 168 l10 22 l-6 14 l12 18', 'M470 168 l-8 18 l10 12 l-4 20', 'M880 168 l6 26 l-10 18', 'M640 410 l8 -20 l-8 -12'];
+  const cracksSvg = crackPaths.slice(0, cracks).map(d => `<path d="${d}" stroke="${INK}" stroke-width="2" fill="none"/>`).join('');
+  const labels = `<g font-family="ui-monospace, monospace" font-size="9" letter-spacing="2" fill="#8d8a84">
+    <text x="390" y="230">STORES</text><text x="612" y="230">WATER</text><text x="770" y="230">POWER</text></g>`;
+  return shell + ribs + pipes + walls + lamps + ladder + bed + desk + shelves(330) + tanks + power + floor + cracksSvg + labels;
+}
+
+function scene(id, opts) {
+  const svg = document.getElementById(id);
+  const s = opts.survivor;
+  svg.innerHTML = defs() + surface(opts.day, opts.kit) + earth() + bunker(opts) +
+    `<g transform="translate(${s.x} ${s.y}) scale(${s.scale ?? 1})">${survivor(s.pose, s.cond, s.extra)}</g>` +
+    (opts.dark ? `<rect x="48" y="168" width="864" height="242" fill="#000" opacity=".45"/>
+       <ellipse cx="278" cy="334" rx="60" ry="52" fill="url(#lantern)"/>` : '');
+}
+
+scene('night', {
+  day: false, kit: { solar: false, rain: false }, lampOn: true, cracks: 2, battery: .18, food: .55, water: .6,
+  radioLive: true, lantern: false,
+  survivor: { pose: 'sit', cond: 'good', x: 236, y: FLOOR },
+});
+scene('day', {
+  day: true, kit: { solar: true, rain: true }, lampOn: false, cracks: 1, battery: .05, food: .8, water: .25,
+  lantern: true, dark: false,
+  survivor: { pose: 'kneel', cond: 'poor', x: 712, y: FLOOR },
+});
+const pose = (id, p, cond = 'good', extra) =>
+  (document.getElementById(id).innerHTML = `<rect x="-200" y="-200" width="400" height="400" fill="#1b1c1d"/>
+    <path d="M-200 2 h400" stroke="#2c2d2e" stroke-width="4"/>${survivor(p, cond, extra)}`);
+pose('p-stand', 'stand');
+pose('p-walk', 'walk');
+pose('p-sit', 'sit');
+pose('p-kneel', 'kneel', 'poor');
+document.getElementById('p-sleep').innerHTML = `<rect x="-200" y="-200" width="400" height="400" fill="#1b1c1d"/><path d="M-200 2 h400" stroke="#2c2d2e" stroke-width="4"/><g transform="translate(0 -10) scale(.8)">${survivor('sleep')}</g>`;
+pose('p-out', 'out', 'critical');
+</script>
+</body>
+</html>
