@@ -88,3 +88,14 @@ describe('Going outside by choice', () => {
     );
   });
 });
+
+describe('Situation reports', () => {
+  it('are each read once, in order, over the scenario', () => {
+    const s = runTo(newGame([...KIT], {}, content, 7), 364, 21);
+    const reports = s.events
+      .filter((e) => e.title === 'Radio: situation report')
+      .map((e) => e.message);
+    const { early, middle, late } = content.radio.situation;
+    expect(reports).toEqual([...early, ...middle, ...late]);
+  });
+});

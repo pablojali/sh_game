@@ -4,6 +4,7 @@ import type {
   EventFactor,
   EventModifier,
 } from '../types/event.types.ts';
+import { injure } from './HumanEngine.ts';
 import type { EquipmentId } from '../types/shelter.types.ts';
 import type { SimulationContent, SimulationState } from '../types/simulation.types.ts';
 import type { LogDraft } from './log.ts';
@@ -182,9 +183,7 @@ export function applyEffect(
       return `Lost ${Math.round(lost / 1000)}k kcal.`;
     }
     case 'injury':
-      draft.human.injury = Math.min(100, draft.human.injury + effect.amount);
-      draft.human.injuryTreated = false;
-      return '';
+      return `Health −${String(injure(draft.human, effect.amount, content.config))}.`;
   }
 }
 

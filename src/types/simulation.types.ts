@@ -44,6 +44,8 @@ export interface RadioState {
   knownDrops: DayWindow[];
   /** Number of broadcasts received. */
   messagesHeard: number;
+  /** Situation reports read so far (their position in the scenario's list). Absent in old saves. */
+  reportsHeard?: number;
 }
 
 /** A forced trip outside the shelter (food or water ran out). */
@@ -124,6 +126,8 @@ export interface RadioScript {
   sweepToday: string[];
   dropAnnounce: string[];
   chatter: string[];
+  /** News of the damage, read by the anchor; the three phases split the scenario in thirds. */
+  situation: { early: string[]; middle: string[]; late: string[] };
   /** Broadcast by the general the evening before the hatch may open. */
   lockdownLifted: string;
   forecastRain: string[];

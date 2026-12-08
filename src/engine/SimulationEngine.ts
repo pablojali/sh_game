@@ -139,7 +139,7 @@ export function createGame(options: NewGameOptions, content: SimulationContent):
     randomEventsToday: [0, 0],
     notices: {},
     expedition: null,
-    radio: { knownSweeps: [], knownDrops: [], messagesHeard: 0 },
+    radio: { knownSweeps: [], knownDrops: [], messagesHeard: 0, reportsHeard: 0 },
     trips: { count: 0, nextAllowedTick: 0 },
     disaster: { aftershocks: 0, lastAftershockTick: null },
   };

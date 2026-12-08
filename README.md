@@ -23,10 +23,11 @@ earthquake 60 days / 5,000 cr, flood 120 / 9,000, pandemic 180 / 14,000, nuclear
    ventilation, maintenance target) and advance time by the hour, the day, or with play /
    fast-forward. Playback pauses itself on critical events.
    After that, when food or water runs out you are forced to go outside: you may come back with supplies, with
-   nothing or hurt — or be rescued, or never come back.
+   nothing or hurt (a wound costs health at once) — or be rescued, or never come back.
    With a working **radio** you hear the search team every evening: it announces rescue sweeps
-   and supply drops in your district; each message pops up with the speaker — the anchor for the
-   weather and news, the army general for rescues and drops. Press **Go outside** (and confirm) to meet them — the right day makes a
+   and supply drops in your district, and the news anchor reports the damage across the city.
+   News pops up with the speaker — the anchor for situation reports, the army general for
+   rescues and drops. Press **Go outside** (and confirm) to meet them — the right day makes a
    rescue or a good find far more likely. Every return pops up with what happened outside.
 4. The game autosaves locally each simulated day (and when you pause or leave the tab); no account
    is needed. Reload and choose **Continue**.

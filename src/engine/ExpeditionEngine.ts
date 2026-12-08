@@ -1,4 +1,5 @@
 import type { ExpeditionOutcome } from '../types/config.types.ts';
+import { injure } from './HumanEngine.ts';
 import { inLockdown, lockdownDays } from './lockdown.ts';
 import type {
   ExpeditionState,
@@ -226,13 +227,12 @@ export function maybeReturn(
       ];
     case 'injured': {
       const amount = rng.range(cfg.injury[0], cfg.injury[1]);
-      draft.human.injury = Math.min(100, draft.human.injury + amount);
-      draft.human.injuryTreated = false;
+      const lost = injure(draft.human, amount, content.config);
       draft.trips.nextAllowedTick = draft.tick + cfg.retryAfterHours;
       return [
         entry(
           'Hurt in the ruins',
-          'Rubble gave way under your feet. You limp back injured and empty-handed.',
+          `Rubble gave way under your feet. You limp back injured and empty-handed. Health −${String(lost)}.`,
           false,
         ),
       ];

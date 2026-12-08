@@ -61,9 +61,10 @@ describe('Multi-day simulation sanity', () => {
 
           // Time moves exactly one hour per step.
           expect(s.tick).toBe(prev.tick + 1);
-          // No sudden deaths inside: health never drops faster than the configured cap.
-          // (Trips outside can end in an accident; that is the risk of going out.)
-          if (s.human.causeOfDeath !== 'an accident outside the shelter')
+          // No sudden deaths inside: health never drops faster than the configured cap,
+          // except at once from a new wound, or an accident on a trip outside.
+          const wounded = s.human.injury > prev.human.injury;
+          if (!wounded && s.human.causeOfDeath !== 'an accident outside the shelter')
             expect(prev.human.health - s.human.health).toBeLessThanOrEqual(maxLoss + 1e-9);
           if (s.tick % 24 === 0 || s.status !== 'running') {
             expect(checkInvariants(s, content), `seed ${seed}, day ${s.tick / 24}`).toEqual([]);

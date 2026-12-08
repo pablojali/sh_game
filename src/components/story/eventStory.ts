@@ -20,7 +20,7 @@ const OUTCOME_SCENES: Record<string, SceneId> = {
 };
 
 /**
- * The log entries that interrupt play with a popup: radio broadcasts, the end of the lockdown,
+ * The log entries that interrupt play with a popup: radio news and army orders, the end of the lockdown,
  * forced departures and every return from outside. (A trip the player chose was already
  * confirmed in a dialog, so its departure is not repeated.)
  */
@@ -28,6 +28,8 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
   const when = logTimestamp(event.tick, content);
   const stamp = `${when.date} · ${when.time}`;
   if (event.category === 'radio') {
+    // Weather and survivor chatter stay in the log and the radio panel; news and orders pop up.
+    if (event.title === 'Radio' || event.title === 'Radio: weather') return null;
     const title = event.title.replace(/^Radio:?\s*/, '');
     // Scripted lines may repeat the title ("Weather: …"); the popup already shows it.
     const text = title

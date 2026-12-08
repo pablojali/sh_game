@@ -2,8 +2,9 @@ import { useNavigate } from 'react-router';
 import { APP_CONFIG } from '@/app/config';
 import { useGame } from '@/app/game/gameContext';
 import { ROUTES } from '@/app/routes/paths';
+import logo from '@/assets/logo.webp';
 import { Button } from '@/components/common/Button';
-import { Panel } from '@/components/common/Panel';
+import { Scene } from '@/components/story/Scene';
 import styles from './HomePage.module.css';
 
 export function HomePage() {
@@ -13,21 +14,16 @@ export function HomePage() {
 
   return (
     <div className={styles.page}>
+      <div className={styles.backdrop} aria-hidden="true">
+        <Scene id="ruins" />
+      </div>
+
       <header className={styles.header}>
-        <h1 className={styles.title}>{APP_CONFIG.title}</h1>
+        <h1 className={styles.title}>
+          <img className={styles.logo} src={logo} alt={APP_CONFIG.title} />
+        </h1>
         <p className={styles.subtitle}>{APP_CONFIG.subtitle}</p>
       </header>
-
-      <Panel
-        label="Shelter view"
-        className={styles.stage}
-        aria-label="Game environment placeholder"
-      >
-        <div className={styles.stageInner}>
-          <span className={styles.stageStatus}>Environment offline</span>
-          <span className={styles.stageHint}>The shelter view will appear here.</span>
-        </div>
-      </Panel>
 
       <div className={styles.actions}>
         <Button onClick={() => void navigate(ROUTES.newGame)}>New Game</Button>
