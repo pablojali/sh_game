@@ -86,7 +86,7 @@ export function isSleepHour(
 // Playback control
 // ---------------------------------------------------------------------------------------------
 
-export type PlaybackSpeed = 'paused' | 'normal' | 'fast' | 'turbo';
+export type PlaybackSpeed = 'paused' | 'normal';
 
 export interface PlaybackState {
   speed: PlaybackSpeed;

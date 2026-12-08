@@ -6,14 +6,7 @@ import styles from './StatusBar.module.css';
 const tri = (x: number) => `M${x} 3 L${x + 7} 8 L${x} 13 Z`;
 
 function SpeedIcon({ speed }: { speed: PlaybackSpeed }) {
-  const paths =
-    speed === 'paused'
-      ? ['M4 3h3v10H4z', 'M9 3h3v10H9z']
-      : speed === 'normal'
-        ? [tri(5)]
-        : speed === 'fast'
-          ? [tri(1), tri(8)]
-          : [tri(-2), tri(4), tri(10)];
+  const paths = speed === 'paused' ? ['M4 3h3v10H4z', 'M9 3h3v10H9z'] : [tri(5)];
   return (
     <svg viewBox="-2 0 20 16" width="18" height="14" aria-hidden="true" fill="currentColor">
       {paths.map((d) => (
@@ -26,8 +19,6 @@ function SpeedIcon({ speed }: { speed: PlaybackSpeed }) {
 const SPEEDS: { speed: PlaybackSpeed; title: string }[] = [
   { speed: 'paused', title: 'Pause' },
   { speed: 'normal', title: 'Play' },
-  { speed: 'fast', title: 'Fast forward' },
-  { speed: 'turbo', title: 'Very fast' },
 ];
 
 export function StatusBar({ snapshot }: { snapshot: GameSnapshot }) {

@@ -112,9 +112,7 @@
     ]
   },
   "playback": {
-    "normal": 450,
-    "fast": 70,
-    "turbo": 12
+    "normal": 450
   },
   "schedule": {
     "bedtimeHour": 22,

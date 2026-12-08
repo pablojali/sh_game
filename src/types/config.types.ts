@@ -102,7 +102,7 @@ export interface SimulationConfig {
     ventilation: { value: VentilationLevel; label: string }[];
   };
   /** Real milliseconds per simulated hour for each playback speed (UI pacing). */
-  playback: Record<'normal' | 'fast' | 'turbo', number>;
+  playback: Record<'normal', number>;
   schedule: {
     bedtimeHour: number;
     sleepHours: Record<SleepPriority, number>;

@@ -18,7 +18,7 @@ scientifically or medically accurate**. Every number lives in `src/data`; the fo
 - **Decisions** are standing orders. `setDecisions` stores them immediately, so they apply from the
   next processed hour — never retroactively. Every change is recorded with its tick
   (`decisionHistory`) for replay.
-- Playback speeds (pause / normal / fast / very fast) only change how many hours the UI asks the
+- Playback speeds (pause / play) only change how many hours the UI asks the
   engine to process per real second (`config.playback`). Playback auto-pauses on critical events.
 
 ## Randomness and reproducibility
