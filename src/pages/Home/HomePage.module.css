@@ -1,78 +1,38 @@
 .page {
-  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   min-height: 0;
-  gap: clamp(var(--space-3), 3vh, var(--space-6));
-  overflow: hidden;
-  border-radius: var(--radius-md);
-}
-
-/* The ruined city, dimmed, behind the logo. */
-.backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  opacity: 0.55;
-}
-
-.backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse at 50% 42%,
-    rgba(15, 16, 18, 0.2) 0%,
-    rgba(15, 16, 18, 0.75) 55%,
-    var(--color-bg) 100%
-  );
-}
-
-.header,
-.actions {
-  position: relative;
-  z-index: 1;
+  gap: clamp(var(--space-4), 4vh, var(--space-8));
 }
 
 .header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: 0;
   text-align: center;
+  padding-top: var(--space-4);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(var(--space-3), 2vw, var(--space-6));
+}
+
+.badge {
+  display: block;
+  height: clamp(3.5rem, 13vw, 6.5rem);
+  width: auto;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.5));
 }
 
 .title {
-  position: relative;
   margin: 0;
-  line-height: 0;
-}
-
-/* A pale glow behind the logo: its dark lettering is made for a light ground. */
-.title::before {
-  content: '';
-  position: absolute;
-  inset: -6% -14%;
-  z-index: -1;
-  background: radial-gradient(
-    ellipse at 50% 55%,
-    rgba(228, 225, 218, 0.92) 0%,
-    rgba(228, 225, 218, 0.7) 38%,
-    rgba(228, 225, 218, 0) 70%
-  );
-}
-
-.logo {
-  display: block;
-  width: auto;
-  height: min(62vh, 560px);
-  max-width: 92vw;
-  object-fit: contain;
-  filter: drop-shadow(0 12px 30px rgba(0, 0, 0, 0.6));
-  animation: arrive 600ms ease-out;
+  font-size: clamp(2rem, 9vw, 4rem);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.05;
+  color: var(--color-text);
 }
 
 .subtitle {
@@ -83,43 +43,85 @@
   color: var(--color-accent);
 }
 
+.stage {
+  width: 100%;
+  flex: 1;
+  min-height: 160px;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0,
+      transparent 23px,
+      var(--color-grid) 23px,
+      var(--color-grid) 24px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent 23px,
+      var(--color-grid) 23px,
+      var(--color-grid) 24px
+    ),
+    radial-gradient(ellipse at center, var(--color-surface-raised) 0%, var(--color-surface) 70%);
+}
+
+.stageInner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.stageStatus {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-accent-muted);
+}
+
+.stageHint {
+  font-size: var(--text-sm);
+  color: var(--color-text-faint);
+}
+
 .actions {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   gap: var(--space-2);
   width: 100%;
 }
 
 .actions > button {
   width: 100%;
-  max-width: 300px;
+  max-width: 360px;
 }
 
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
+.title {
+  white-space: nowrap;
+}
+
+@media (max-height: 520px), (max-width: 900px) {
+  .title {
+    font-size: clamp(1.6rem, 5.5vw, 2.6rem);
+  }
+
+  .badge {
+    height: clamp(2.8rem, 9vw, 4rem);
   }
 }
 
 @media (max-height: 520px) {
-  .logo {
-    height: 58vh;
+  .stage {
+    min-height: 60px;
   }
 
-  .subtitle {
-    margin-top: var(--space-1);
-    font-size: var(--text-xs);
-  }
-
-  .actions > button {
-    max-width: 220px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .logo {
-    animation: none;
+  .header {
+    padding-top: 0;
   }
 }
