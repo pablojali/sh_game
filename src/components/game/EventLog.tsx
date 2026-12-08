@@ -13,7 +13,9 @@ export function EventLog({
   content: SimulationContent;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
-  const last = events.at(-1)?.seq;
+  // Radio traffic has its own panel and popups; the log keeps what happened in the shelter.
+  const entries = events.filter((e) => e.category !== 'radio');
+  const last = entries.at(-1)?.seq;
 
   useEffect(() => {
     const list = listRef.current;
@@ -23,7 +25,7 @@ export function EventLog({
   return (
     <Panel label="Event log" className={styles.panel}>
       <ol ref={listRef} className={styles.list} aria-live="polite">
-        {events.map((entry) => {
+        {entries.map((entry) => {
           const ts = logTimestamp(entry.tick, content);
           return (
             <li key={entry.seq} className={styles.entry} data-severity={entry.severity}>

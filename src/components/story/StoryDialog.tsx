@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { SceneId, SpeakerId } from '@/types/story.types';
+import { Icon } from '@/components/icons/Icon';
 import { CHARACTERS } from './characters';
 import { Scene } from './Scene';
 import styles from './StoryDialog.module.css';
@@ -16,6 +17,8 @@ export interface StoryDialogProps {
   title?: string | undefined;
   text: string;
   tone?: 'good' | 'bad' | undefined;
+  /** A radio transmission: marked with a radio and an on-air light. */
+  variant?: 'radio' | undefined;
   /** Buttons, right-aligned. The one marked `data-autofocus` (else the first) receives focus. */
   actions: ReactNode;
   /** Clicking the text area (not a button) advances — used by the intro. */
@@ -32,6 +35,7 @@ export function StoryDialog({
   title,
   text,
   tone,
+  variant,
   actions,
   onAdvance,
   footer,
@@ -56,6 +60,7 @@ export function StoryDialog({
         data-speaker={character ? 'yes' : 'no'}
         data-scene={scene || image ? 'yes' : 'no'}
         data-tone={tone}
+        data-variant={variant}
       >
         {character && (
           <div className={styles.portrait}>
@@ -79,7 +84,19 @@ export function StoryDialog({
             onClick={onAdvance}
             data-clickable={onAdvance ? 'yes' : 'no'}
           >
-            {kicker && <p className={styles.kicker}>{kicker}</p>}
+            {variant === 'radio' ? (
+              <p className={styles.onAir}>
+                <span className={styles.radioIcon}>
+                  <Icon name="radio" size={16} />
+                </span>
+                <span className={styles.kicker}>{kicker ?? 'Radio'}</span>
+                <span className={styles.light} aria-hidden="true">
+                  On air
+                </span>
+              </p>
+            ) : (
+              kicker && <p className={styles.kicker}>{kicker}</p>
+            )}
             {character && (
               <p className={styles.who}>
                 <strong>{character.name}</strong> · {character.role}

@@ -143,10 +143,13 @@ drop on its first day, or a **situation report** — the anchor's news of the da
 bridges, schools, fires, water, power), 8 reports per third of the scenario, spread evenly and read
 once each in order (`radio.situation` in the script; a report pushed back by an announcement goes
 out the next evening). Otherwise, every 2 days, a weather forecast (30 %) or survivor chatter.
-News and army messages open a popup with the speaker's portrait: the news anchor (Tomás Ferro)
-reads the situation reports; the army general (Inés Duarte) announces rescues, drops and the end
-of the lockdown (`speaker` on the log entry). Weather and chatter stay in the log and the radio
-panel. Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
+News and army messages open a radio popup (radio icon, blinking "On air" light) with the
+speaker's portrait: the news anchor (Tomás Ferro) reads the situation reports; the army general
+(Inés Duarte) announces rescues, drops and the end of the lockdown (`speaker` on the log entry).
+Weather and chatter come up as small radio toasts that close on their own and don't pause play.
+Radio traffic is kept out of the event log; the radio panel shows the last message. Every other
+log entry without a story popup comes up as a small toast with an exclamation mark (bottom right,
+up to four, gone after 6 s). Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
 same sweeps and drops happen; you just have to be lucky to be outside at the right time.
 
 ## Balance (earthquake, 60 days, 5,000 cr; `npm run simulate -- --games 100 --preset …`)

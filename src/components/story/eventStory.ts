@@ -6,7 +6,7 @@ import type { StoryDialogProps } from './StoryDialog';
 
 export type EventStory = Pick<
   StoryDialogProps,
-  'scene' | 'speaker' | 'kicker' | 'title' | 'text' | 'tone'
+  'scene' | 'speaker' | 'kicker' | 'title' | 'text' | 'tone' | 'variant'
 >;
 
 const OUTCOME_SCENES: Record<string, SceneId> = {
@@ -28,7 +28,7 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
   const when = logTimestamp(event.tick, content);
   const stamp = `${when.date} · ${when.time}`;
   if (event.category === 'radio') {
-    // Weather and survivor chatter stay in the log and the radio panel; news and orders pop up.
+    // Weather and survivor chatter come up as small radio toasts; news and orders interrupt play.
     if (event.title === 'Radio' || event.title === 'Radio: weather') return null;
     const title = event.title.replace(/^Radio:?\s*/, '');
     // Scripted lines may repeat the title ("Weather: …"); the popup already shows it.
@@ -36,8 +36,9 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
       ? event.message.replace(new RegExp(`^${title}:\\s*`, 'i'), '')
       : event.message;
     return {
+      variant: 'radio',
       speaker: event.speaker ?? 'anchor',
-      kicker: `Radio · ${stamp}`,
+      kicker: stamp,
       title: title || undefined,
       text: text.charAt(0).toUpperCase() + text.slice(1),
     };
