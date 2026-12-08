@@ -5,7 +5,6 @@ import { ROUTES } from '@/app/routes/paths';
 import { formatCredits } from '@/app/format';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/icons/Icon';
-import { DisasterArt } from '@/components/illustrations/DisasterArt';
 import { DISASTER_IMAGES } from '@/components/illustrations/disasterImages';
 import styles from './NewGamePage.module.css';
 
@@ -46,11 +45,7 @@ export function NewGamePage() {
               onClick={() => setSelected(active ? null : s.id)}
             >
               <span className={styles.art}>
-                {DISASTER_IMAGES[s.id] ? (
-                  <img src={DISASTER_IMAGES[s.id]} alt="" loading="lazy" />
-                ) : (
-                  <DisasterArt id={s.id} />
-                )}
+                <img src={DISASTER_IMAGES[s.id]} alt="" loading="lazy" />
               </span>
               <span className={styles.body}>
                 <span className={styles.nameRow}>
