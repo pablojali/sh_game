@@ -19,7 +19,7 @@
 }
 
 .ghost {
-  opacity: 0.32;
+  opacity: 0.4;
 }
 
 .ghost :is(rect, path, circle, ellipse) {
