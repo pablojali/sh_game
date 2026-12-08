@@ -20,7 +20,7 @@ export type SceneId =
 /** One step of a scenario's opening sequence. `{days}` and `{lockdown}` are filled in. */
 export interface IntroSlide {
   scene: SceneId;
-  /** Optional illustration (a disaster id with an image) shown instead of the drawn scene. */
+  /** Optional portrait illustration (a key of INTRO_IMAGES) shown instead of the drawn scene. */
   image?: string;
   speaker: SpeakerId;
   text: string;

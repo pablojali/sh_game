@@ -2,7 +2,8 @@
   {
     "scene": "dawn",
     "speaker": "anchor",
-    "text": "Good morning. This is Tomás Ferro, Emergency Broadcast Network. At 05:52 this morning a magnitude 7.8 earthquake struck directly beneath the city."
+    "text": "Good morning. This is Tomás Ferro, Emergency Broadcast Network. At 05:52 this morning a magnitude 7.8 earthquake struck directly beneath the city.",
+    "image": "earthquake-1"
   },
   {
     "scene": "quake",
@@ -13,16 +14,19 @@
   {
     "scene": "ruins",
     "speaker": "anchor",
-    "text": "The surface is not safe. Rescue teams cannot reach most districts, and the army has ordered everyone who can to shelter underground."
+    "text": "The surface is not safe. Rescue teams cannot reach most districts, and the army has ordered everyone who can to shelter underground.",
+    "image": "earthquake-3"
   },
   {
     "scene": "hatch",
     "speaker": "anchor",
-    "text": "If you can hear this, you made it into your shelter. Seal the hatch. Nobody goes outside for the first {lockdown} days — whatever happens."
+    "text": "If you can hear this, you made it into your shelter. Seal the hatch. Nobody goes outside for the first {lockdown} days — whatever happens.",
+    "image": "earthquake-4"
   },
   {
     "scene": "radio",
     "speaker": "anchor",
-    "text": "Ration your food and water. If you have a radio, keep it close: every evening at 20:00 we will tell you what we know. Hold on for {days} days. Good luck."
+    "text": "Ration your food and water. If you have a radio, keep it close: every evening at 20:00 we will tell you what we know. Hold on for {days} days. Good luck.",
+    "image": "earthquake-5"
   }
 ]
