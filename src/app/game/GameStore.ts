@@ -4,6 +4,7 @@ import {
   advanceHour,
   createGame,
   deserializeGame,
+  goOutside,
   INITIAL_PLAYBACK,
   serializeGame,
   setDecisions,
@@ -108,6 +109,13 @@ export class GameStore {
     this.#set({ game: setDecisions(game, decisions, this.#content) });
   }
 
+  /** Sends the survivor outside (from the next hour) if allowed. */
+  goOutside(): void {
+    const game = this.#snapshot.game;
+    if (!game) return;
+    this.#set({ game: goOutside(game, this.#content) });
+  }
+
   stepHour(): void {
     this.#applyAdvance((g) => advanceHour(g, this.#content, { stopOnCritical: true }));
   }
@@ -149,7 +157,7 @@ export class GameStore {
     const patch: Partial<GameSnapshot> = { game: result.state };
     if (result.interruptedBy) {
       patch.playback = { speed: 'paused', accumulatorMs: 0 };
-      patch.pauseReason = result.interruptedBy === 'game-over' ? null : 'Paused: critical event';
+      patch.pauseReason = result.interruptedBy === 'game-over' ? null : 'Paused: important event';
       this.#stopLoop();
     }
     this.#set(patch);

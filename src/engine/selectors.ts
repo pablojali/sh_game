@@ -40,8 +40,6 @@ export interface ResourceView {
   foodDays: number;
   potableWaterL: number;
   potableCapacityL: number;
-  rawWaterL: number;
-  rawCapacityL: number;
   waterDays: number;
   batteryWh: number;
   batteryCapacityWh: number;
@@ -60,12 +58,8 @@ export function resourceView(state: SimulationState, content: SimulationContent)
     foodDays: kcalPerDay > 0 ? r.foodKcal / kcalPerDay : Infinity,
     potableWaterL: r.potableWaterL,
     potableCapacityL: caps.potableWaterL,
-    rawWaterL: r.rawWaterL,
-    rawCapacityL: caps.rawWaterL,
     waterDays:
-      state.decisions.waterRationL > 0
-        ? (r.potableWaterL + r.rawWaterL) / state.decisions.waterRationL
-        : Infinity,
+      state.decisions.waterRationL > 0 ? r.potableWaterL / state.decisions.waterRationL : Infinity,
     batteryWh: r.batteryWh,
     batteryCapacityWh: caps.batteryWh,
     batteryPercent: caps.batteryWh > 0 ? (r.batteryWh / caps.batteryWh) * 100 : 0,
@@ -132,7 +126,7 @@ export interface MaintenanceSuggestion {
 }
 
 /**
- * Ranks what most needs attention: broken equipment, an active leak, then the most worn item,
+ * Ranks what most needs attention: broken equipment, then the most worn item,
  * then the structure. Advisory only — the player decides.
  */
 export function maintenanceSuggestions(
@@ -150,8 +144,6 @@ export function maintenanceSuggestions(
         reason: `${def.name} is out of service`,
         score: 300 - eq.condition,
       });
-    else if (def.id === 'waterTank' && sh.leakRateLph > 0)
-      list.push({ target: def.id, reason: 'The water tank is leaking', score: 250 });
     else if (eq.condition < 75)
       list.push({
         target: def.id,

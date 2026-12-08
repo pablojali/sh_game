@@ -24,8 +24,7 @@ export interface HourContext {
   /** Activity the occupant can actually sustain this hour. */
   activity: ActivityLevel;
   kcalEaten: number;
-  potableDrunkL: number;
-  rawDrunkL: number;
+  waterDrunkL: number;
   shelterTemperatureC: number;
   airQuality: number;
   tick: number;
@@ -44,7 +43,6 @@ export function createInitialHuman(config: SimulationConfig): HumanState {
     calorieDebtKcal: i.calorieDebtKcal,
     bodyReserveKcal: i.bodyReserveKcal,
     waterDeficitL: i.waterDeficitL,
-    untreatedWaterExposureL: 0,
     asleep: false,
     injury: 0,
     injuryTreated: false,
@@ -153,11 +151,12 @@ export function stepHuman(human: HumanState, ctx: HourContext, content: Simulati
     ? 1 + human.illness.fluidLossFactor * human.illness.severity
     : 1;
   const need = (h.baseNeedLPerDay / 24) * waterActivity * heat * conservation * illnessFluid;
-  const drunk = ctx.potableDrunkL + ctx.rawDrunkL;
-  human.waterDeficitL = clamp(human.waterDeficitL + need - drunk, 0, h.criticalDeficitL * 1.5);
+  human.waterDeficitL = clamp(
+    human.waterDeficitL + need - ctx.waterDrunkL,
+    0,
+    h.criticalDeficitL * 1.5,
+  );
   human.hydration = hydrationFromDeficit(human.waterDeficitL, content.config);
-  human.untreatedWaterExposureL =
-    human.untreatedWaterExposureL * (1 - h.untreatedExposureDecayPerHour) + ctx.rawDrunkL;
 
   // --- Body temperature ----------------------------------------------------------------------
   const c = cfg.comfort;

@@ -11,6 +11,8 @@ export type EventCategory =
   | 'health'
   | 'structure'
   | 'milestone'
+  | 'expedition'
+  | 'radio'
   | 'decision';
 
 /** How an event entered the log. */
@@ -38,7 +40,6 @@ export type EventFactor =
   | 'structuralDamage'
   | 'humidity'
   | 'poorAirQuality'
-  | 'untreatedWater'
   | 'weakCondition'
   | 'fatigue'
   | 'coldInterior'
@@ -58,7 +59,6 @@ export interface EventRequirements {
   /** At least one of these must be installed and not failed. */
   anyEquipment?: EquipmentId[];
   noActiveIllness?: boolean;
-  noActiveLeak?: boolean;
 }
 
 export type EventEffect =
@@ -69,7 +69,6 @@ export type EventEffect =
       conditionLoss: number;
     }
   | { type: 'equipmentDamage'; equipment: EquipmentId; amount: number }
-  | { type: 'waterLeak'; litersPerHour: number }
   | {
       type: 'illness';
       name: string;

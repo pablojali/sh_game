@@ -152,6 +152,45 @@
   color: var(--color-text-muted);
 }
 
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  white-space: nowrap;
+}
+
+.days {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pips {
+  display: flex;
+  gap: 3px;
+}
+
+.pip {
+  width: 6px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--color-border);
+}
+
+.pip[data-on='true'] {
+  background: var(--color-accent);
+}
+
+.budget {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-accent);
+}
+
 .soon {
   align-self: flex-start;
   padding: 2px var(--space-2);
@@ -181,6 +220,17 @@
 
   .tagline {
     display: none;
+  }
+
+  .budget {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .name {
+    font-size: var(--text-sm);
+    letter-spacing: 0.03em;
+    overflow-wrap: anywhere;
   }
 }
 

@@ -2,11 +2,24 @@ import type { EquipmentId } from '../types/shelter.types.ts';
 import type {
   AdvanceResult,
   DailyDecisions,
+  GameStatus,
   SimulationContent,
   SimulationState,
 } from '../types/simulation.types.ts';
 import { getDisasterModule } from './DisasterRegistry.ts';
-import { createEquipmentState, equipmentDefinition, isEquipmentId } from './equipment.ts';
+import {
+  createEquipmentState,
+  equipmentDefinition,
+  isEquipmentId,
+  purchasedParam,
+} from './equipment.ts';
+import {
+  departVoluntarily,
+  maybeDepart,
+  maybeReturn,
+  voluntaryTripBlocker,
+} from './ExpeditionEngine.ts';
+import { stepRadio } from './RadioEngine.ts';
 import { checkThresholds, rollEvents } from './EventEngine.ts';
 import {
   applyMedicalCare,
@@ -19,12 +32,19 @@ import {
 import { appendLog, type LogDraft } from './log.ts';
 import { summarizeSelection } from './PreparationEngine.ts';
 import { initialStreamState, normalizeSeed, RandomGenerator } from './RandomGenerator.ts';
-import { applyLeak, clampResources, drinkWater, eatFood, getCapacities } from './ResourceEngine.ts';
+import {
+  clampResources,
+  collectRain,
+  drinkWater,
+  eatFood,
+  getCapacities,
+} from './ResourceEngine.ts';
 import {
   applyStructuralDecay,
   applyWear,
   computeWeather,
   maintainableEquipment,
+  outsideTemperature,
   performMaintenance,
   runPowerSystem,
   updateEnvironment,
@@ -45,14 +65,14 @@ import { validateContent } from './validateContent.ts';
  * clones the state once and the sub-engines mutate that private draft hour by hour.
  *
  * Hour order (fixed, so results are reproducible):
- *  1. day rollover (weather, slow decay)   5. leaks
- *  2. disaster hazards (aftershocks)       6. meals and drinking
+ *  1. day rollover (weather, slow decay)   5. rain collection
+ *  2. disaster hazards (aftershocks)       6. meals and drinking (or a trip outside)
  *  3. random events                        7. maintenance work
- *  4. electricity and water treatment      8. indoor environment
+ *  4. electricity                          8. indoor environment
  *                                          9. physiology, medical care, wear, notices
  */
 
-export const SAVE_SCHEMA_VERSION = 1;
+export const SAVE_SCHEMA_VERSION = 2;
 
 export interface NewGameOptions {
   seed: number;
@@ -91,7 +111,6 @@ export function createGame(options: NewGameOptions, content: SimulationContent):
       airQuality: base.airQuality,
       structural: 100,
       equipment,
-      leakRateLph: 0,
       seepage: 0,
       generatorRunning: false,
       power: {
@@ -100,13 +119,12 @@ export function createGame(options: NewGameOptions, content: SimulationContent):
         demandW: 0,
         suppliedW: 0,
         status: 'normal',
-        loads: { essentials: 1, ventilation: 1, filtration: 1, heating: 1 },
+        loads: { essentials: 1, ventilation: 1, heating: 1 },
       },
     },
     resources: {
-      foodKcal: base.foodKcal,
-      potableWaterL: base.potableWaterL,
-      rawWaterL: base.rawWaterL + param('waterTank', 'capacityL'),
+      foodKcal: base.foodKcal + purchasedParam(purchased, 'kcal', content),
+      potableWaterL: base.potableWaterL + purchasedParam(purchased, 'liters', content),
       batteryWh: capacities.batteryWh * base.batteryChargeFraction,
       medicalUnits: base.medicalUnits + param('medicalSupplies', 'units'),
       fuelL: base.fuelL + param('backupGenerator', 'includedFuelL'),
@@ -119,6 +137,9 @@ export function createGame(options: NewGameOptions, content: SimulationContent):
     eventCooldowns: {},
     randomEventsToday: [0, 0],
     notices: {},
+    expedition: null,
+    radio: { knownSweeps: [], knownDrops: [], messagesHeard: 0 },
+    trips: { count: 0, nextAllowedTick: 0 },
     disaster: { aftershocks: 0, lastAftershockTick: null },
   };
 
@@ -189,12 +210,44 @@ export function setDecisions(
 ): SimulationState {
   if (state.status !== 'running') return state;
   const decisions = sanitizeDecisions(requested, state, content);
+  const previous = state.decisionHistory.find((record) => record.tick === state.tick);
   const history = state.decisionHistory.filter((record) => record.tick !== state.tick);
-  return {
-    ...state,
-    decisions,
-    decisionHistory: [...history, { tick: state.tick, decisions }],
-  };
+  const record = previous?.goOutside
+    ? { tick: state.tick, decisions, goOutside: true }
+    : { tick: state.tick, decisions };
+  return { ...state, decisions, decisionHistory: [...history, record] };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Going outside by choice
+// ---------------------------------------------------------------------------------------------
+
+/** Why the player cannot send the survivor outside now (null = allowed). */
+export function goOutsideBlocker(
+  state: SimulationState,
+  content: SimulationContent,
+): string | null {
+  const hour = getTimeInfo(state.tick, content.scenario).hourOfDay;
+  return voluntaryTripBlocker(
+    state,
+    content,
+    isSleepHour(hour, state.decisions.sleep, content.config),
+  );
+}
+
+/**
+ * Sends the survivor outside from the next hour (e.g. to meet a rescue team announced on the
+ * radio). Recorded in the decision history so replays stay exact. Unchanged state if not allowed.
+ */
+export function goOutside(state: SimulationState, content: SimulationContent): SimulationState {
+  if (goOutsideBlocker(state, content)) return state;
+  const draft = structuredClone(state);
+  appendLog(draft, departVoluntarily(draft, content), content.config.events.logLimit);
+  draft.decisionHistory = [
+    ...draft.decisionHistory.filter((record) => record.tick !== draft.tick),
+    { tick: draft.tick, decisions: { ...draft.decisions }, goOutside: true },
+  ];
+  return draft;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -222,39 +275,47 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
   logs.push(...getDisasterModule(scenario.disasterType).stepHour(draft, content, rng, time));
   logs.push(...rollEvents(draft, content, rng, time));
 
-  // Occupant's plan for this hour.
-  const asleep = isSleepHour(time.hourOfDay, decisions.sleep, config);
+  // Occupant's plan for this hour. With food or water gone, the survivor has to go outside.
+  const sleepHour = isSleepHour(time.hourOfDay, decisions.sleep, config);
+  logs.push(...maybeDepart(draft, content, !sleepHour));
+  const away = draft.expedition !== null;
+  const asleep = sleepHour && !away;
   human.asleep = asleep;
-  const activity = effectiveActivity(human, decisions.activity, config);
+  const activity = away ? 'moderate' : effectiveActivity(human, decisions.activity, config);
   const working =
     !asleep &&
+    !away &&
     decisions.maintenanceTarget !== 'none' &&
     config.schedule.maintenanceHours.includes(time.hourOfDay) &&
     canWork(human, config);
 
-  // 4–5. Electricity, water treatment and leaks.
-  runPowerSystem(draft, content, time);
-  applyLeak(draft);
+  // 4–5. Electricity and rain.
+  runPowerSystem(draft, content, time, !away);
+  collectRain(draft, content);
+  logs.push(...stepRadio(draft, content, time));
 
-  // 6. Meals and drinking (spread over waking hours).
+  // 6. Meals and drinking (spread over waking hours, only at home).
   const meals = config.schedule.mealHours;
   const kcalEaten =
-    !asleep && meals.includes(time.hourOfDay)
+    !asleep && !away && meals.includes(time.hourOfDay)
       ? eatFood(
           res,
           (decisions.foodRation * config.human.nutrition.fullRationKcalPerDay) / meals.length,
         )
       : 0;
   const awakeHours = 24 - sleepHours(decisions.sleep, config);
-  const water = asleep
-    ? { potableL: 0, rawL: 0 }
-    : drinkWater(res, decisions.waterRationL / awakeHours);
+  const waterDrunkL = asleep || away ? 0 : drinkWater(res, decisions.waterRationL / awakeHours);
 
   // 7. Maintenance.
   if (working) logs.push(...performMaintenance(draft, content, human));
 
   // 8. Environment.
-  updateEnvironment(draft, content, time, asleep ? 'asleep' : working ? 'moderate' : activity);
+  updateEnvironment(
+    draft,
+    content,
+    time,
+    away ? 'away' : asleep ? 'asleep' : working ? 'moderate' : activity,
+  );
 
   // 9. Physiology, care, wear and notices.
   stepHuman(
@@ -264,10 +325,11 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
       working,
       activity,
       kcalEaten,
-      potableDrunkL: water.potableL,
-      rawDrunkL: water.rawL,
-      shelterTemperatureC: draft.shelter.temperatureC,
-      airQuality: draft.shelter.airQuality,
+      waterDrunkL,
+      shelterTemperatureC: away
+        ? outsideTemperature(draft.weather, time.hourOfDay, scenario)
+        : draft.shelter.temperatureC,
+      airQuality: away ? 90 : draft.shelter.airQuality,
       tick: draft.tick,
     },
     content,
@@ -275,6 +337,7 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
   logs.push(...resolveIllness(human));
   logs.push(...applyMedicalCare(draft, content));
   logs.push(...applyWear(draft, content));
+  if (away && human.alive) logs.push(...maybeReturn(draft, content, rng));
   clampResources(draft, content);
   logs.push(...checkThresholds(draft, content, time));
 
@@ -289,6 +352,8 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
       category: 'health',
       origin: 'consequence',
     });
+  } else if ((draft.status as GameStatus) === 'rescued') {
+    draft.expedition = null;
   } else if (draft.tick + 1 >= totalTicks(scenario)) {
     draft.status = 'survived';
     logs.push({
@@ -307,7 +372,7 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
 }
 
 export interface AdvanceOptions {
-  /** Stop after an hour that logged a critical event. */
+  /** Stop after an hour that logged a critical event or a trip outside. */
   stopOnCritical?: boolean;
 }
 
@@ -339,7 +404,9 @@ export function advance(
     }
     if (
       options.stopOnCritical &&
-      draft.events.some((e) => e.seq >= seqBefore && e.severity === 'critical')
+      draft.events.some(
+        (e) => e.seq >= seqBefore && (e.severity === 'critical' || e.category === 'expedition'),
+      )
     ) {
       interruptedBy = 'critical-event';
       break;
@@ -376,10 +443,11 @@ export function replay(
   content: SimulationContent,
 ): SimulationState {
   let state = createGame(options, content);
-  const byTick = new Map(history.map((record) => [record.tick, record.decisions]));
+  const byTick = new Map(history.map((record) => [record.tick, record]));
   while (state.tick < untilTick && state.status === 'running') {
-    const decisions = byTick.get(state.tick);
-    if (decisions) state = setDecisions(state, decisions, content);
+    const record = byTick.get(state.tick);
+    if (record) state = setDecisions(state, record.decisions, content);
+    if (record?.goOutside) state = goOutside(state, content);
     const next = byTick.keys();
     // Advance until the next recorded decision (or the target tick) in one batch.
     let stop = untilTick;

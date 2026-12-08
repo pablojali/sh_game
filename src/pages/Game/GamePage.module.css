@@ -80,7 +80,7 @@
   color: var(--color-danger);
 }
 
-.over[data-outcome='survived'] h2 {
+.over:is([data-outcome='survived'], [data-outcome='rescued']) h2 {
   color: var(--color-good);
 }
 

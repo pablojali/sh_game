@@ -11,13 +11,7 @@ import type { TimeInfo } from './TimeEngine.ts';
 import { hashRandom } from './RandomGenerator.ts';
 import { clamp, clamp01, clampPercent } from './math.ts';
 import { efficiency, equipmentDefinition, isOperational } from './equipment.ts';
-import {
-  deposit,
-  filtrationWanted,
-  getCapacities,
-  runFiltration,
-  withdraw,
-} from './ResourceEngine.ts';
+import { deposit, getCapacities, withdraw } from './ResourceEngine.ts';
 
 /**
  * Shelter systems: climate, electricity, indoor environment, equipment wear and maintenance.
@@ -91,21 +85,16 @@ export function solarFactor(
 // Electricity
 // ---------------------------------------------------------------------------------------------
 
-export interface PowerRequest {
-  essentials: boolean;
-  ventilationW: number;
-  filtrationW: number;
-  heatingW: number;
-}
-
 /**
  * Runs generation, load allocation and battery flow for one hour.
- * Loads are served in priority order: essentials → ventilation → filtration → heating.
+ * Loads are served in priority order: essentials → ventilation → heating.
+ * While the occupant is outside, only the essentials (lights off, fridge-free) stay on.
  */
 export function runPowerSystem(
   draft: SimulationState,
   content: SimulationContent,
   time: TimeInfo,
+  occupied = true,
 ): void {
   const { config, scenario } = content;
   const sh = draft.shelter;
@@ -116,14 +105,10 @@ export function runPowerSystem(
 
   // Requested loads.
   const ventOn = isOperational(eq.ventilation);
-  const wantFilter = filtrationWanted(draft, content);
   const requests = {
     essentials: pcfg.essentialsW,
     ventilation: ventOn ? pcfg.ventilationW[draft.decisions.ventilation] : 0,
-    filtration: wantFilter
-      ? (equipmentDefinition('waterFiltration', content).params.powerW ?? 0)
-      : 0,
-    heating: config.shelter.thermal.heaterW[draft.decisions.heating],
+    heating: occupied ? config.shelter.thermal.heaterW[draft.decisions.heating] : 0,
   };
 
   // Solar.
@@ -160,9 +145,9 @@ export function runPowerSystem(
   // Allocation.
   const supply = solarW + generatorW;
   let available = supply + res.batteryWh;
-  const fractions = { essentials: 1, ventilation: 1, filtration: 1, heating: 1 };
+  const fractions = { essentials: 1, ventilation: 1, heating: 1 };
   let used = 0;
-  for (const key of ['essentials', 'ventilation', 'filtration', 'heating'] as const) {
+  for (const key of ['essentials', 'ventilation', 'heating'] as const) {
     const req = requests[key];
     if (req <= 0) continue;
     const given = Math.min(req, available);
@@ -192,8 +177,7 @@ export function runPowerSystem(
     res.batteryWh - (res.batteryWh * pcfg.batterySelfDischargePerDay) / 24,
   );
 
-  const demand =
-    requests.essentials + requests.ventilation + requests.filtration + requests.heating;
+  const demand = requests.essentials + requests.ventilation + requests.heating;
   const status: PowerStatus =
     fractions.essentials < 1 ? 'outage' : used + 1e-9 < demand ? 'limited' : 'normal';
 
@@ -205,9 +189,6 @@ export function runPowerSystem(
     status,
     loads: fractions,
   };
-
-  // Water treatment uses whatever power it received.
-  if (wantFilter) runFiltration(draft, content, fractions.filtration);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -222,10 +203,7 @@ export function airExchangeRate(
 ): number {
   const air = content.config.shelter.air;
   const eq = shelter.equipment;
-  let passive = air.passiveExchange;
-  if (isOperational(eq.thermalInsulation)) {
-    passive *= equipmentDefinition('thermalInsulation', content).params.passiveExchangeFactor ?? 1;
-  }
+  const passive = air.passiveExchange;
   const cracks = air.crackExchange * (1 - shelter.structural / 100);
   const vent =
     air.ventilationExchange[draft.decisions.ventilation] *
@@ -238,7 +216,7 @@ export function updateEnvironment(
   draft: SimulationState,
   content: SimulationContent,
   time: TimeInfo,
-  occupant: 'asleep' | ActivityLevel,
+  occupant: 'asleep' | 'away' | ActivityLevel,
 ): void {
   const { config, scenario } = content;
   const sh = draft.shelter;
@@ -249,14 +227,9 @@ export function updateEnvironment(
   const exchange = airExchangeRate(sh, draft, content);
 
   // Temperature.
-  let groundLoss = thermal.groundLossWPerC;
-  if (isOperational(eq.thermalInsulation)) {
-    const reduction =
-      equipmentDefinition('thermalInsulation', content).params.heatLossReduction ?? 0;
-    groundLoss *= 1 - reduction * efficiency(eq.thermalInsulation, content);
-  }
+  const groundLoss = thermal.groundLossWPerC;
   const heatIn =
-    thermal.bodyHeatW[occupant] +
+    (occupant === 'away' ? 0 : thermal.bodyHeatW[occupant]) +
     thermal.heaterW[draft.decisions.heating] * sh.power.loads.heating +
     config.shelter.power.essentialsW * sh.power.loads.essentials +
     (sh.generatorRunning ? thermal.generatorWasteHeatW : 0);
@@ -276,13 +249,11 @@ export function updateEnvironment(
     isOperational(eq.ventilation) &&
     draft.decisions.ventilation !== 'off';
   const fumes = sh.generatorRunning ? air.generatorFumesPerHour * (ventilated ? 0.3 : 1) : 0;
-  sh.airQuality = clampPercent(
-    sh.airQuality + exchange * (100 - sh.airQuality) - air.occupantLoadPerHour[occupant] - fumes,
-  );
+  const load = occupant === 'away' ? 0 : air.occupantLoadPerHour[occupant];
+  sh.airQuality = clampPercent(sh.airQuality + exchange * (100 - sh.airQuality) - load - fumes);
 
   // Humidity.
-  const moisture =
-    air.occupantMoisturePerHour + sh.leakRateLph * air.leakMoisturePerLiter + sh.seepage;
+  const moisture = (occupant === 'away' ? 0 : air.occupantMoisturePerHour) + sh.seepage;
   sh.humidity = clamp(
     sh.humidity + moisture - exchange * (sh.humidity - air.outsideHumidity),
     15,
@@ -397,17 +368,6 @@ export function performMaintenance(
       origin: 'player',
     });
   }
-  if (target === 'waterTank' && sh.leakRateLph > 0) {
-    sh.leakRateLph = 0;
-    logs.push({
-      eventId: 'leak-repaired',
-      title: 'Leak sealed',
-      message: 'The water tank leak has been sealed.',
-      severity: 'info',
-      category: 'water',
-      origin: 'player',
-    });
-  }
   return logs;
 }
 
@@ -416,12 +376,7 @@ export function applyStructuralDecay(draft: SimulationState, content: Simulation
   const s = content.config.structure;
   const sh = draft.shelter;
   if (sh.structural >= s.decayThreshold) return;
-  let decay = s.decayPerDay;
-  if (isOperational(sh.equipment.structuralReinforcement)) {
-    decay *=
-      1 - (equipmentDefinition('structuralReinforcement', content).params.decayReduction ?? 0);
-  }
-  sh.structural = Math.max(0, sh.structural - decay);
+  sh.structural = Math.max(0, sh.structural - s.decayPerDay);
 }
 
 /** Equipment the player can target with maintenance. */

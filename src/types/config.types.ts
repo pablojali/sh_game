@@ -1,6 +1,9 @@
 import type { ActivityLevel, SleepPriority } from './human.types.ts';
 import type { DailyDecisions, HeatingLevel, VentilationLevel } from './simulation.types.ts';
 
+export type ExpeditionOutcome =
+  'cache' | 'supplies' | 'scraps' | 'nothing' | 'injured' | 'rescued' | 'killed';
+
 interface Range {
   min: number;
   max: number;
@@ -11,6 +14,12 @@ export interface ScenarioSummary {
   id: string;
   name: string;
   tagline: string;
+  /** Days to survive underground; longer disasters are harder. */
+  durationDays: number;
+  /** 1 (easiest) to 5 (hardest). */
+  difficulty: number;
+  /** Credits to prepare the shelter; grows with the difficulty. */
+  budget: number;
   /** Only available scenarios have content and can be played. */
   available: boolean;
 }
@@ -46,8 +55,6 @@ export interface ScenarioDefinition {
     foodKcal: number;
     potableWaterL: number;
     potableCapacityL: number;
-    rawWaterL: number;
-    rawCapacityL: number;
     batteryCapacityWh: number;
     batteryChargeFraction: number;
     medicalUnits: number;
@@ -68,8 +75,6 @@ export interface EarthquakeParameters {
   equipmentDamage: Range;
   /** Base probability (× vulnerability × severity) that an item fails outright. */
   equipmentFailureChance: number;
-  waterLeakChance: number;
-  leakLitersPerHour: number;
   potableLossFraction: Range;
   foodLossFraction: Range;
   injuryChance: number;
@@ -143,7 +148,6 @@ export interface SimulationConfig {
       minConservationFactor: number;
       /** Hydration reaches 0 at this deficit, litres. */
       criticalDeficitL: number;
-      untreatedExposureDecayPerHour: number;
     };
     energy: {
       awakeDrainPerHour: Record<ActivityLevel, number>;
@@ -234,7 +238,6 @@ export interface SimulationConfig {
       ventilationExchange: Record<VentilationLevel, number>;
       outsideHumidity: number;
       occupantMoisturePerHour: number;
-      leakMoisturePerLiter: number;
       seepageDecayPerHour: number;
     };
     power: {
@@ -269,6 +272,51 @@ export interface SimulationConfig {
   events: {
     maxRandomEventsPerDay: number;
     logLimit: number;
+  };
+  /** Radio broadcasts and the world events they announce (rescue sweeps, supply drops). */
+  radio: {
+    /** Clock hour of the nightly broadcast. */
+    broadcastHour: number;
+    sweeps: {
+      firstDay: number;
+      /** Days between the start of one sweep and the next. */
+      gapDays: [number, number];
+      lengthDays: number;
+      /** The radio announces a sweep this many days ahead. */
+      noticeDays: number;
+      /** Extra rescue weight for a trip that ends during a sweep. */
+      rescueWeight: number;
+    };
+    drops: {
+      firstDay: number;
+      gapDays: [number, number];
+      lengthDays: number;
+      /** Supply-finding weights are multiplied by this during a drop. */
+      findMultiplier: number;
+    };
+    /** Plain chatter and forecasts come every this many days when nothing else is on air. */
+    chatterEveryDays: number;
+  };
+  /** Forced trips outside when food or water runs out. */
+  expedition: {
+    /** Leave when the food store holds less than this many kcal… */
+    foodTriggerKcal: number;
+    /** …or drinking water falls below this many litres. */
+    waterTriggerL: number;
+    durationHours: number;
+    /** After an empty-handed trip, wait this long before going out again. */
+    retryAfterHours: number;
+    /** Outcome weights before adjustments (see ExpeditionEngine). */
+    weights: Record<ExpeditionOutcome, number>;
+    /** Extra rescue weight gained per survival day. */
+    rescuePerDay: number;
+    /** Extra death weight at 0 health (scales linearly with missing health). */
+    deathPerMissingHealth: number;
+    /** Each trip lowers the chance of finding supplies by this factor (areas get picked over). */
+    depletionPerTrip: number;
+    /** Supplies found, in days at a normal ration. */
+    findDays: { cache: [number, number]; supplies: [number, number]; scraps: [number, number] };
+    injury: [number, number];
   };
   thresholds: {
     lowWaterDays: number;

@@ -53,8 +53,6 @@ export function factorValue(
       return clamp01((sh.humidity - 60) / 40);
     case 'poorAirQuality':
       return clamp01((70 - sh.airQuality) / 70);
-    case 'untreatedWater':
-      return clamp01(h.untreatedWaterExposureL / 5);
     case 'weakCondition':
       return clamp01(1 - (h.physicalCondition + h.health) / 200);
     case 'fatigue':
@@ -91,7 +89,6 @@ export function requirementsMet(def: EventDefinition, state: SimulationState): b
   if (r.equipment && !isOperational(eq[r.equipment])) return false;
   if (r.anyEquipment && !r.anyEquipment.some((id) => isOperational(eq[id]))) return false;
   if (r.noActiveIllness && state.human.illness) return false;
-  if (r.noActiveLeak && state.shelter.leakRateLph > 0) return false;
   return true;
 }
 
@@ -161,10 +158,6 @@ export function applyEffect(
       eq.condition = Math.max(0, eq.condition - effect.amount);
       return '';
     }
-    case 'waterLeak':
-      if (sh.leakRateLph > 0) return null;
-      sh.leakRateLph = effect.litersPerHour;
-      return '';
     case 'illness':
       if (draft.human.illness) return null;
       draft.human.illness = {
@@ -218,8 +211,7 @@ const NOTICES: NoticeRule[] = [
     entry: {
       eventId: 'power-outage',
       title: 'Power outage',
-      message:
-        'The batteries are empty. Lights, ventilation, filtration and heating are without power.',
+      message: 'The batteries are empty. Lights, ventilation and heating are without power.',
       severity: 'critical',
       category: 'power',
     },
@@ -227,7 +219,7 @@ const NOTICES: NoticeRule[] = [
   {
     key: 'water-low',
     active: (s, c) =>
-      daysOf(s.resources.potableWaterL + s.resources.rawWaterL, s.decisions.waterRationL) <
+      daysOf(s.resources.potableWaterL, s.decisions.waterRationL) <
       c.config.thresholds.lowWaterDays,
     entry: {
       eventId: 'water-low',
@@ -238,25 +230,12 @@ const NOTICES: NoticeRule[] = [
     },
   },
   {
-    key: 'drinking-untreated',
-    active: (s) => s.resources.potableWaterL < 0.5 && s.resources.rawWaterL > 0,
-    reset: (s) => s.resources.potableWaterL > 5,
-    entry: {
-      eventId: 'drinking-untreated',
-      title: 'Drinking untreated water',
-      message:
-        'Safe water has run out. Untreated stored water is being drunk; the risk of illness is high.',
-      severity: 'warning',
-      category: 'water',
-    },
-  },
-  {
     key: 'water-out',
-    active: (s) => s.resources.potableWaterL + s.resources.rawWaterL < 0.5,
+    active: (s) => s.resources.potableWaterL < 0.5,
     entry: {
       eventId: 'water-out',
       title: 'No water left',
-      message: 'All water reserves are exhausted. Dehydration will set in within days.',
+      message: 'The last bottle is empty. You will have to go outside to find water.',
       severity: 'critical',
       category: 'water',
     },
@@ -282,7 +261,7 @@ const NOTICES: NoticeRule[] = [
     entry: {
       eventId: 'food-out',
       title: 'No food left',
-      message: 'The food store is empty. The body is living off its reserves.',
+      message: 'The food store is empty. You will have to go outside to find food.',
       severity: 'critical',
       category: 'food',
     },

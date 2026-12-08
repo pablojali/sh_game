@@ -15,16 +15,16 @@ describe('Shelter preparation', () => {
   });
 
   it('adds up prices from the catalogue', () => {
-    const summary = summarizeSelection(['solarPanels', 'waterTank'], content);
+    const summary = summarizeSelection(['solarPanels', 'rainCollector'], content);
     const price = (id: string) => content.catalog.find((c) => c.id === id)!.price;
-    expect(summary.spent).toBe(price('solarPanels') + price('waterTank'));
+    expect(summary.spent).toBe(price('solarPanels') + price('rainCollector'));
   });
 
   it('refuses purchases beyond the budget', () => {
     let selection = toggleItem('solarPanels', [], content);
-    selection = toggleItem('structuralReinforcement', selection, content);
     selection = toggleItem('batteryStorage', selection, content);
-    selection = toggleItem('waterFiltration', selection, content);
+    selection = toggleItem('foodLots', selection, content);
+    selection = toggleItem('ventilation', selection, content);
     const before = summarizeSelection(selection, content);
     expect(before.valid).toBe(true);
     const tooMuch = content.catalog.find(
@@ -38,16 +38,29 @@ describe('Shelter preparation', () => {
     const everything = content.catalog.map((c) => c.id);
     expect(summarizeSelection(everything, content).valid).toBe(false);
     expect(() => createGame({ seed: 1, purchased: everything }, content)).toThrow(/budget/);
-    expect(() => createGame({ seed: 1, purchased: ['waterTank', 'waterTank'] }, content)).toThrow();
+    expect(() =>
+      createGame({ seed: 1, purchased: ['rainCollector', 'rainCollector'] }, content),
+    ).toThrow();
+    expect(() => createGame({ seed: 1, purchased: ['foodLittle', 'foodLots'] }, content)).toThrow();
+  });
+
+  it('keeps only one food and one water option', () => {
+    let selection = toggleItem('foodLittle', [], content);
+    selection = toggleItem('waterMedium', selection, content);
+    selection = toggleItem('foodLots', selection, content);
+    expect(selection).toEqual(['foodLots', 'waterMedium']);
+    // Switching option is affordable when only the difference fits the budget.
+    expect(canAfford('foodLots', ['foodMedium'], content, 6000)).toBe(true);
   });
 
   it('applies purchases to the starting shelter', () => {
     const s = createGame({ seed: 1, purchased: FULL_KIT }, quietContent());
     const projection = projectShelter(FULL_KIT, content);
     expect(s.setup.spent).toBe(summarizeSelection(FULL_KIT, content).spent);
-    expect(s.shelter.equipment.waterTank.installed).toBe(true);
+    expect(s.shelter.equipment.rainCollector.installed).toBe(true);
     expect(s.shelter.equipment.backupGenerator.installed).toBe(false);
-    expect(s.resources.rawWaterL).toBe(projection.storedWaterL);
+    expect(s.resources.potableWaterL).toBe(projection.drinkingWaterL);
+    expect(s.resources.foodKcal).toBe(projection.foodKcal);
     expect(s.resources.medicalUnits).toBe(projection.medicalUnits);
   });
 

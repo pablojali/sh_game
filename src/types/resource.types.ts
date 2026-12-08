@@ -2,10 +2,8 @@
 export interface ResourceState {
   /** Food stock in kilocalories. */
   foodKcal: number;
-  /** Treated, safe drinking water in litres. */
+  /** Drinking water in litres (all stored water is safe to drink). */
   potableWaterL: number;
-  /** Untreated stored water in litres (needs filtration to be safe). */
-  rawWaterL: number;
   /** Electrical energy stored in batteries, Wh. */
   batteryWh: number;
   /** Medical treatment units (one unit ≈ one course of treatment). */
@@ -16,7 +14,6 @@ export interface ResourceState {
 
 /** Capacities derived from the installed equipment and its condition. */
 export interface ResourceCapacities {
-  rawWaterL: number;
   potableWaterL: number;
   batteryWh: number;
 }

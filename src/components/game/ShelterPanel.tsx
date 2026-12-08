@@ -48,9 +48,9 @@ export function ShelterPanel({
             <Icon name="generator" size={12} /> {formatPower(sh.power.generatorW)}
           </span>
         )}
-        {sh.leakRateLph > 0 && (
-          <span className={styles.tag} data-tone="danger">
-            Leak {sh.leakRateLph} L/h
+        {game.expedition && game.status === 'running' && (
+          <span className={styles.tag} data-tone="warn">
+            <Icon name="hatch" size={12} /> Outside
           </span>
         )}
       </div>

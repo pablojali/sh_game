@@ -17,7 +17,7 @@ import { Icon, type IconName } from '@/components/icons/Icon';
 import { EQUIPMENT_ICON } from '@/components/icons/equipmentIcons';
 import { ShelterView } from '@/components/shelter/ShelterView';
 import { previewShelterModel } from '@/components/shelter/shelterViewModel';
-import type { EquipmentId } from '@/types/shelter.types';
+import type { EquipmentDefinition, EquipmentId } from '@/types/shelter.types';
 import styles from './PreparePage.module.css';
 
 export function PreparePage() {
@@ -61,10 +61,65 @@ function Preparation({ scenarioName }: { scenarioName: string }) {
     },
     { icon: 'fuel', label: 'Fuel', value: formatLiters(projection.fuelL) },
     { icon: 'water', label: 'Drinking water', value: formatLiters(projection.drinkingWaterL) },
-    { icon: 'rawWater', label: 'Stored water', value: formatLiters(projection.storedWaterL) },
+    {
+      icon: 'rain',
+      label: 'Rain (stormy day)',
+      value: projection.rainStormLPerDay ? formatLiters(projection.rainStormLPerDay) : '—',
+    },
     { icon: 'food', label: 'Food', value: formatKcal(projection.foodKcal) },
     { icon: 'medical', label: 'Medical units', value: String(projection.medicalUnits) },
   ];
+
+  /** Days a food or water pack lasts at the default ration. */
+  const packDays = (item: EquipmentDefinition) => {
+    const d = content.config.defaultDecisions;
+    const kcal = item.params.kcal ?? 0;
+    const liters = item.params.liters ?? 0;
+    const days = kcal
+      ? kcal / (d.foodRation * content.config.human.nutrition.fullRationKcalPerDay)
+      : liters / d.waterRationL;
+    return `≈ ${Math.round(days / 10) * 10} days`;
+  };
+
+  const renderTile = (item: EquipmentDefinition, tier: boolean) => {
+    const selected = selection.includes(item.id);
+    const affordable = canAfford(item.id, selection, content);
+    return (
+      <button
+        key={item.id}
+        type="button"
+        className={tier ? `${styles.tile} ${styles.tierTile}` : styles.tile}
+        data-selected={selected}
+        data-focused={focused === item.id}
+        aria-pressed={selected}
+        disabled={!selected && !affordable}
+        onMouseEnter={() => setFocused(item.id)}
+        onFocus={() => setFocused(item.id)}
+        onClick={() => {
+          setFocused(item.id);
+          setSelection((current) => toggleItem(item.id, current, content));
+        }}
+      >
+        <span className={styles.tick} aria-hidden="true">
+          {selected && <Icon name="check" size={14} />}
+        </span>
+        {tier ? (
+          <>
+            <span className={styles.tileName}>{item.name.split(' · ')[1] ?? item.name}</span>
+            <span className={styles.tierDays}>{packDays(item)}</span>
+          </>
+        ) : (
+          <>
+            <Icon name={EQUIPMENT_ICON[item.id]} size={34} className={styles.tileIcon} />
+            <span className={styles.tileName}>{item.name}</span>
+          </>
+        )}
+        <span className={styles.tilePrice}>
+          {!selected && !affordable ? 'Over budget' : formatCredits(item.price)}
+        </span>
+      </button>
+    );
+  };
 
   const start = () => {
     store.startNewGame(seed, selection);
@@ -107,36 +162,25 @@ function Preparation({ scenarioName }: { scenarioName: string }) {
 
       <div className={styles.layout}>
         <section className={styles.catalog} aria-label="Equipment catalogue">
-          {content.catalog.map((item) => {
-            const selected = selection.includes(item.id);
-            const affordable = canAfford(item.id, selection, content);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={styles.tile}
-                data-selected={selected}
-                data-focused={focused === item.id}
-                aria-pressed={selected}
-                disabled={!selected && !affordable}
-                onMouseEnter={() => setFocused(item.id)}
-                onFocus={() => setFocused(item.id)}
-                onClick={() => {
-                  setFocused(item.id);
-                  setSelection((current) => toggleItem(item.id, current, content));
-                }}
-              >
-                <span className={styles.tick} aria-hidden="true">
-                  {selected && <Icon name="check" size={14} />}
-                </span>
-                <Icon name={EQUIPMENT_ICON[item.id]} size={34} className={styles.tileIcon} />
-                <span className={styles.tileName}>{item.name}</span>
-                <span className={styles.tilePrice}>
-                  {!selected && !affordable ? 'Over budget' : formatCredits(item.price)}
-                </span>
-              </button>
-            );
-          })}
+          <div className={styles.equipGrid}>
+            {content.catalog.filter((item) => !item.group).map((item) => renderTile(item, false))}
+          </div>
+          {(['food', 'water'] as const).map((group) => (
+            <div
+              key={group}
+              className={styles.tierRow}
+              role="group"
+              aria-label={`${group} supplies`}
+            >
+              <span className={styles.tierLabel}>
+                <Icon name={group} size={16} />
+                {group === 'food' ? 'Food' : 'Water'}
+              </span>
+              {content.catalog
+                .filter((item) => item.group === group)
+                .map((item) => renderTile(item, true))}
+            </div>
+          ))}
         </section>
 
         <section className={styles.center}>
@@ -179,8 +223,8 @@ function Preparation({ scenarioName }: { scenarioName: string }) {
             ))}
           </ul>
           <p className={styles.note}>
-            Always included: basic battery, food store, 150 L of bottled water and an electric
-            heater.
+            Always included: a 1.5 kWh battery, an electric heater and emergency food and water for
+            about two weeks. When food or water runs out, you must go outside to search.
           </p>
 
           <label className={styles.seed}>

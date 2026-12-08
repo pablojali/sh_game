@@ -11,44 +11,118 @@
   },
   "decisionOptions": {
     "foodRation": [
-      { "value": 0.5, "label": "Half" },
-      { "value": 0.75, "label": "Reduced" },
-      { "value": 0.9, "label": "Near full" },
-      { "value": 1, "label": "Full" }
+      {
+        "value": 0.5,
+        "label": "Half"
+      },
+      {
+        "value": 0.75,
+        "label": "Reduced"
+      },
+      {
+        "value": 0.9,
+        "label": "Near full"
+      },
+      {
+        "value": 1,
+        "label": "Full"
+      }
     ],
     "waterRationL": [
-      { "value": 1.5, "label": "1.5 L" },
-      { "value": 2, "label": "2 L" },
-      { "value": 2.5, "label": "2.5 L" },
-      { "value": 3, "label": "3 L" }
+      {
+        "value": 1.5,
+        "label": "1.5 L"
+      },
+      {
+        "value": 2,
+        "label": "2 L"
+      },
+      {
+        "value": 2.5,
+        "label": "2.5 L"
+      },
+      {
+        "value": 3,
+        "label": "3 L"
+      }
     ],
     "activity": [
-      { "value": "rest", "label": "Rest" },
-      { "value": "light", "label": "Light" },
-      { "value": "moderate", "label": "Moderate" },
-      { "value": "intense", "label": "Intense" }
+      {
+        "value": "rest",
+        "label": "Rest"
+      },
+      {
+        "value": "light",
+        "label": "Light"
+      },
+      {
+        "value": "moderate",
+        "label": "Moderate"
+      },
+      {
+        "value": "intense",
+        "label": "Intense"
+      }
     ],
     "sleep": [
-      { "value": "low", "label": "6 h" },
-      { "value": "normal", "label": "8 h" },
-      { "value": "high", "label": "10 h" }
+      {
+        "value": "low",
+        "label": "6 h"
+      },
+      {
+        "value": "normal",
+        "label": "8 h"
+      },
+      {
+        "value": "high",
+        "label": "10 h"
+      }
     ],
     "heating": [
-      { "value": "off", "label": "Off" },
-      { "value": "low", "label": "Low" },
-      { "value": "medium", "label": "Medium" },
-      { "value": "high", "label": "High" }
+      {
+        "value": "off",
+        "label": "Off"
+      },
+      {
+        "value": "low",
+        "label": "Low"
+      },
+      {
+        "value": "medium",
+        "label": "Medium"
+      },
+      {
+        "value": "high",
+        "label": "High"
+      }
     ],
     "ventilation": [
-      { "value": "off", "label": "Off" },
-      { "value": "low", "label": "Low" },
-      { "value": "high", "label": "High" }
+      {
+        "value": "off",
+        "label": "Off"
+      },
+      {
+        "value": "low",
+        "label": "Low"
+      },
+      {
+        "value": "high",
+        "label": "High"
+      }
     ]
   },
-  "playback": { "normal": 450, "fast": 70, "turbo": 12 },
+  "playback": {
+    "normal": 450,
+    "fast": 70,
+    "turbo": 12
+  },
   "schedule": {
     "bedtimeHour": 22,
-    "sleepHours": { "low": 6, "normal": 8, "high": 10 },
+    "sleepHours": {
+      "low": 6,
+      "normal": 8,
+      "high": 10
+    },
     "mealHours": [9, 14, 19],
     "maintenanceHours": [10, 11]
   },
@@ -66,34 +140,53 @@
     "nutrition": {
       "fullRationKcalPerDay": 2200,
       "basalKcalPerDay": 1650,
-      "activityFactor": { "rest": 1.3, "light": 1.55, "moderate": 1.85, "intense": 2.2 },
+      "activityFactor": {
+        "rest": 1.3,
+        "light": 1.55,
+        "moderate": 1.85,
+        "intense": 2.2
+      },
       "sleepFactor": 0.95,
       "maintenanceFactor": 1.9,
       "coldBurnPerDegree": 0.02,
       "hungerScaleKcal": 3000,
       "reserveMobilizationThresholdKcal": 1200,
       "reserveMobilizationKcalPerHour": 60,
-      "minMetabolicFactor": 0.75,
+      "minMetabolicFactor": 0.7,
       "surplusStorageEfficiency": 0.8,
       "maxCalorieDebtKcal": 6000
     },
     "hydration": {
       "baseNeedLPerDay": 2.4,
-      "activityFactor": { "rest": 0.9, "light": 1, "moderate": 1.2, "intense": 1.5 },
+      "activityFactor": {
+        "rest": 0.9,
+        "light": 1,
+        "moderate": 1.2,
+        "intense": 1.5
+      },
       "heatThresholdC": 26,
       "heatFactorPerDegree": 0.04,
       "minConservationFactor": 0.55,
-      "criticalDeficitL": 4,
-      "untreatedExposureDecayPerHour": 0.01
+      "criticalDeficitL": 4
     },
     "energy": {
-      "awakeDrainPerHour": { "rest": 2, "light": 3, "moderate": 4, "intense": 5.5 },
+      "awakeDrainPerHour": {
+        "rest": 2,
+        "light": 3,
+        "moderate": 4,
+        "intense": 5.5
+      },
       "sleepRecoveryPerHour": 8,
       "minForIntenseActivity": 30,
       "minForMaintenance": 20
     },
     "fatigue": {
-      "awakeGainPerHour": { "rest": 0.9, "light": 1, "moderate": 1.15, "intense": 1.4 },
+      "awakeGainPerHour": {
+        "rest": 0.9,
+        "light": 1,
+        "moderate": 1.15,
+        "intense": 1.4
+      },
       "sleepRecoveryPerHour": 2.2,
       "poorAirExtraPerHour": 0.3
     },
@@ -127,7 +220,12 @@
       "sleepRegenMultiplier": 1.5
     },
     "physicalCondition": {
-      "activityPerDay": { "rest": -0.2, "light": 0, "moderate": 0.15, "intense": 0.3 },
+      "activityPerDay": {
+        "rest": -0.2,
+        "light": 0,
+        "moderate": 0.15,
+        "intense": 0.3
+      },
       "malnutritionReserveFraction": 0.4,
       "malnutritionMaxLossPerDay": 0.3,
       "illnessLossPerDay": 0.15,
@@ -152,9 +250,20 @@
       "heatCapacityWhPerC": 1800,
       "groundLossWPerC": 22,
       "airExchangeLossWPerC": 150,
-      "bodyHeatW": { "asleep": 80, "rest": 95, "light": 110, "moderate": 140, "intense": 180 },
+      "bodyHeatW": {
+        "asleep": 80,
+        "rest": 95,
+        "light": 110,
+        "moderate": 140,
+        "intense": 180
+      },
       "generatorWasteHeatW": 200,
-      "heaterW": { "off": 0, "low": 150, "medium": 300, "high": 600 }
+      "heaterW": {
+        "off": 0,
+        "low": 150,
+        "medium": 300,
+        "high": 600
+      }
     },
     "air": {
       "occupantLoadPerHour": {
@@ -167,15 +276,22 @@
       "generatorFumesPerHour": 4,
       "passiveExchange": 0.02,
       "crackExchange": 0.05,
-      "ventilationExchange": { "off": 0, "low": 0.06, "high": 0.15 },
+      "ventilationExchange": {
+        "off": 0,
+        "low": 0.06,
+        "high": 0.15
+      },
       "outsideHumidity": 55,
       "occupantMoisturePerHour": 0.25,
-      "leakMoisturePerLiter": 0.3,
       "seepageDecayPerHour": 0.01
     },
     "power": {
       "essentialsW": 40,
-      "ventilationW": { "off": 0, "low": 35, "high": 80 },
+      "ventilationW": {
+        "off": 0,
+        "low": 35,
+        "high": 80
+      },
       "batteryChargeEfficiency": 0.9,
       "batterySelfDischargePerDay": 0.003,
       "batteryMinCapacityFraction": 0.5
@@ -199,6 +315,47 @@
   "events": {
     "maxRandomEventsPerDay": 2,
     "logLimit": 600
+  },
+  "expedition": {
+    "foodTriggerKcal": 300,
+    "waterTriggerL": 0.3,
+    "durationHours": 10,
+    "retryAfterHours": 16,
+    "weights": {
+      "cache": 10,
+      "supplies": 26,
+      "scraps": 22,
+      "nothing": 18,
+      "injured": 14,
+      "rescued": 1.5,
+      "killed": 3
+    },
+    "rescuePerDay": 0.015,
+    "deathPerMissingHealth": 0.1,
+    "depletionPerTrip": 0.06,
+    "findDays": {
+      "cache": [40, 70],
+      "supplies": [15, 30],
+      "scraps": [5, 10]
+    },
+    "injury": [12, 30]
+  },
+  "radio": {
+    "broadcastHour": 20,
+    "sweeps": {
+      "firstDay": 18,
+      "gapDays": [15, 25],
+      "lengthDays": 2,
+      "noticeDays": 2,
+      "rescueWeight": 18
+    },
+    "drops": {
+      "firstDay": 6,
+      "gapDays": [10, 16],
+      "lengthDays": 4,
+      "findMultiplier": 2.5
+    },
+    "chatterEveryDays": 2
   },
   "thresholds": {
     "lowWaterDays": 5,

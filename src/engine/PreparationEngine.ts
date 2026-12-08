@@ -1,6 +1,6 @@
 import type { EquipmentDefinition, EquipmentId } from '../types/shelter.types.ts';
 import type { SimulationContent } from '../types/simulation.types.ts';
-import { EQUIPMENT_IDS, equipmentDefinition } from './equipment.ts';
+import { EQUIPMENT_IDS, equipmentDefinition, purchasedParam } from './equipment.ts';
 
 /** Shelter preparation: budget rules for the pre-disaster purchase phase. */
 
@@ -31,11 +31,27 @@ export function summarizeSelection(
       continue;
     }
     unique.add(id);
-    items.push(equipmentDefinition(id, content));
+    const def = equipmentDefinition(id, content);
+    if (def.group && items.some((item) => item.group === def.group)) {
+      errors.push(`Only one "${def.group}" option can be chosen.`);
+      continue;
+    }
+    items.push(def);
   }
   const spent = items.reduce((sum, item) => sum + item.price, 0);
   if (spent > budget) errors.push('The selection exceeds the available budget.');
   return { budget, spent, remaining: budget - spent, items, valid: errors.length === 0, errors };
+}
+
+/** The selection without the items that `id` would replace (same exclusive group). */
+function withoutRivals(
+  id: EquipmentId,
+  purchased: readonly EquipmentId[],
+  content: SimulationContent,
+): EquipmentId[] {
+  const group = equipmentDefinition(id, content).group;
+  if (!group) return [...purchased];
+  return purchased.filter((item) => equipmentDefinition(item, content).group !== group);
 }
 
 export function canAfford(
@@ -46,12 +62,15 @@ export function canAfford(
 ): boolean {
   if (purchased.includes(id)) return true;
   return (
-    summarizeSelection(purchased, content, budget).remaining >=
+    summarizeSelection(withoutRivals(id, purchased, content), content, budget).remaining >=
     equipmentDefinition(id, content).price
   );
 }
 
-/** Adds or removes an item. Adding is refused (selection unchanged) when it would exceed the budget. */
+/**
+ * Adds or removes an item. Adding an item from an exclusive group replaces the other option of that
+ * group. Adding is refused (selection unchanged) when it would exceed the budget.
+ */
 export function toggleItem(
   id: EquipmentId,
   purchased: readonly EquipmentId[],
@@ -60,15 +79,17 @@ export function toggleItem(
 ): EquipmentId[] {
   if (purchased.includes(id)) return purchased.filter((item) => item !== id);
   if (!canAfford(id, purchased, content, budget)) return [...purchased];
+  const kept = withoutRivals(id, purchased, content);
   // Keep catalogue order so the configuration (and thus the game) is canonical.
-  return EQUIPMENT_IDS.filter((item) => item === id || purchased.includes(item));
+  return EQUIPMENT_IDS.filter((item) => item === id || kept.includes(item));
 }
 
 /** Headline figures of a shelter configuration, for the preparation summary. */
 export interface ShelterProjection {
   batteryWh: number;
-  storedWaterL: number;
   drinkingWaterL: number;
+  /** Litres a day the rain collector adds on a stormy day (0 without one). */
+  rainStormLPerDay: number;
   solarPeakW: number;
   generatorW: number;
   fuelL: number;
@@ -86,12 +107,12 @@ export function projectShelter(
     has(id) ? (equipmentDefinition(id, content).params[key] ?? 0) : 0;
   return {
     batteryWh: base.batteryCapacityWh + p('batteryStorage', 'capacityWh'),
-    storedWaterL: base.rawWaterL + p('waterTank', 'capacityL'),
-    drinkingWaterL: base.potableWaterL,
+    drinkingWaterL: base.potableWaterL + purchasedParam(purchased, 'liters', content),
+    rainStormLPerDay: p('rainCollector', 'litersPerStormDay'),
     solarPeakW: p('solarPanels', 'peakW'),
     generatorW: p('backupGenerator', 'outputW'),
     fuelL: base.fuelL + p('backupGenerator', 'includedFuelL'),
     medicalUnits: base.medicalUnits + p('medicalSupplies', 'units'),
-    foodKcal: base.foodKcal,
+    foodKcal: base.foodKcal + purchasedParam(purchased, 'kcal', content),
   };
 }

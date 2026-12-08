@@ -11,7 +11,9 @@ ESLint blocks React and UI imports here. Model details: [`docs/SIMULATION.md`](.
 | `TimeEngine.ts`        | Tick ↔ day/hour/date, sleep schedule, playback arithmetic (pause / speeds).                                              |
 | `HumanEngine.ts`       | Physiology, sleep, health, automatic medical care.                                                                       |
 | `ShelterEngine.ts`     | Climate, electricity, indoor environment, wear, maintenance, structure.                                                  |
-| `ResourceEngine.ts`    | Capacities, withdrawals, filtration, leaks. Keeps stock in `[0, capacity]`.                                              |
+| `ResourceEngine.ts`    | Capacities, withdrawals, rain collection. Keeps stock in `[0, capacity]`.                                                |
+| `ExpeditionEngine.ts`  | Trips outside (forced when food or water runs out, or by choice) and their outcomes.                                     |
+| `RadioEngine.ts`       | Seed-derived rescue sweeps and supply drops, and the evening radio broadcasts that announce them.                        |
 | `EventEngine.ts`       | Random and state-conditioned events, threshold notices.                                                                  |
 | `EarthquakeEngine.ts`  | Main shock and aftershocks (a `DisasterModule`).                                                                         |
 | `DisasterRegistry.ts`  | Maps a scenario's `disasterType` to its module.                                                                          |

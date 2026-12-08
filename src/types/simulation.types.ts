@@ -24,9 +24,35 @@ export interface DailyDecisions {
 export interface DecisionRecord {
   tick: number;
   decisions: DailyDecisions;
+  /** The player sent the survivor outside at this tick. */
+  goOutside?: boolean;
 }
 
-export type GameStatus = 'running' | 'survived' | 'deceased';
+/** `rescued` counts as a win: the survivor was evacuated before the year was over. */
+export type GameStatus = 'running' | 'survived' | 'rescued' | 'deceased';
+
+/** A window of survival days [fromDay, toDay] (inclusive, 0-based day indices). */
+export interface DayWindow {
+  fromDay: number;
+  toDay: number;
+}
+
+export interface RadioState {
+  /** Rescue sweeps announced on the radio. */
+  knownSweeps: DayWindow[];
+  /** Supply drops announced on the radio. */
+  knownDrops: DayWindow[];
+  /** Number of broadcasts received. */
+  messagesHeard: number;
+}
+
+/** A forced trip outside the shelter (food or water ran out). */
+export interface ExpeditionState {
+  /** What ran out, or `voluntary` when the player chose to go out. */
+  reason: 'food' | 'water' | 'both' | 'voluntary';
+  departedTick: number;
+  returnTick: number;
+}
 
 export interface WeatherState {
   /** Survival day index (0-based) the weather applies to. */
@@ -70,6 +96,12 @@ export interface SimulationState {
   randomEventsToday: [number, number];
   /** Threshold notice flags, so warnings are logged once per crossing. */
   notices: Record<string, boolean>;
+  /** Present while the survivor is outside the shelter. */
+  expedition: ExpeditionState | null;
+  /** What the radio has told the survivor (announced windows, in survival day indices). */
+  radio: RadioState;
+  /** Trips made so far, and the earliest tick for the next one. */
+  trips: { count: number; nextAllowedTick: number };
   disaster: {
     aftershocks: number;
     lastAftershockTick: number | null;
@@ -82,6 +114,18 @@ export interface SimulationContent {
   catalog: EquipmentDefinition[];
   events: EventDefinition[];
   config: SimulationConfig;
+  radio: RadioScript;
+}
+
+/** Radio texts for a scenario. `{from}`, `{to}` and `{place}` are filled in by the engine. */
+export interface RadioScript {
+  places: string[];
+  sweepAnnounce: string[];
+  sweepToday: string[];
+  dropAnnounce: string[];
+  chatter: string[];
+  forecastRain: string[];
+  forecastDry: string[];
 }
 
 /** Result of advancing the simulation. */

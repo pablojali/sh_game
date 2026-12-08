@@ -4,6 +4,6 @@
  */
 export const APP_CONFIG = {
   title: 'SHELTER SURVIVAL',
-  subtitle: 'SURVIVE 365 DAYS',
+  subtitle: 'SURVIVE UNDERGROUND UNTIL IT IS SAFE',
   version: __APP_VERSION__,
 } as const;

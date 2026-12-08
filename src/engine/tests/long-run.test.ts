@@ -17,20 +17,21 @@ const STRATEGIES: {
 }[] = [
   { name: 'no purchases, passive', purchased: [], decisions: {}, caretaker: false },
   {
-    name: 'solar + water, caretaker',
-    purchased: ['solarPanels', 'batteryStorage', 'waterTank', 'waterFiltration', 'medicalSupplies'],
+    name: 'solar + rain + supplies, caretaker',
+    purchased: [
+      'solarPanels',
+      'batteryStorage',
+      'rainCollector',
+      'medicalSupplies',
+      'foodMedium',
+      'waterMedium',
+    ],
     decisions: { foodRation: 0.75, waterRationL: 2 },
     caretaker: true,
   },
   {
-    name: 'generator + insulation, extreme settings',
-    purchased: [
-      'backupGenerator',
-      'thermalInsulation',
-      'ventilation',
-      'waterTank',
-      'structuralReinforcement',
-    ],
+    name: 'generator + ventilation, extreme settings',
+    purchased: ['backupGenerator', 'ventilation', 'foodLittle', 'waterLittle'],
     decisions: {
       foodRation: 1,
       waterRationL: 3,
@@ -60,14 +61,17 @@ describe('Multi-day simulation sanity', () => {
 
           // Time moves exactly one hour per step.
           expect(s.tick).toBe(prev.tick + 1);
-          // No sudden deaths: health never drops faster than the configured cap.
-          expect(prev.human.health - s.human.health).toBeLessThanOrEqual(maxLoss + 1e-9);
+          // No sudden deaths inside: health never drops faster than the configured cap.
+          // (Trips outside can end in an accident; that is the risk of going out.)
+          if (s.human.causeOfDeath !== 'an accident outside the shelter')
+            expect(prev.human.health - s.human.health).toBeLessThanOrEqual(maxLoss + 1e-9);
           if (s.tick % 24 === 0 || s.status !== 'running') {
             expect(checkInvariants(s, content), `seed ${seed}, day ${s.tick / 24}`).toEqual([]);
           }
         }
         expect(hours).toBeLessThanOrEqual(content.scenario.durationDays * 24);
         if (s.status === 'survived') expect(s.tick).toBe(content.scenario.durationDays * 24);
+        if (s.status === 'rescued') expect(s.trips.count).toBeGreaterThan(0);
         if (s.status === 'deceased') {
           expect(s.human.causeOfDeath).toBeTruthy();
           // Nobody dies in the first two days from a standing start.

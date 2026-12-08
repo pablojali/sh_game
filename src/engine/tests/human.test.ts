@@ -1,21 +1,28 @@
 import { describe, expect, it } from 'vitest';
+import type { EquipmentId } from '../../types/shelter.types.ts';
 import { newGame, quietContent, run, runHourly } from './helpers.ts';
 
 const content = quietContent();
+/** Expeditions disabled: the survivor stays inside however empty the stores get. */
+const stayInside = quietContent((c) => {
+  c.config.expedition.foodTriggerKcal = -1;
+  c.config.expedition.waterTriggerL = -1;
+});
+const SUPPLIES: EquipmentId[] = ['foodMedium', 'waterMedium'];
 const maxLoss = content.config.human.health.maxLossPerHour;
 const reserve0 = content.config.human.initial.bodyReserveKcal;
 
 describe('Hydration', () => {
   it('stays hydrated on an adequate ration', () => {
-    const s = run(newGame(['waterTank'], { waterRationL: 2.5 }, content), 24 * 10, content);
+    const s = run(newGame(SUPPLIES, { waterRationL: 2.5 }, content), 24 * 10, content);
     expect(s.human.hydration).toBeGreaterThan(70);
   });
 
   it('dehydrates progressively without water and health declines gradually', () => {
-    let s = newGame([], {}, content);
-    s = { ...s, resources: { ...s.resources, potableWaterL: 0, rawWaterL: 0 } };
+    let s = newGame([], {}, stayInside);
+    s = { ...s, resources: { ...s.resources, potableWaterL: 0 } };
     let hoursAlive = 0;
-    s = runHourly(s, 24 * 14, content, (next, prev) => {
+    s = runHourly(s, 24 * 14, stayInside, (next, prev) => {
       expect(prev.human.health - next.human.health).toBeLessThanOrEqual(maxLoss + 1e-9);
       if (next.status === 'running') hoursAlive++;
     });
@@ -25,15 +32,15 @@ describe('Hydration', () => {
   });
 
   it('dehydrates faster on a low ration than a high one', () => {
-    const low = run(newGame(['waterTank'], { waterRationL: 1.5 }, content), 24 * 5, content);
-    const high = run(newGame(['waterTank'], { waterRationL: 3 }, content), 24 * 5, content);
+    const low = run(newGame(SUPPLIES, { waterRationL: 1.5 }, content), 24 * 5, content);
+    const high = run(newGame(SUPPLIES, { waterRationL: 3 }, content), 24 * 5, content);
     expect(low.human.hydration).toBeLessThan(high.human.hydration);
   });
 });
 
 describe('Food shortage', () => {
   it('burns body reserves on a reduced ration without immediate harm', () => {
-    const s0 = newGame(['waterTank'], { foodRation: 0.5 }, content);
+    const s0 = newGame(SUPPLIES, { foodRation: 0.5 }, content);
     const s = run(s0, 24 * 14, content);
     expect(s.human.bodyReserveKcal).toBeLessThan(s0.human.bodyReserveKcal);
     expect(s.human.hunger).toBeGreaterThan(30);
@@ -41,12 +48,12 @@ describe('Food shortage', () => {
   });
 
   it('weakens physical condition when reserves run low and eventually starves', () => {
-    let s = newGame(['waterTank'], { foodRation: 0.5, waterRationL: 2.5 }, content);
+    let s = newGame(SUPPLIES, { foodRation: 0.5, waterRationL: 2.5 }, stayInside);
     s = { ...s, resources: { ...s.resources, foodKcal: 0 } };
     const pc0 = s.human.physicalCondition;
     let day = 0;
     while (s.status === 'running' && day < 120) {
-      s = run(s, 24, content);
+      s = run(s, 24, stayInside);
       day++;
     }
     expect(s.status).toBe('deceased');
@@ -58,19 +65,19 @@ describe('Food shortage', () => {
 
 describe('Sleep and activity', () => {
   it('accumulates fatigue on short sleep and recovers on long sleep', () => {
-    const short = run(newGame(['waterTank'], { sleep: 'low' }, content), 24 * 7, content);
-    const long = run(newGame(['waterTank'], { sleep: 'high' }, content), 24 * 7, content);
+    const short = run(newGame(SUPPLIES, { sleep: 'low' }, content), 24 * 7, content);
+    const long = run(newGame(SUPPLIES, { sleep: 'high' }, content), 24 * 7, content);
     expect(short.human.fatigue).toBeGreaterThan(long.human.fatigue + 20);
   });
 
   it('loses physical condition when inactive and gains it with exercise', () => {
     const rest = run(
-      newGame(['waterTank'], { activity: 'rest', foodRation: 1 }, content),
+      newGame(SUPPLIES, { activity: 'rest', foodRation: 1 }, content),
       24 * 20,
       content,
     );
     const train = run(
-      newGame(['waterTank'], { activity: 'moderate', foodRation: 1 }, content),
+      newGame(SUPPLIES, { activity: 'moderate', foodRation: 1 }, content),
       24 * 20,
       content,
     );
@@ -83,8 +90,8 @@ describe('Sleep and activity', () => {
   });
 
   it('burns more calories at higher activity', () => {
-    const rest = run(newGame(['waterTank'], { activity: 'rest' }, content), 24 * 3, content);
-    const intense = run(newGame(['waterTank'], { activity: 'intense' }, content), 24 * 3, content);
+    const rest = run(newGame(SUPPLIES, { activity: 'rest' }, content), 24 * 3, content);
+    const intense = run(newGame(SUPPLIES, { activity: 'intense' }, content), 24 * 3, content);
     expect(
       intense.human.calorieDebtKcal + (reserve0 - intense.human.bodyReserveKcal),
     ).toBeGreaterThan(rest.human.calorieDebtKcal + (reserve0 - rest.human.bodyReserveKcal));
@@ -103,12 +110,6 @@ describe('Temperature effects', () => {
     const off = run(newGame(['backupGenerator'], { heating: 'off' }, cold, 1), 48, cold);
     const on = run(newGame(['backupGenerator'], { heating: 'high' }, cold, 1), 48, cold);
     expect(on.shelter.temperatureC).toBeGreaterThan(off.shelter.temperatureC + 3);
-  });
-
-  it('insulation keeps the shelter warmer', () => {
-    const bare = run(newGame([], {}, cold, 1), 24 * 5, cold);
-    const insulated = run(newGame(['thermalInsulation'], {}, cold, 1), 24 * 5, cold);
-    expect(insulated.shelter.temperatureC).toBeGreaterThan(bare.shelter.temperatureC + 1);
   });
 
   it('a cold shelter lowers body temperature and increases energy use', () => {

@@ -13,10 +13,15 @@
       "Needs storage to deliver power at night.",
       "Dust and debris slowly reduce output; maintenance restores it."
     ],
-    "params": { "peakW": 1200 },
-    "degradation": { "wearPerHour": 0.002, "wearPerUse": 0, "humiditySensitive": false },
+    "params": {
+      "peakW": 1200
+    },
+    "degradation": {
+      "wearPerHour": 0.002,
+      "wearPerUse": 0,
+      "humiditySensitive": false
+    },
     "quakeVulnerability": 1.3,
-    "protectedByReinforcement": false,
     "maintainable": true
   },
   {
@@ -32,47 +37,44 @@
       "Capacity fades as condition drops (cycling, humidity, damage).",
       "Loses a little charge every day."
     ],
-    "params": { "capacityWh": 10000 },
-    "degradation": { "wearPerHour": 0.001, "wearPerUse": 0.012, "humiditySensitive": true },
+    "params": {
+      "capacityWh": 10000
+    },
+    "degradation": {
+      "wearPerHour": 0.001,
+      "wearPerUse": 0.012,
+      "humiditySensitive": true
+    },
     "quakeVulnerability": 0.6,
-    "protectedByReinforcement": true,
     "maintainable": true
   },
   {
-    "id": "waterTank",
-    "name": "Water tank",
-    "description": "1,200 L stored water tank, filled before the disaster.",
-    "price": 3000,
+    "id": "rainCollector",
+    "name": "Rain collector",
+    "description": "Surface catchment with a gravity filter and a 300 L cistern feeding the shelter.",
+    "price": 2500,
     "kind": "installation",
     "category": "water",
-    "effects": ["Adds 1,200 L of stored (untreated) water."],
-    "limitations": [
-      "Stored water is untreated: drinking it unfiltered risks illness.",
-      "Joints can crack in an earthquake and leak until repaired."
+    "effects": [
+      "Collects and filters rainwater into drinking water on rainy days (up to 30 L on a stormy day).",
+      "Adds 300 L of water storage."
     ],
-    "params": { "capacityL": 1200 },
-    "degradation": { "wearPerHour": 0.002, "wearPerUse": 0, "humiditySensitive": false },
-    "quakeVulnerability": 0.9,
-    "protectedByReinforcement": true,
-    "maintainable": true
-  },
-  {
-    "id": "waterFiltration",
-    "name": "Water filtration",
-    "description": "Pumped filter and UV unit that turns stored water into drinking water.",
-    "price": 3500,
-    "kind": "installation",
-    "category": "water",
-    "effects": ["Treats up to 6 L of stored water per hour into safe drinking water."],
     "limitations": [
-      "Needs electricity (60 W while running).",
-      "Filter wears with every litre treated; needs regular maintenance.",
-      "Useless without stored water to treat."
+      "Only works when it rains; dry spells can last weeks.",
+      "Mounted on the surface: exposed to earthquake and aftershock damage.",
+      "The filter clogs with use and needs regular maintenance."
     ],
-    "params": { "litersPerHour": 6, "powerW": 60, "bufferTargetL": 30 },
-    "degradation": { "wearPerHour": 0.001, "wearPerUse": 0.03, "humiditySensitive": true },
-    "quakeVulnerability": 0.7,
-    "protectedByReinforcement": true,
+    "params": {
+      "litersPerStormDay": 30,
+      "rainBelowSunlight": 0.4,
+      "cisternL": 300
+    },
+    "degradation": {
+      "wearPerHour": 0.001,
+      "wearPerUse": 0.08,
+      "humiditySensitive": false
+    },
+    "quakeVulnerability": 1.1,
     "maintainable": true
   },
   {
@@ -89,27 +91,12 @@
       "Fans and filters wear while running."
     ],
     "params": {},
-    "degradation": { "wearPerHour": 0.006, "wearPerUse": 0, "humiditySensitive": true },
+    "degradation": {
+      "wearPerHour": 0.006,
+      "wearPerUse": 0,
+      "humiditySensitive": true
+    },
     "quakeVulnerability": 0.8,
-    "protectedByReinforcement": true,
-    "maintainable": true
-  },
-  {
-    "id": "thermalInsulation",
-    "name": "Thermal insulation",
-    "description": "Insulated wall lining and sealed door frame.",
-    "price": 2500,
-    "kind": "installation",
-    "category": "thermal",
-    "effects": ["Halves heat loss to the surrounding ground."],
-    "limitations": [
-      "Seals the shelter: less natural air exchange, so stale air and humidity build up without ventilation.",
-      "Does not produce heat."
-    ],
-    "params": { "heatLossReduction": 0.5, "passiveExchangeFactor": 0.6 },
-    "degradation": { "wearPerHour": 0.0005, "wearPerUse": 0, "humiditySensitive": true },
-    "quakeVulnerability": 0.3,
-    "protectedByReinforcement": true,
     "maintainable": true
   },
   {
@@ -135,31 +122,13 @@
       "startBelowSoc": 0.2,
       "stopAboveSoc": 0.8
     },
-    "degradation": { "wearPerHour": 0, "wearPerUse": 0.05, "humiditySensitive": false },
+    "degradation": {
+      "wearPerHour": 0,
+      "wearPerUse": 0.05,
+      "humiditySensitive": false
+    },
     "quakeVulnerability": 0.6,
-    "protectedByReinforcement": true,
     "maintainable": true
-  },
-  {
-    "id": "structuralReinforcement",
-    "name": "Structural reinforcement",
-    "description": "Steel ribs and anchored bracing for the shelter shell.",
-    "price": 5000,
-    "kind": "installation",
-    "category": "structure",
-    "effects": [
-      "Halves earthquake and aftershock damage to the structure and the equipment inside.",
-      "Slows structural deterioration."
-    ],
-    "limitations": [
-      "Reduces damage but does not prevent it.",
-      "Does not protect surface equipment such as solar panels."
-    ],
-    "params": { "quakeDamageReduction": 0.5, "decayReduction": 0.5 },
-    "degradation": { "wearPerHour": 0, "wearPerUse": 0, "humiditySensitive": false },
-    "quakeVulnerability": 0.4,
-    "protectedByReinforcement": false,
-    "maintainable": false
   },
   {
     "id": "medicalSupplies",
@@ -173,10 +142,175 @@
       "Consumable: each treatment uses a unit.",
       "Speeds recovery; does not prevent illness."
     ],
-    "params": { "units": 10 },
-    "degradation": { "wearPerHour": 0, "wearPerUse": 0, "humiditySensitive": false },
+    "params": {
+      "units": 10
+    },
+    "degradation": {
+      "wearPerHour": 0,
+      "wearPerUse": 0,
+      "humiditySensitive": false
+    },
     "quakeVulnerability": 0,
-    "protectedByReinforcement": true,
+    "maintainable": false
+  },
+  {
+    "id": "radio",
+    "name": "Radio",
+    "description": "Hand-crank shortwave receiver with an antenna run up the access shaft.",
+    "price": 900,
+    "kind": "installation",
+    "category": "comms",
+    "effects": [
+      "Every evening at 20:00 you hear the news: rescue-team sweeps, supply drops, weather forecasts and other survivors.",
+      "Knowing when the search team is near lets you go out to meet them."
+    ],
+    "limitations": [
+      "Needs no electricity: a few turns of the crank each evening.",
+      "Only receives; nobody can hear you.",
+      "Sensitive to shocks; needs occasional maintenance."
+    ],
+    "params": {},
+    "degradation": {
+      "wearPerHour": 0.001,
+      "wearPerUse": 0,
+      "humiditySensitive": true
+    },
+    "quakeVulnerability": 0.6,
+    "maintainable": true
+  },
+  {
+    "id": "foodLittle",
+    "name": "Food · little",
+    "description": "Canned and dried food for about 2 months.",
+    "price": 1500,
+    "kind": "supply",
+    "category": "food",
+    "group": "food",
+    "effects": ["Adds 120,000 kcal (about 70 days at a reduced ration)."],
+    "limitations": [
+      "Shelf-stable; may spoil a little in damp conditions.",
+      "When the store is empty you must go outside to find more."
+    ],
+    "params": {
+      "kcal": 120000
+    },
+    "degradation": {
+      "wearPerHour": 0,
+      "wearPerUse": 0,
+      "humiditySensitive": false
+    },
+    "quakeVulnerability": 0,
+    "maintainable": false
+  },
+  {
+    "id": "foodMedium",
+    "name": "Food · medium",
+    "description": "Canned and dried food for about 6 months.",
+    "price": 3000,
+    "kind": "supply",
+    "category": "food",
+    "group": "food",
+    "effects": ["Adds 300,000 kcal (about 180 days at a reduced ration)."],
+    "limitations": [
+      "Shelf-stable; may spoil a little in damp conditions.",
+      "When the store is empty you must go outside to find more."
+    ],
+    "params": {
+      "kcal": 300000
+    },
+    "degradation": {
+      "wearPerHour": 0,
+      "wearPerUse": 0,
+      "humiditySensitive": false
+    },
+    "quakeVulnerability": 0,
+    "maintainable": false
+  },
+  {
+    "id": "foodLots",
+    "name": "Food · lots",
+    "description": "Canned and dried food for a full year.",
+    "price": 5500,
+    "kind": "supply",
+    "category": "food",
+    "group": "food",
+    "effects": ["Adds 600,000 kcal (about 360 days at a reduced ration)."],
+    "limitations": [
+      "Shelf-stable; may spoil a little in damp conditions.",
+      "When the store is empty you must go outside to find more."
+    ],
+    "params": {
+      "kcal": 600000
+    },
+    "degradation": {
+      "wearPerHour": 0,
+      "wearPerUse": 0,
+      "humiditySensitive": false
+    },
+    "quakeVulnerability": 0,
+    "maintainable": false
+  },
+  {
+    "id": "waterLittle",
+    "name": "Water · little",
+    "description": "Bottled drinking water for about 2 months.",
+    "price": 800,
+    "kind": "supply",
+    "category": "water",
+    "group": "water",
+    "effects": ["Adds 180 L of drinking water (about 70 days at 2.5 L a day)."],
+    "limitations": ["Finite: once it runs out you must go outside to find more."],
+    "params": {
+      "liters": 180
+    },
+    "degradation": {
+      "wearPerHour": 0,
+      "wearPerUse": 0,
+      "humiditySensitive": false
+    },
+    "quakeVulnerability": 0,
+    "maintainable": false
+  },
+  {
+    "id": "waterMedium",
+    "name": "Water · medium",
+    "description": "Bottled drinking water for about 6 months.",
+    "price": 1600,
+    "kind": "supply",
+    "category": "water",
+    "group": "water",
+    "effects": ["Adds 450 L of drinking water (about 180 days at 2.5 L a day)."],
+    "limitations": ["Finite: once it runs out you must go outside to find more."],
+    "params": {
+      "liters": 450
+    },
+    "degradation": {
+      "wearPerHour": 0,
+      "wearPerUse": 0,
+      "humiditySensitive": false
+    },
+    "quakeVulnerability": 0,
+    "maintainable": false
+  },
+  {
+    "id": "waterLots",
+    "name": "Water · lots",
+    "description": "Bottled drinking water for a full year.",
+    "price": 3000,
+    "kind": "supply",
+    "category": "water",
+    "group": "water",
+    "effects": ["Adds 900 L of drinking water (about 360 days at 2.5 L a day)."],
+    "limitations": ["Finite: once it runs out you must go outside to find more."],
+    "params": {
+      "liters": 900
+    },
+    "degradation": {
+      "wearPerHour": 0,
+      "wearPerUse": 0,
+      "humiditySensitive": false
+    },
+    "quakeVulnerability": 0,
     "maintainable": false
   }
 ]

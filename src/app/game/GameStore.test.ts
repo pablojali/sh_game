@@ -9,7 +9,7 @@ describe('GameStore save and restore', () => {
     const storage = createMemoryStorage();
     const first = new GameStore(defaultContent, storage);
     await first.init();
-    first.startNewGame(99, ['waterTank', 'waterFiltration']);
+    first.startNewGame(99, ['rainCollector', 'waterLittle']);
     first.updateDecisions({ foodRation: 0.5 });
     first.stepDay();
     first.stepDay();
@@ -47,7 +47,7 @@ describe('GameStore save and restore', () => {
     const storage = createMemoryStorage();
     const store = new GameStore(defaultContent, storage);
     await store.init();
-    store.startNewGame(5, ['solarPanels', 'waterTank']);
+    store.startNewGame(5, ['batteryStorage', 'waterLittle']);
     await store.save();
     const saved = await storage.load();
     const reference = store.getSnapshot().game!;

@@ -1,8 +1,10 @@
 # SHELTER
 
-**SHELTER — Survive 365 days.** A single-player survival simulation web game. One person lives alone
-in an underground shelter after a major disaster and must survive for a full year. The first planned
-scenario is an earthquake, and the player will prepare the shelter beforehand on a limited budget.
+**SHELTER — Survive underground.** A single-player survival simulation web game. One person lives
+alone in an underground shelter after a major disaster and must hold out until the surface is safe.
+Each disaster lasts longer and is harder than the last, and comes with a bigger preparation budget:
+earthquake 60 days / 5,000 cr, flood 120 / 9,000, pandemic 180 / 14,000, nuclear fallout
+270 / 20,000, volcanic eruption 365 / 26,000. The first playable scenario is the earthquake, and the player will prepare the shelter beforehand on a limited budget.
 
 > **Status: Phase 1 — first playable prototype.** Shelter preparation, the earthquake scenario,
 > an hourly simulation of the survivor, shelter and resources, seeded events, a dashboard and local
@@ -10,13 +12,19 @@ scenario is an earthquake, and the player will prepare the shelter beforehand on
 
 ### How to play
 
-1. **Choose the disaster** — five are listed; only the earthquake is playable for now.
-2. **Prepare** — spend up to 20,000 credits on installations (solar, batteries, water tank,
-   filtration, ventilation, insulation, generator, reinforcement, medical supplies). Each has
-   limits, dependencies and upkeep; nothing guarantees survival.
+1. **Choose the disaster** — five are listed with their length and difficulty; only the earthquake
+   (60 days, difficulty 1 of 5) is playable for now.
+2. **Prepare** — spend the disaster's budget (5,000 credits for the earthquake) on installations (solar panels, batteries, rain
+   collector, ventilation, generator, medical supplies, radio) and on food and water (little, medium or
+   lots). Each has limits and upkeep; nothing guarantees survival.
 3. **Survive** — the earthquake hits. Set standing orders (rations, activity, sleep, heating,
    ventilation, maintenance target) and advance time by the hour, the day, or with play /
    fast-forward. Playback pauses itself on critical events.
+   When food or water runs out you are forced to go outside: you may come back with supplies, with
+   nothing or hurt — or be rescued, or never come back.
+   With a working **radio** you hear the search team every evening: it announces rescue sweeps
+   and supply drops in your district. Press **Go outside** to meet them — the right day makes a
+   rescue or a good find far more likely.
 4. The game autosaves locally each simulated day (and when you pause or leave the tab); no account
    is needed. Reload and choose **Continue**.
 
@@ -77,10 +85,10 @@ Open http://localhost:5173.
 Plays many seeded games without the UI and reports outcomes and invariant violations:
 
 ```bash
-npm run simulate -- --games 20 --days 365 --preset balanced --seed 1
+npm run simulate -- --games 20 --days 60 --preset balanced --seed 1
 ```
 
-Presets: `none`, `balanced`, `water`, `careless`, `fortress`. By default a simple caretaker bot
+Presets: `none`, `balanced`, `stocked`, `scavenger`, `listener` (uses the radio), `careless`. By default a simple caretaker bot
 picks the maintenance target and food ration each morning; add `--passive` to disable it.
 
 ## Production build

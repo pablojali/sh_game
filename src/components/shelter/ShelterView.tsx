@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { OccupantSpot } from './shelterViewModel';
 import type { ItemStatus, ShelterViewModel } from './shelterViewModel';
 import styles from './ShelterView.module.css';
 
@@ -124,16 +125,6 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
   const cold = m.temperatureC < 15 ? Math.min(0.35, (15 - m.temperatureC) / 25) : 0;
   const warm = m.temperatureC > 25 ? Math.min(0.35, (m.temperatureC - 25) / 25) : 0;
   const haze = Math.max(0, (85 - m.airQuality) / 220);
-  const occ = m.occupant;
-  const personColor = !occ.alive
-    ? C.faint
-    : occ.condition === 'critical'
-      ? C.danger
-      : occ.condition === 'poor'
-        ? C.accent
-        : C.light;
-  const tankBig = it.waterTank !== 'absent' || preview;
-
   return (
     <svg
       viewBox="0 0 960 440"
@@ -145,9 +136,6 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
       <defs>
         <pattern id="strata" width="60" height="24" patternUnits="userSpaceOnUse">
           <path d="M0 18h26M34 6h20" stroke={C.strata} strokeWidth="2" />
-        </pattern>
-        <pattern id="insul" width="12" height="12" patternUnits="userSpaceOnUse">
-          <path d="M0 6c3-4 3 4 6 0s3 4 6 0" fill="none" stroke="#6c5a3e" strokeWidth="1.5" />
         </pattern>
         <radialGradient id="lamp" cx="0.5" cy="0" r="0.8">
           <stop offset="0" stopColor={C.accent} stopOpacity="0.28" />
@@ -171,6 +159,23 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
       <rect y={GROUND_Y} width="960" height={440 - GROUND_Y} fill={C.ground} />
       <rect y={GROUND_Y} width="960" height={440 - GROUND_Y} fill="url(#strata)" />
       <path d={`M0 ${GROUND_Y}h960`} stroke={C.wall} strokeWidth="3" />
+      {m.rescueNearby && (
+        <g className={styles.heli} fill="#8a8f96">
+          <title>Rescue helicopter</title>
+          <ellipse cx="0" cy="0" rx="22" ry="9" />
+          <path d="M18 -2h30v4h-30z" />
+          <path d="M-30 -14h60" stroke="#8a8f96" strokeWidth="2.5" />
+          <path d="M0 -9v-5M-12 9l-4 6h32l-4-6" stroke="#8a8f96" strokeWidth="2" fill="none" />
+        </g>
+      )}
+      {m.raining && (
+        <g className={styles.rain} stroke="#5d6b78" strokeWidth="1.5">
+          <title>Raining</title>
+          {Array.from({ length: 36 }, (_, i) => (
+            <path key={i} d={`M${i * 27 + 8} ${(i * 37) % 70}l-6 14`} />
+          ))}
+        </g>
+      )}
 
       {/* Surface hatch and access shaft */}
       <rect
@@ -182,7 +187,10 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
         fill={C.wallDark}
         stroke={C.wall}
         strokeWidth="2"
-      />
+        transform={m.occupant.away ? 'rotate(-55 96 110)' : undefined}
+      >
+        <title>{m.occupant.away ? 'Hatch open' : 'Hatch'}</title>
+      </rect>
       <rect
         x="112"
         y={GROUND_Y}
@@ -268,50 +276,6 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
         stroke={C.wall}
         strokeWidth="10"
       />
-      <Item
-        status={it.thermalInsulation}
-        preview={preview}
-        label="Thermal insulation"
-        failX={70}
-        failY={190}
-      >
-        <rect
-          x={BUNKER.x + 8}
-          y={BUNKER.y + 8}
-          width={BUNKER.w - 16}
-          height={BUNKER.h - 16}
-          rx="4"
-          fill="none"
-          stroke="url(#insul)"
-          strokeWidth="10"
-        />
-      </Item>
-      <Item
-        status={it.structuralReinforcement}
-        preview={preview}
-        label="Structural reinforcement"
-        failX={250}
-        failY={176}
-      >
-        {[120, 250, 380, 560, 720, 850].map((x) => (
-          <rect
-            key={x}
-            x={x - 4}
-            y={BUNKER.y - 6}
-            width="8"
-            height={BUNKER.h + 12}
-            fill="none"
-            stroke={C.accentMuted}
-            strokeWidth="3"
-          />
-        ))}
-        <path
-          d={`M${BUNKER.x} ${BUNKER.y + 4}h${BUNKER.w}M${BUNKER.x} ${BUNKER.y + BUNKER.h - 4}h${BUNKER.w}`}
-          stroke={C.accentMuted}
-          strokeWidth="3"
-        />
-      </Item>
-
       {/* Temperature tint and partitions */}
       {cold > 0 && (
         <rect
@@ -379,35 +343,37 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
           stroke={C.faint}
           strokeWidth="3"
         />
-        <rect x="282" y={FLOOR_Y - 58} width="14" height="12" fill={C.accentMuted} />
-
-        {/* Occupant */}
-        <g>
-          <title>{!occ.alive ? 'Deceased' : occ.asleep ? 'Sleeping' : 'Awake'}</title>
-          {occ.asleep || !occ.alive ? (
-            <g fill={personColor}>
-              <circle cx="92" cy={FLOOR_Y - 48} r="9" />
-              <rect x="104" y={FLOOR_Y - 54} width="78" height="16" rx="7" />
-            </g>
-          ) : (
-            <g fill={personColor}>
-              <circle cx="224" cy={FLOOR_Y - 96} r="11" />
-              <path d={`M214 ${FLOOR_Y - 82}h20l4 44h-28z`} />
-              <path d={`M216 ${FLOOR_Y - 38}l-2 38h8l4-36 4 36h8l-2-38z`} />
-              <path
-                d={`M214 ${FLOOR_Y - 80}l-12 30M234 ${FLOOR_Y - 80}l12 30`}
-                stroke={personColor}
-                strokeWidth="6"
-                strokeLinecap="round"
-              />
-            </g>
+        <rect x="262" y={FLOOR_Y - 58} width="14" height="12" fill={C.accentMuted} />
+        <Item status={it.radio} preview={preview} label="Radio" failX={326} failY={FLOOR_Y - 80}>
+          <path d={`M300 ${FLOOR_Y - 62}l14-22`} stroke={C.text} strokeWidth="2" />
+          <rect
+            x="288"
+            y={FLOOR_Y - 64}
+            width="34"
+            height="18"
+            rx="3"
+            fill="#2a2e33"
+            stroke={C.text}
+            strokeWidth="2"
+          />
+          <circle cx="313" cy={FLOOR_Y - 55} r="4" fill="none" stroke={C.faint} strokeWidth="1.5" />
+          <circle
+            cx="296"
+            cy={FLOOR_Y - 55}
+            r="2.5"
+            fill={m.radio === 'off' ? C.wallDark : C.good}
+            className={m.radio === 'live' ? styles.blink : undefined}
+          />
+          {m.radio === 'live' && (
+            <path
+              d={`M318 ${FLOOR_Y - 90}a8 8 0 0 1 8 8M318 ${FLOOR_Y - 98}a16 16 0 0 1 16 16`}
+              fill="none"
+              stroke={C.good}
+              strokeWidth="1.5"
+              className={styles.blink}
+            />
           )}
-          {occ.asleep && occ.alive && (
-            <text x="120" y={FLOOR_Y - 72} className={styles.zzz}>
-              z z
-            </text>
-          )}
-        </g>
+        </Item>
 
         <Item
           status={it.medicalSupplies}
@@ -436,11 +402,11 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
         {[250, 310, FLOOR_Y].map((y) => (
           <path key={y} d={`M396 ${y}h148`} stroke={C.faint} strokeWidth="3" />
         ))}
-        {Array.from({ length: Math.ceil(m.levels.food * 8) }, (_, i) => (
+        {Array.from({ length: Math.ceil(m.levels.food * 12) }, (_, i) => (
           <rect
             key={i}
             x={402 + (i % 4) * 35}
-            y={(i < 4 ? 250 : 310) - 26}
+            y={(i < 4 ? 250 : i < 8 ? 310 : FLOOR_Y) - 26}
             width="30"
             height="26"
             rx="2"
@@ -449,100 +415,81 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
             strokeWidth="1.5"
           />
         ))}
-        {Array.from({ length: Math.ceil(m.levels.potable * 10) }, (_, i) => (
-          <rect
-            key={i}
-            x={402 + i * 14}
-            y={FLOOR_Y - 30}
-            width="10"
-            height="30"
-            rx="3"
-            fill={C.waterLight}
-            opacity="0.8"
-          />
-        ))}
         <Label x={470} y={194}>
           STORES
         </Label>
       </g>
 
-      {/* Water: tank or base drum, plus filtration */}
-      <Item
-        status={tankBig ? (it.waterTank === 'absent' ? 'absent' : it.waterTank) : 'ok'}
-        preview={preview}
-        label={tankBig ? 'Water tank' : 'Water drum'}
-        failX={680}
-        failY={210}
-      >
-        {(() => {
-          const x = 586;
-          const top = tankBig ? 200 : FLOOR_Y - 90;
-          const h = FLOOR_Y - top;
-          const lvl = it.waterTank === 'absent' && preview ? 0 : m.levels.rawWater;
+      {/* Water store: jerrycans, one per twelfth of a year's supply */}
+      <g>
+        <title>Drinking water</title>
+        {[FLOOR_Y - 42, FLOOR_Y - 84].map((y) => (
+          <path key={y} d={`M584 ${y}h106`} stroke={C.faint} strokeWidth="3" />
+        ))}
+        {Array.from({ length: Math.ceil(m.levels.water * 9) }, (_, i) => {
+          const x = 588 + (i % 3) * 34;
+          const y = FLOOR_Y - Math.floor(i / 3) * 42 - 36;
           return (
-            <g>
+            <g key={i}>
               <rect
                 x={x}
-                y={top}
-                width="88"
-                height={h}
-                rx="14"
-                fill="#1d2730"
-                stroke={C.text}
-                strokeWidth="2.5"
-              />
-              <rect
-                x={x + 4}
-                y={top + 4 + (h - 8) * (1 - lvl)}
-                width="80"
-                height={(h - 8) * lvl}
-                rx="10"
+                y={y}
+                width="28"
+                height="36"
+                rx="4"
                 fill={C.water}
+                stroke={C.waterLight}
+                strokeWidth="1.5"
               />
-              <Label x={x + 44} y={top - 8}>
-                {`WATER ${Math.round(m.levels.rawWater * 100)}%`}
-              </Label>
+              <rect x={x + 9} y={y - 5} width="10" height="6" rx="1" fill={C.waterLight} />
             </g>
           );
-        })()}
-      </Item>
-      {m.leaking && (
-        <g fill={C.waterLight}>
-          <circle className={styles.drip} cx="640" cy={FLOOR_Y - 4} r="3" />
-          <ellipse cx="650" cy={FLOOR_Y + 3} rx="30" ry="3" opacity="0.6" />
-          <title>Leaking</title>
-        </g>
-      )}
+        })}
+        <Label x={636} y={FLOOR_Y - 140}>
+          WATER
+        </Label>
+      </g>
       <Item
-        status={it.waterFiltration}
+        status={it.rainCollector}
         preview={preview}
-        label="Water filtration"
-        failX={735}
-        failY={286}
+        label="Rain collector"
+        failX={340}
+        failY={64}
       >
-        <path d={`M674 ${FLOOR_Y - 20}h16`} stroke={C.text} strokeWidth="4" />
-        <rect
-          x="690"
-          y={FLOOR_Y - 94}
-          width="44"
-          height="94"
-          rx="4"
-          fill="#24292e"
+        <path d={`M318 ${GROUND_Y}v-26M362 ${GROUND_Y}v-26`} stroke={C.faint} strokeWidth="3" />
+        <path
+          d={`M296 ${GROUND_Y - 44}h88l-26 18h-36z`}
+          fill="#2a2e33"
           stroke={C.text}
           strokeWidth="2"
         />
         <path
-          d={`M698 ${FLOOR_Y - 80}h28l-10 14v14l-8 4v-18z`}
+          d={`M340 ${GROUND_Y - 26}V140H716V200`}
           fill="none"
           stroke={C.waterLight}
+          strokeWidth="3"
+          strokeDasharray={preview ? undefined : '1 0'}
+          opacity="0.7"
+        />
+        <rect
+          x="698"
+          y="200"
+          width="38"
+          height="70"
+          rx="6"
+          fill="#1d2730"
+          stroke={C.text}
           strokeWidth="2"
         />
-        <circle
-          cx="712"
-          cy={FLOOR_Y - 18}
-          r="4"
-          fill={it.waterFiltration === 'ok' ? C.good : C.danger}
+        <path
+          d="M706 212h22l-8 10v10l-6 3v-13z"
+          fill="none"
+          stroke={C.waterLight}
+          strokeWidth="1.6"
         />
+        {m.raining && it.rainCollector === 'ok' && (
+          <circle className={styles.drip} cx="717" cy="262" r="2.5" fill={C.waterLight} />
+        )}
       </Item>
 
       {/* Power room */}
@@ -636,6 +583,9 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
         />
       </Item>
 
+      {/* Occupant */}
+      <Occupant model={m} />
+
       {/* Damage and atmosphere */}
       {CRACKS.slice(0, crackCount).map((d) => (
         <path key={d} d={d} fill="none" stroke="#0b0c0d" strokeWidth="3" strokeLinejoin="round">
@@ -664,5 +614,78 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
         </Label>
       )}
     </svg>
+  );
+}
+
+/** Feet position of the standing survivor for each spot. */
+const SPOTS: Record<OccupantSpot, { x: number; y: number }> = {
+  bed: { x: 150, y: FLOOR_Y },
+  table: { x: 224, y: FLOOR_Y },
+  center: { x: 360, y: FLOOR_Y },
+  stores: { x: 470, y: FLOOR_Y },
+  water: { x: 655, y: FLOOR_Y },
+  power: { x: 740, y: FLOOR_Y },
+  hatch: { x: 196, y: GROUND_Y },
+};
+
+/**
+ * The survivor. Standing figures glide between spots (CSS transition) and swing their legs while
+ * the move lasts; asleep or dead, they lie on the bed; away, they head off across the surface.
+ */
+function Occupant({ model }: { model: ShelterViewModel }) {
+  const occ = model.occupant;
+  const color = !occ.alive
+    ? C.faint
+    : occ.condition === 'critical'
+      ? C.danger
+      : occ.condition === 'poor'
+        ? C.accent
+        : C.light;
+
+  if (occ.asleep || !occ.alive) {
+    return (
+      <g>
+        <title>{!occ.alive ? 'Deceased' : 'Sleeping'}</title>
+        <g fill={color}>
+          <circle cx="92" cy={FLOOR_Y - 48} r="9" />
+          <rect x="104" y={FLOOR_Y - 54} width="78" height="16" rx="7" />
+        </g>
+        {occ.alive && (
+          <text x="120" y={FLOOR_Y - 72} className={styles.zzz}>
+            z z
+          </text>
+        )}
+      </g>
+    );
+  }
+
+  const spot = occ.away ? { x: 40, y: GROUND_Y } : SPOTS[occ.spot];
+  const scale = spot.y === GROUND_Y ? 0.62 : 1;
+  return (
+    <g
+      className={styles.person}
+      style={{ transform: `translate(${spot.x}px, ${spot.y}px) scale(${scale})` }}
+    >
+      <title>{occ.away ? 'Outside, searching for supplies' : 'Awake'}</title>
+      {/* Keyed by spot so the stride animation replays on every move. */}
+      <g key={`${occ.spot}-${occ.away ? 'away' : 'in'}`} fill={color} className={styles.body}>
+        <circle cx="0" cy="-96" r="11" />
+        <path d="M-10 -82h20l4 44h-28z" />
+        <path className={styles.legL} d="M-8 -38l-2 38h8l4-36z" />
+        <path className={styles.legR} d="M8 -38l2 38h-8l-4-36z" />
+        <path
+          d="M-10 -80l-12 30M10 -80l12 30"
+          stroke={color}
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+        {occ.away && <rect x="8" y="-84" width="16" height="30" rx="4" fill={C.accentMuted} />}
+      </g>
+      {occ.away && (
+        <text x="30" y="-120" className={styles.awayLabel}>
+          SEARCHING
+        </text>
+      )}
+    </g>
   );
 }

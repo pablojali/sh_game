@@ -11,6 +11,7 @@ import earthquake from './scenarios/earthquake.json' with { type: 'json' };
 import catalog from './equipment/catalog.json' with { type: 'json' };
 import earthquakeEvents from './events/earthquake-events.json' with { type: 'json' };
 import simulationConfig from './config/simulation-config.json' with { type: 'json' };
+import earthquakeRadio from './radio/earthquake-radio.json' with { type: 'json' };
 
 /**
  * Assembles the JSON content into the typed bundle the engine runs on.
@@ -22,6 +23,7 @@ export const earthquakeContent: SimulationContent = {
   catalog: catalog as EquipmentDefinition[],
   events: earthquakeEvents as EventDefinition[],
   config: simulationConfig as SimulationConfig,
+  radio: earthquakeRadio,
 };
 
 export const defaultContent = earthquakeContent;

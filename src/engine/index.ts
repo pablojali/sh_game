@@ -4,6 +4,7 @@ export * from './PreparationEngine.ts';
 export * from './SaveSerializer.ts';
 export * from './selectors.ts';
 export { EQUIPMENT_IDS } from './equipment.ts';
+export { radioWorks, rescueSweeps, supplyDrops } from './RadioEngine.ts';
 export {
   HOURS_PER_DAY,
   INITIAL_PLAYBACK,
