@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Shelter Survival — avatar options</title>
+<style>
+  body { margin: 0; background: #0d0e10; color: #c9c5bc; font: 14px/1.5 system-ui, sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px; display: grid; gap: 20px; }
+  h1 { margin: 0; font: 600 20px/1.2 ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: #e4e1da; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .card { border: 1px solid #2c2f34; border-radius: 14px; overflow: hidden; background: #141517; display: flex; flex-direction: column; }
+  .card svg { display: block; width: 100%; height: auto; }
+  .card h2 { margin: 0; padding: 10px 14px 0; font: 600 13px ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: #d98a2b; }
+  .card p { margin: 0; padding: 4px 14px 12px; font-size: 12.5px; color: #8d8a84; }
+  .small { border-top: 1px solid #2c2f34; background: #1b1c1d; }
+  .small span { display: block; padding: 4px 14px 8px; font: 11px ui-monospace, monospace; color: #6c7076; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Five survivors · rounded, hand-inked</h1>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const INK = '#16120e';
+/** A limb or body tube: ink outline under a coloured stroke, round ends — no boxes. */
+const tube = (d, color, w) =>
+  `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + 3.4}" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const blob = (d, fill, w = 1.8) =>
+  `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const line = (d, w = 1.4, c = INK, o = 1) =>
+  `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`;
+
+/* Head: centred at (0,0), r = radius. Faces stay simple so they read at game size. */
+function face(r, o) {
+  const eyeY = -r * 0.05, ex = r * 0.36;
+  const eyes = o.bigEyes
+    ? `<ellipse cx="${-ex}" cy="${eyeY}" rx="${r * .13}" ry="${r * .17}" fill="${INK}"/><ellipse cx="${ex}" cy="${eyeY}" rx="${r * .13}" ry="${r * .17}" fill="${INK}"/>
+       <circle cx="${-ex + r * .05}" cy="${eyeY - r * .07}" r="${r * .05}" fill="#fff"/><circle cx="${ex + r * .05}" cy="${eyeY - r * .07}" r="${r * .05}" fill="#fff"/>`
+    : `<ellipse cx="${-ex}" cy="${eyeY}" rx="${r * .07}" ry="${r * .1}" fill="${INK}"/><ellipse cx="${ex}" cy="${eyeY}" rx="${r * .07}" ry="${r * .1}" fill="${INK}"/>`;
+  const brows = line(`M${-ex - r * .16} ${eyeY - r * .24} q${r * .16} ${o.worried ? -r * .02 : -r * .1} ${r * .3} ${o.worried ? -r * .1 : 0}
+                      M${ex + r * .16} ${eyeY - r * .24} q${-r * .16} ${o.worried ? -r * .02 : -r * .1} ${-r * .3} ${o.worried ? -r * .1 : 0}`, r * .07);
+  const nose = line(`M${r * .02} ${eyeY + r * .1} q${r * .12} ${r * .18} ${-r * .06} ${r * .24}`, r * .06);
+  const mouth = line(`M${-r * .2} ${r * .48} q${r * .2} ${o.smile ? r * .14 : r * .02} ${r * .4} 0`, r * .07);
+  const cheeks = o.blush ? `<ellipse cx="${-r * .55}" cy="${r * .3}" rx="${r * .14}" ry="${r * .08}" fill="#d9776a" opacity=".45"/>
+                            <ellipse cx="${r * .55}" cy="${r * .3}" rx="${r * .14}" ry="${r * .08}" fill="#d9776a" opacity=".45"/>` : '';
+  return eyes + brows + nose + mouth + cheeks;
+}
+
+function survivor(o) {
+  const H = o.headR, s = o.skin;
+  const hipY = -o.legLen, shY = hipY - o.torsoLen, headY = shY - H * .72;
+  const tw = o.torsoW;
+  // Torso: a soft bean, wider at the shoulders or the hips depending on the build.
+  const torso = blob(`M${-tw * .5} ${shY + 6} C${-tw * .62} ${shY - 6} ${tw * .62} ${shY - 6} ${tw * .5} ${shY + 6}
+     C${tw * .6} ${shY + o.torsoLen * .5} ${tw * .5 * o.hip} ${hipY - 4} ${tw * .42 * o.hip} ${hipY + o.coatDrop}
+     Q0 ${hipY + o.coatDrop + 7} ${-tw * .42 * o.hip} ${hipY + o.coatDrop}
+     C${-tw * .5 * o.hip} ${hipY - 4} ${-tw * .6} ${shY + o.torsoLen * .5} ${-tw * .5} ${shY + 6}Z`, o.top);
+  const legs = tube(`M${-tw * .18} ${hipY} q-3 ${o.legLen * .5} -5 ${o.legLen - 6}`, o.pants, o.limbW + 3) +
+               tube(`M${tw * .18} ${hipY} q3 ${o.legLen * .5} 5 ${o.legLen - 6}`, o.pants, o.limbW + 3);
+  const shoes = blob(`M${-tw * .18 - 14} -1 q0 -10 10 -10 h7 q6 0 6 9 q0 3 -3 3 h-18 q-2 0 -2 -2z`, o.shoes) +
+                blob(`M${tw * .18 - 2} -1 q0 -10 10 -10 h7 q6 0 6 9 q0 3 -3 3 h-18 q-2 0 -2 -2z`, o.shoes);
+  const armL = tube(`M${-tw * .46} ${shY + 8} q-10 ${o.torsoLen * .45} -6 ${o.torsoLen * .95}`, o.sleeve ?? o.top, o.limbW);
+  const armR = o.wave
+    ? tube(`M${tw * .46} ${shY + 8} q16 -6 20 -30`, o.sleeve ?? o.top, o.limbW)
+    : tube(`M${tw * .46} ${shY + 8} q10 ${o.torsoLen * .45} 6 ${o.torsoLen * .95}`, o.sleeve ?? o.top, o.limbW);
+  const handL = blob(`M${-tw * .46 - 10} ${shY + o.torsoLen * .95 + 8} a${o.limbW * .55} ${o.limbW * .6} 0 1 0 .1 0z`, s, 1.5);
+  const handR = o.wave
+    ? blob(`M${tw * .46 + 20} ${shY - 26} a${o.limbW * .55} ${o.limbW * .6} 0 1 0 .1 0z`, s, 1.5)
+    : blob(`M${tw * .46 + 6} ${shY + o.torsoLen * .95 + 8} a${o.limbW * .55} ${o.limbW * .6} 0 1 0 .1 0z`, s, 1.5);
+  const neck = tube(`M0 ${shY - 2} v-6`, s, H * .55);
+  const head = `<g transform="translate(0 ${headY})">
+      ${o.backHair ? blob(o.backHair(H), o.hair) : ''}
+      ${blob(`M${-H} 0 C${-H} ${-H * 1.15} ${H} ${-H * 1.15} ${H} 0 C${H} ${H * o.jaw} ${-H} ${H * o.jaw} ${-H} 0Z`, s)}
+      ${blob(`M${-H * .98} ${H * .05} q${-H * .22} ${H * .05} ${-H * .14} ${H * .32} q${H * .1} ${H * .06} ${H * .2} -${H * .06}`, s, 1.4)}
+      ${blob(`M${H * .98} ${H * .05} q${H * .22} ${H * .05} ${H * .14} ${H * .32} q${-H * .1} ${H * .06} ${-H * .2} -${H * .06}`, s, 1.4)}
+      ${o.beard ? blob(o.beard(H), o.hair, 1.4) : ''}
+      ${face(H, o)}
+      ${o.hairTop ? blob(o.hairTop(H), o.hair) : ''}
+      ${o.hat ? o.hat(H) : ''}
+    </g>`;
+  const extras = (o.extras ?? []).map((f) => f({ tw, shY, hipY, H, headY })).join('');
+  const behind = (o.behind ?? []).map((f) => f({ tw, shY, hipY, H, headY })).join('');
+  return behind + legs + shoes + armL + torso + (o.coat ? o.coat({ tw, shY, hipY }) : '') + extras + neck + armR + handL + handR + head;
+}
+
+/* ---------- Five characters ---------- */
+const AVATARS = [
+  {
+    name: 'Rubén · the veteran',
+    note: 'Older, broad, slow. Beanie, grey beard, long field coat. Reads as tough and patient.',
+    o: {
+      headR: 15, jaw: .95, legLen: 50, torsoLen: 52, torsoW: 46, hip: 1.05, coatDrop: 14, limbW: 10,
+      skin: '#c99273', hair: '#8b8680', top: '#5e6448', sleeve: '#5e6448', pants: '#3b3a33', shoes: '#3a2a1e',
+      worried: true,
+      beard: (H) => `M${-H * .9} ${H * .1} q0 ${H * 1.1} ${H * .9} ${H * 1.15} q${H * .9} 0 ${H * .9} -${H * 1.15} q-${H * .3} ${H * .35} -${H * .9} ${H * .35} q-${H * .6} 0 -${H * .9} -${H * .35}z`,
+      hat: (H) => blob(`M${-H * 1.05} ${-H * .35} q0 ${-H * 1.1} ${H * 1.05} ${-H * 1.1} q${H * 1.05} 0 ${H * 1.05} ${H * 1.1} q-${H * 1.05} ${-H * .22} -${H * 2.1} 0z`, '#a0442f') +
+        blob(`M${-H * 1.1} ${-H * .3} q${H * 1.1} -${H * .3} ${H * 2.2} 0 l0 ${H * .25} q-${H * 1.1} -${H * .26} -${H * 2.2} 0z`, '#7d3323', 1.4) +
+        `<circle cx="0" cy="${-H * 1.5}" r="${H * .22}" fill="#a0442f" stroke="${INK}" stroke-width="1.4"/>`,
+      extras: [({ tw, shY, hipY }) => line(`M0 ${shY + 4} q2 ${(hipY - shY) * .6} 0 ${hipY - shY + 10}`, 1.4) +
+        line(`M${-tw * .3} ${shY + 30} q6 4 12 0 M${tw * .1} ${shY + 30} q6 4 12 0`, 1.6)],
+    },
+  },
+  {
+    name: 'Mara · the engineer',
+    note: 'Practical and quick. Ponytail, goggles on the head, rolled sleeves, overalls and a tool belt.',
+    o: {
+      headR: 14, jaw: .9, legLen: 54, torsoLen: 46, torsoW: 36, hip: 1.1, coatDrop: 2, limbW: 8.5,
+      skin: '#a8714f', hair: '#2b1d16', top: '#3f6a7a', sleeve: '#d8cfbd', pants: '#3f6a7a', shoes: '#2e2a26',
+      smile: true,
+      backHair: (H) => `M${H * .6} ${-H * .6} q${H * 1.4} ${H * .1} ${H * 1.2} ${H * 1.4} q-${H * .2} ${H * .4} -${H * .5} ${H * .1} q${H * .2} -${H * .8} -${H * .7} -${H * 1.1}z`,
+      hairTop: (H) => `M${-H * 1.02} ${-H * .1} q-${H * .1} -${H * 1.15} ${H * 1} -${H * 1.1} q${H * 1.1} 0 ${H * 1.04} ${H * .95} q-${H * .5} -${H * .55} -${H * 1.05} -${H * .45} q-${H * .5} ${H * .15} -${H * .99} ${H * .6}z`,
+      hat: (H) => `<g transform="translate(0 ${-H * .78})">${blob(`M${-H * .95} 0 q${H * .95} -${H * .3} ${H * 1.9} 0 l0 ${H * .18} q-${H * .95} -${H * .3} -${H * 1.9} 0z`, '#4a4d52', 1.3)}
+        <circle cx="${-H * .42}" cy="${-H * .02}" r="${H * .26}" fill="#8fc0d2" stroke="${INK}" stroke-width="1.4"/>
+        <circle cx="${H * .42}" cy="${-H * .02}" r="${H * .26}" fill="#8fc0d2" stroke="${INK}" stroke-width="1.4"/></g>`,
+      extras: [({ tw, shY, hipY }) =>
+        blob(`M${-tw * .3} ${shY + 18} q${tw * .3} -4 ${tw * .6} 0 v14 q-${tw * .3} 4 -${tw * .6} 0z`, '#4f7c8c', 1.4) +
+        line(`M${-tw * .38} ${shY + 2} v18 M${tw * .38} ${shY + 2} v18`, 2.2, '#2c4b57') +
+        blob(`M${-tw * .55} ${hipY - 10} q${tw * .55} 6 ${tw * 1.1} 0 v7 q-${tw * .55} 6 -${tw * 1.1} 0z`, '#7a5a34', 1.4) +
+        blob(`M${tw * .3} ${hipY - 6} q4 0 4 4 v10 q0 4 -4 4 h-4 q-3 0 -3 -4 v-10 q0 -4 3 -4z`, '#5a4130', 1.2) +
+        line(`M${-tw * .35} ${hipY - 3} l-2 14`, 2.6, '#9aa0a6')],
+    },
+  },
+  {
+    name: 'Leo · the kid',
+    note: 'Young, skinny, restless. Oversized hoodie, headphones round the neck, sneakers, a backpack.',
+    o: {
+      headR: 15, jaw: .82, legLen: 50, torsoLen: 42, torsoW: 38, hip: .95, coatDrop: 8, limbW: 8,
+      skin: '#e2b493', hair: '#c98a3c', top: '#b2493a', pants: '#3d4a63', shoes: '#e8e4da',
+      smile: true, blush: true,
+      hairTop: (H) => `M${-H * 1.05} ${-H * .05} q-${H * .3} -${H * .7} ${H * .1} -${H * 1.05} q${H * .2} -${H * .4} ${H * .5} -${H * .1}
+        q${H * .3} -${H * .35} ${H * .55} 0 q${H * .4} -${H * .1} ${H * .35} ${H * .3} q${H * .35} ${H * .3} ${H * .1} ${H * .9}
+        q-${H * .3} -${H * .55} -${H * .7} -${H * .5} q-${H * .35} ${H * .25} -${H * .9} ${H * .1} q-${H * .2} ${H * .3} -${H * .5} ${H * .25}z`,
+      behind: [({ tw, shY }) => blob(`M${tw * .2} ${shY + 6} q${tw * .7} -4 ${tw * .7} ${18} v20 q0 8 -10 8 h-${tw * .3} z`, '#4f6b48')],
+      extras: [({ tw, shY, H }) =>
+        blob(`M${-tw * .42} ${shY + 2} q${tw * .42} 16 ${tw * .84} 0 q-${tw * .1} -10 -${tw * .42} -10 q-${tw * .32} 0 -${tw * .42} 10z`, '#9a3c30', 1.4) +
+        line(`M${-tw * .1} ${shY + 10} l-2 14 M${tw * .1} ${shY + 10} l2 14`, 1.4, '#e8e4da') +
+        blob(`M${-tw * .25} ${shY + 28} q${tw * .25} 6 ${tw * .5} 0 v8 q-${tw * .25} 4 -${tw * .5} 0z`, '#9a3c30', 1.2) +
+        line(`M${-H * .9} ${shY - 6} q${H * .9} 14 ${H * 1.8} 0`, 3, '#2b2c2e') +
+        `<circle cx="${-H * .95}" cy="${shY - 4}" r="4" fill="#2b2c2e" stroke="${INK}"/><circle cx="${H * .95}" cy="${shY - 4}" r="4" fill="#2b2c2e" stroke="${INK}"/>`],
+    },
+  },
+  {
+    name: 'Dr. Vera · the medic',
+    note: 'Calm, careful. Short curly hair, puffer parka with a red-cross armband, scarf, medical bag.',
+    o: {
+      headR: 14.5, jaw: .88, legLen: 50, torsoLen: 50, torsoW: 44, hip: 1.12, coatDrop: 12, limbW: 10,
+      skin: '#7a4c35', hair: '#1c1512', top: '#c9c2b0', pants: '#2f3238', shoes: '#4a3526',
+      worried: true,
+      hairTop: (H) => [...Array(9)].map((_, i) => {
+        const a = Math.PI * (1.02 + i * .12), x = Math.cos(a) * H * .95, y = Math.sin(a) * H * .95 - H * .05;
+        return `M${x - H * .28} ${y} a${H * .3} ${H * .3} 0 1 1 ${H * .56} 0 a${H * .3} ${H * .3} 0 1 1 -${H * .56} 0z`;
+      }).join(' '),
+      coat: ({ tw, shY, hipY }) => [.28, .55, .8].map((f) => line(`M${-tw * .5} ${shY + (hipY - shY) * f} q${tw * .5} 6 ${tw} 0`, 1.3, '#8f897a')).join('') +
+        line(`M0 ${shY + 6} v${hipY - shY + 4}`, 1.4),
+      extras: [({ tw, shY, hipY }) =>
+        blob(`M${-tw * .48} ${shY + 2} q${tw * .48} 14 ${tw * .96} 0 q0 -8 -6 -8 q-${tw * .42} 8 -${tw * .84} 0 q-6 0 -6 8z`, '#4a7a6a', 1.4) +
+        blob(`M${tw * .1} ${shY + 6} q4 18 -2 30 l8 2 q6 -14 0 -32z`, '#4a7a6a', 1.3) +
+        blob(`M${-tw * .66} ${shY + 18} q4 -2 8 0 l2 12 q-5 2 -10 0z`, '#f2efe8', 1.2) +
+        line(`M${-tw * .6} ${shY + 21} v6 M${-tw * .63} ${shY + 24} h6`, 2, '#c4453a') +
+        blob(`M${-tw * .9} ${hipY - 4} q0 -10 12 -10 h12 q12 0 12 10 v12 q0 6 -6 6 h-24 q-6 0 -6 -6z`, '#a3352c', 1.5) +
+        line(`M${-tw * .9 + 18} ${hipY - 2} v8 M${-tw * .9 + 14} ${hipY + 2} h8`, 2, '#f2efe8')],
+    },
+  },
+  {
+    name: 'Bo · chibi option',
+    note: 'A different art direction: big head, tiny body. Very readable at small size, softer and friendlier.',
+    o: {
+      headR: 25, jaw: .8, legLen: 26, torsoLen: 30, torsoW: 36, hip: 1.1, coatDrop: 6, limbW: 9,
+      skin: '#e8bf9c', hair: '#4a3324', top: '#d98a2b', pants: '#45503f', shoes: '#3a2a1e',
+      bigEyes: true, blush: true, smile: true,
+      hairTop: (H) => `M${-H * 1.05} ${H * .1} q-${H * .2} -${H * 1.3} ${H * 1.05} -${H * 1.2} q${H * 1.25} ${H * .05} ${H * 1.05} ${H * 1.2}
+        q-${H * .25} -${H * .5} -${H * .55} -${H * .55} q-${H * .2} ${H * .3} -${H * .5} ${H * .2} q-${H * .3} ${H * .25} -${H * .6} ${H * .05} q-${H * .3} ${H * .3} -${H * .45} ${H * .9}z`,
+      extras: [({ tw, shY }) => blob(`M${-tw * .46} ${shY + 4} q${tw * .46} 12 ${tw * .92} 0 l-2 6 q-${tw * .44} 10 -${tw * .88} 0z`, '#b06e1f', 1.4)],
+    },
+  },
+];
+
+const floor = (y) => `<path d="M-200 ${y} h400" stroke="#2c2d2e" stroke-width="4"/>`;
+const grid = document.getElementById('grid');
+for (const a of AVATARS) {
+  const big = `<svg viewBox="-80 -190 160 200"><rect x="-200" y="-300" width="400" height="400" fill="#1d1f22"/>
+    <ellipse cx="0" cy="-60" rx="90" ry="120" fill="#d98a2b" opacity=".06"/>${floor(2)}
+    <ellipse cx="0" cy="2" rx="34" ry="5" fill="#000" opacity=".35"/>${survivor(a.o)}</svg>`;
+  // Game size: the shelter view is ~960 wide in a ~700 px box, a figure is ~110 units tall.
+  const small = `<svg viewBox="-160 -150 320 160" style="height:90px;width:auto;margin:0 auto">
+    <rect x="-400" y="-300" width="800" height="600" fill="#1b1c1d"/>${floor(2)}
+    <g transform="translate(-90 0) scale(.62)">${survivor(a.o)}</g>
+    <g transform="translate(0 0) scale(.62)">${survivor({ ...a.o, wave: true })}</g>
+    <g transform="translate(90 0) scale(.62)">${survivor({ ...a.o, top: '#8a8478', sleeve: '#8a8478' })}</g></svg>`;
+  grid.insertAdjacentHTML('beforeend', `<article class="card">${big}<h2>${a.name}</h2><p>${a.note}</p>
+    <div class="small">${small}<span>at game size · idle · waving · critical</span></div></article>`);
+}
+</script>
+</body>
+</html>

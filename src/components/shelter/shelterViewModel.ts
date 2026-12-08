@@ -31,6 +31,8 @@ export interface ShelterViewModel {
   radio: 'off' | 'on' | 'live';
   /** A rescue sweep is in the district today. */
   rescueNearby: boolean;
+  /** Who is waiting at the hatch: the army on the last day, or the helicopter that evacuated you. */
+  arrival: 'none' | 'army' | 'helicopter';
   generatorRunning: boolean;
   ventilating: boolean;
   powered: boolean;
@@ -44,6 +46,9 @@ export interface ShelterViewModel {
     spot: OccupantSpot;
   };
 }
+
+/** The army convoy shows up on the surface this many hours before it knocks on the last day. */
+const ARMY_LEAD_HOURS = 8;
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -152,6 +157,14 @@ export function liveShelterModel(
     rescueNearby: rescueSweeps(game.seed, content).some(
       (w) => game.tick / 24 >= w.fromDay && game.tick / 24 < w.toDay + 1,
     ),
+    arrival:
+      game.status === 'rescued'
+        ? 'helicopter'
+        : game.status === 'survived' ||
+            (game.status === 'running' &&
+              game.tick >= content.scenario.durationDays * 24 - ARMY_LEAD_HOURS)
+          ? 'army'
+          : 'none',
     generatorRunning: sh.generatorRunning,
     ventilating:
       sh.power.loads.ventilation > 0 &&
@@ -194,6 +207,7 @@ export function previewShelterModel(
     raining: false,
     radio: purchased.includes('radio') ? 'on' : 'off',
     rescueNearby: false,
+    arrival: 'none',
     generatorRunning: false,
     ventilating: purchased.includes('ventilation'),
     powered: true,

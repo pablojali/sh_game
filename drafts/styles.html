@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Shelter Survival — geometric style options</title>
+<style>
+  body { margin: 0; background: #0d0e10; color: #c9c5bc; font: 14px/1.5 system-ui, sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px; display: grid; gap: 18px; }
+  h1 { margin: 0; font: 600 20px/1.2 ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: #e4e1da; }
+  .row { display: grid; grid-template-columns: 200px 260px 1fr; gap: 0; border: 1px solid #2c2f34; background: #141517; }
+  .row > div { border-right: 1px solid #2c2f34; }
+  .row > div:last-child { border-right: 0; }
+  .row svg { display: block; width: 100%; height: 100%; }
+  .info { padding: 14px 16px; }
+  .info h2 { margin: 0 0 6px; font: 600 14px ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: #d98a2b; }
+  .info p { margin: 0 0 6px; font-size: 12.5px; color: #8d8a84; }
+  .info b { color: #c9c5bc; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Five geometric styles · pick a direction</h1>
+  <div id="rows"></div>
+</main>
+<script>
+const SKIN = '#d9a27c', HAIR = '#3a2a1f', JACKET = '#8b7a52', PANTS = '#3f4a5a', BOOT = '#3b2a1e', ACC = '#d98a2b';
+const R = (x, y, w, h, f, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${extra}/>`;
+const poly = (pts, f, extra = '') => `<polygon points="${pts}" fill="${f}" ${extra}/>`;
+const shade = (hex, k) => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * k))));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+};
+
+/* Each style: figure (feet at 0,0, about 120 tall), box (furniture primitive), room background. */
+const STYLES = [
+  {
+    name: 'A · Blocks',
+    pitch: 'Flat colour blocks with one shaded side, like a toy made of wooden bricks. <b>Clear, warm, easy to animate</b> (each limb is one block that rotates).',
+    figure(k = {}) {
+      const j = k.jacket ?? JACKET;
+      const b = (x, y, w, h, c) => R(x, y, w, h, c) + R(x + w * .7, y, w * .3, h, shade(c, .78));
+      return b(-14, -42, 12, 42, PANTS) + b(2, -42, 12, 42, PANTS) +
+        b(-16, -4, 15, 6, BOOT) + b(1, -4, 15, 6, BOOT) +
+        b(-30, -86, 10, 38, j) + b(20, -86, 10, 38, j) +
+        b(-30, -50, 10, 9, SKIN) + b(20, -50, 10, 9, SKIN) +
+        b(-20, -88, 40, 48, j) + R(-6, -88, 12, 10, '#5a5f55') + R(-14, -66, 10, 8, shade(j, .8)) + R(4, -66, 10, 8, shade(j, .8)) +
+        b(-15, -122, 30, 32, SKIN) + R(-17, -126, 34, 12, HAIR) + R(-17, -114, 6, 10, HAIR) +
+        R(-8, -108, 4, 5, '#16120e') + R(5, -108, 4, 5, '#16120e') + R(-4, -98, 9, 2, '#8a4f3a');
+    },
+    box: (x, y, w, h, c) => R(x, y, w, h, c) + R(x + w * .82, y, w * .18, h, shade(c, .75)) + R(x, y, w, Math.min(4, h * .15), shade(c, 1.15)),
+  },
+  {
+    name: 'B · Pixel',
+    pitch: 'A small pixel sprite on a strict grid (12×24, chunky pixels). <b>Retro, very readable at small size</b>, cheap to make many poses as frames.',
+    figure(k = {}) {
+      const j = k.jacket ?? JACKET;
+      const map = [
+        '....HHHH....', '...HHHHHH...', '...HSSSSH...', '...SESSES...', '...SSSSSS...', '....SMMS....',
+        '.....SS.....', '..JJJGGJJJ..', '.JJJJGGJJJJ.', '.JJ.JJJJ.JJ.', '.JJ.JPJP.JJ.', '.JJ.JJJJ.JJ.',
+        '.SS.JJJJ.SS.', '....JJJJ....', '....LLLL....', '....LL.LL...', '....LL.LL...', '....LL.LL...',
+        '....LL.LL...', '....LL.LL...', '....LL.LL...', '...BBB.BBB..', '...BBB.BBB..', '............',
+      ];
+      const C = { H: HAIR, S: SKIN, E: '#16120e', M: '#8a4f3a', J: j, G: '#5a5f55', P: shade(j, .75), L: PANTS, B: BOOT };
+      const px = 5;
+      let out = '';
+      map.forEach((row, y) => [...row].forEach((ch, x) => {
+        if (C[ch]) out += R(-30 + x * px, -120 + y * px, px, px, C[ch]);
+      }));
+      return out;
+    },
+    box: (x, y, w, h, c) => {
+      const s = 5, X = Math.round(x / s) * s, Y = Math.round(y / s) * s, W = Math.round(w / s) * s, H = Math.round(h / s) * s;
+      return R(X, Y, W, H, c) + R(X, Y, W, s, shade(c, 1.2)) + R(X + W - s, Y, s, H, shade(c, .7));
+    },
+  },
+  {
+    name: 'C · Low-poly',
+    pitch: 'Faceted triangles, two tones per shape, like folded paper. <b>Modern and dramatic</b>, works well with the lamp light and shadows.',
+    figure(k = {}) {
+      const j = k.jacket ?? JACKET;
+      const f = (pts1, pts2, c) => poly(pts1, c) + poly(pts2, shade(c, .75));
+      return f('-14,-44 -2,-44 -4,0', '-14,-44 -4,0 -14,-2', PANTS) + f('2,-44 14,-44 14,-2', '2,-44 14,-2 4,0', PANTS) +
+        poly('-18,0 -2,0 -4,-6 -16,-6', BOOT) + poly('2,0 18,0 16,-6 4,-6', BOOT) +
+        f('-22,-90 22,-90 0,-60', '-22,-90 0,-60 -16,-42', j) + poly('22,-90 16,-42 0,-60', shade(j, .88)) + poly('-16,-42 16,-42 0,-60', shade(j, .7)) +
+        f('-22,-90 -32,-50 -24,-48', '-22,-90 -24,-48 -16,-70', j) + f('22,-90 32,-50 24,-48', '22,-90 24,-48 16,-70', j) +
+        poly('-32,-50 -24,-48 -28,-40', SKIN) + poly('32,-50 24,-48 28,-40', SKIN) +
+        f('-14,-124 14,-124 16,-104', '-14,-124 16,-104 -16,-104', SKIN) + f('-16,-104 16,-104 8,-92', '-16,-104 8,-92 -8,-92', shade(SKIN, .9)) +
+        f('-16,-124 0,-134 16,-124', '-16,-124 -16,-110 -10,-122', HAIR) + poly('16,-124 16,-112 10,-122', HAIR) +
+        poly('-9,-112 -4,-112 -6.5,-107', '#16120e') + poly('4,-112 9,-112 6.5,-107', '#16120e');
+    },
+    box: (x, y, w, h, c) => poly(`${x},${y} ${x + w},${y} ${x + w},${y + h}`, c) + poly(`${x},${y} ${x + w},${y + h} ${x},${y + h}`, shade(c, .8)),
+  },
+  {
+    name: 'D · Pictogram',
+    pitch: 'Like emergency signage: square head, thick solid body, one accent colour (the orange jacket). <b>The most readable and the most "survival manual"</b>.',
+    figure(k = {}) {
+      const j = k.jacket ?? ACC;
+      const ink = '#e4e1da';
+      return R(-13, -44, 11, 44, ink) + R(2, -44, 11, 44, ink) +
+        poly('-22,-90 22,-90 18,-44 -18,-44', j) + R(-31, -88, 8, 40, j) + R(23, -88, 8, 40, j) +
+        R(-12, -122, 24, 24, ink) + R(-12, -122, 24, 6, '#9a968c');
+    },
+    box: (x, y, w, h, c) => R(x + 2, y + 2, w - 4, h - 4, '#1b1c1d', `stroke="${c === ACC ? ACC : '#a3a6aa'}" stroke-width="4"`),
+  },
+  {
+    name: 'E · Isometric blocks',
+    pitch: 'Everything is a cuboid seen from above at an angle: top, left and right faces in three shades. <b>Feels like a model of the bunker, 3D without being realistic</b>.',
+    figure(k = {}) {
+      const j = k.jacket ?? JACKET;
+      const cube = (x, y, w, h, d, c) =>
+        poly(`${x},${y} ${x + w},${y} ${x + w + d},${y - d * .6} ${x + d},${y - d * .6}`, shade(c, 1.15)) +
+        R(x, y, w, h, c) +
+        poly(`${x + w},${y} ${x + w + d},${y - d * .6} ${x + w + d},${y + h - d * .6} ${x + w},${y + h}`, shade(c, .7));
+      return cube(-14, -42, 12, 42, 6, PANTS) + cube(2, -42, 12, 42, 6, PANTS) +
+        cube(-29, -84, 9, 36, 5, j) + cube(-20, -88, 40, 46, 8, j) + cube(20, -84, 9, 36, 5, j) +
+        cube(-15, -122, 30, 30, 8, SKIN) + cube(-16, -126, 32, 8, 8, HAIR) +
+        R(-8, -110, 4, 5, '#16120e') + R(5, -110, 4, 5, '#16120e');
+    },
+    box: (x, y, w, h, c) => {
+      const d = 14;
+      return poly(`${x},${y} ${x + w},${y} ${x + w + d},${y - d * .6} ${x + d},${y - d * .6}`, shade(c, 1.15)) +
+        R(x, y, w, h, c) + poly(`${x + w},${y} ${x + w + d},${y - d * .6} ${x + w + d},${y + h - d * .6} ${x + w},${y + h}`, shade(c, .7));
+    },
+  },
+];
+
+/* A corner of the shelter built from the style's own box primitive. */
+function room(st, k) {
+  const floor = 200;
+  const B = st.box;
+  const wall = st.name.startsWith('D') ? '#141517' : '#232527';
+  let s = R(0, 0, 520, 230, wall) + R(0, floor, 520, 30, st.name.startsWith('D') ? '#141517' : '#2c2d2e');
+  if (st.name.startsWith('D')) s += `<path d="M0 ${floor} h520" stroke="#a3a6aa" stroke-width="4"/>`;
+  // lamp + light
+  s += `<path d="M250 0 v22" stroke="#6c7076" stroke-width="3"/>` + B(238, 22, 24, 12, '#f4c46c') +
+    `<polygon points="238,34 262,34 330,${floor} 170,${floor}" fill="#f4c46c" opacity=".08"/>`;
+  // bed
+  s += B(20, floor - 40, 120, 14, '#5a4632') + B(24, floor - 26, 10, 26, '#4a3a2a') + B(126, floor - 26, 10, 26, '#4a3a2a') +
+    B(26, floor - 50, 30, 10, '#e3ddd0') + B(56, floor - 50, 80, 10, '#5d6b57');
+  // desk + radio
+  s += B(160, floor - 60, 80, 10, '#5a4632') + B(166, floor - 50, 8, 50, '#4a3a2a') + B(226, floor - 50, 8, 50, '#4a3a2a') +
+    B(176, floor - 84, 40, 24, '#5b5f63') + B(182, floor - 80, 16, 8, '#c8d98a');
+  // shelves with stores
+  s += B(360, floor - 140, 130, 8, '#5a4632') + B(360, floor - 90, 130, 8, '#5a4632') + B(360, floor - 40, 130, 8, '#5a4632');
+  [0, 1, 2, 3, 4].forEach((i) => {
+    s += B(366 + i * 24, floor - 162, 18, 22, i % 2 ? '#a14a3a' : '#7b8a5a');
+    if (i < 4) s += B(366 + i * 24, floor - 112, 18, 22, '#8a6a42');
+    if (i < 2) s += B(366 + i * 24, floor - 62, 18, 22, '#3d6a8a');
+  });
+  s += `<g transform="translate(290 ${floor}) scale(.9)">${st.figure(k)}</g>`;
+  return s;
+}
+
+const rows = document.getElementById('rows');
+for (const st of STYLES) {
+  const big = `<svg viewBox="-70 -150 140 165"><rect x="-200" y="-300" width="400" height="500" fill="#1d1f22"/>
+    <rect x="-200" y="0" width="400" height="20" fill="#2c2d2e"/>${st.figure()}</svg>`;
+  const room1 = `<svg viewBox="0 0 520 230" preserveAspectRatio="xMidYMid slice">${room(st)}</svg>`;
+  const small = `<svg viewBox="-110 -140 220 150" style="height:70px;width:auto">
+    <rect x="-300" y="-300" width="600" height="600" fill="#1b1c1d"/><rect x="-300" y="0" width="600" height="20" fill="#2c2d2e"/>
+    <g transform="translate(-60 0) scale(.55)">${st.figure()}</g>
+    <g transform="translate(0 0) scale(.55)">${st.figure({ jacket: '#7d7461' })}</g>
+    <g transform="translate(60 0) scale(.55)">${st.figure({ jacket: '#8a8478' })}</g></svg>`;
+  rows.insertAdjacentHTML('beforeend', `<section class="row">
+    <div>${big}</div>
+    <div class="info"><h2>${st.name}</h2><p>${st.pitch}</p><p>At game size (normal · poor · critical):</p>${small}</div>
+    <div>${room1}</div></section>`);
+}
+</script>
+</body>
+</html>

@@ -1,39 +1,273 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { OccupantSpot } from './shelterViewModel';
 import type { ItemStatus, ShelterViewModel } from './shelterViewModel';
+import {
+  box,
+  facet,
+  greyed,
+  personTris,
+  RESCUER,
+  rnd,
+  shade,
+  SOLDIER,
+  SURVIVOR,
+  type Outfit,
+  type Pose,
+  type Tri,
+} from './lowpoly';
+import { Tris } from './Tris';
 import styles from './ShelterView.module.css';
 
 /**
- * Cross-section illustration of the shelter, driven entirely by a ShelterViewModel.
- * Original artwork drawn with SVG primitives.
+ * Cross-section of the shelter in a low-poly style, driven entirely by a ShelterViewModel.
+ * Original artwork: every object is built from flat, shaded triangles (see lowpoly.tsx).
  */
 
 const C = {
-  wall: '#3a3f46',
-  wallDark: '#2a2e33',
-  interior: '#16181b',
-  ground: '#191816',
-  strata: '#24221f',
   text: '#a3a6aa',
-  faint: '#6c7076',
-  light: '#e4e1da',
   accent: '#d98a2b',
-  accentMuted: '#a8712f',
+  lamp: '#f4c46c',
   good: '#7f9a74',
   danger: '#c4553f',
   water: '#3d6a8a',
   waterLight: '#5d8aa8',
+  wood: '#5a4632',
+  woodDark: '#4a3a2a',
+  steel: '#5b5f63',
+  interior: '#1c1d1f',
 };
 
 const GROUND_Y = 110;
-const BUNKER = { x: 40, y: 160, w: 880, h: 250 };
-const FLOOR_Y = BUNKER.y + BUNKER.h - 12;
+const FLOOR = 398;
+const IN = { x: 50, y: 170, w: 860, h: FLOOR + 12 - 170 };
+/** Size of the survivor inside the shelter, relative to the 205-unit model. */
+const PERSON_SCALE = 0.64;
+
+/* ------------------------------------------------------------ static geometry */
+
+type Phase = 'day' | 'dusk' | 'night';
+const SKY: Record<Phase, { top: string; bottom: string; ruins: string }> = {
+  day: { top: '#5e584d', bottom: '#8c7f66', ruins: '#4a433a' },
+  dusk: { top: '#2c2630', bottom: '#7a5240', ruins: '#2a2329' },
+  night: { top: '#0e1117', bottom: '#272b36', ruins: '#171a20' },
+};
+
+function phaseOf(hour: number): Phase {
+  if (hour >= 8 && hour <= 17) return 'day';
+  if (hour >= 6 && hour <= 19) return 'dusk';
+  return 'night';
+}
+
+const RUINS: [number, number, number][] = [
+  [0, 50, 46],
+  [60, 30, 60],
+  [130, 34, 26],
+  [240, 40, 54],
+  [330, 26, 70],
+  [430, 50, 34],
+  [520, 36, 58],
+  [600, 70, 24],
+  [690, 44, 50],
+  [790, 30, 64],
+  [880, 52, 40],
+  [935, 25, 30],
+];
+
+function ruinsTris(col: string): Tri[] {
+  return RUINS.flatMap(([x, w, h], i) => {
+    const peak = GROUND_Y - h - 10 * rnd(i);
+    return [
+      [
+        `${x},${GROUND_Y} ${x},${GROUND_Y - h} ${x + w * 0.6},${peak} ${x + w},${GROUND_Y - h + 8} ${x + w},${GROUND_Y}`,
+        col,
+      ],
+      [
+        `${x + w * 0.6},${peak} ${x + w},${GROUND_Y - h + 8} ${x + w},${GROUND_Y} ${x + w * 0.5},${GROUND_Y}`,
+        shade(col, 0.8),
+      ],
+    ] as Tri[];
+  });
+}
+const RUINS_BY_PHASE: Record<Phase, Tri[]> = {
+  day: ruinsTris(SKY.day.ruins),
+  dusk: ruinsTris(SKY.dusk.ruins),
+  night: ruinsTris(SKY.night.ruins),
+};
+
+const EARTH: Tri[] = (() => {
+  const t: Tri[] = [];
+  const cw = 40;
+  const rh = 41;
+  for (let r = 0; r < 8; r++) {
+    for (let q = 0; q < 24; q++) {
+      const x = q * cw;
+      const y = 112 + r * rh;
+      const base = r < 2 ? '#3b3127' : r < 5 ? '#30281f' : '#241e19';
+      t.push(
+        [`${x},${y} ${x + cw},${y} ${x},${y + rh}`, shade(base, 0.9 + rnd(r * 31 + q) * 0.22)],
+        [
+          `${x + cw},${y} ${x + cw},${y + rh} ${x},${y + rh}`,
+          shade(base, 0.8 + rnd(r * 17 + q + 400) * 0.2),
+        ],
+      );
+    }
+  }
+  t.push(['0,108 960,104 960,114 0,114', '#4a4034']);
+  return t;
+})();
+
+const SHELL: Tri[] = [
+  ...box(28, 150, 904, 282, '#55585b'),
+  [
+    `${IN.x},${IN.y} ${IN.x + IN.w},${IN.y} ${IN.x + IN.w},${IN.y + IN.h} ${IN.x},${IN.y + IN.h}`,
+    C.interior,
+  ],
+  ...Array.from({ length: 18 }, (_, i): Tri => {
+    const x = IN.x + i * 48;
+    return [
+      `${x},${IN.y} ${x + 48},${IN.y} ${x + 24},${300 + rnd(i) * 60}`,
+      shade(C.interior, 1.12 + rnd(i + 3) * 0.12),
+    ];
+  }),
+  [
+    `${IN.x},${FLOOR} ${IN.x + IN.w},${FLOOR} ${IN.x + IN.w},${FLOOR + 12} ${IN.x},${FLOOR + 12}`,
+    '#2c2d2e',
+  ],
+];
+
+/** Pipes, partitions, ladder, bunk bed, desk and shelving: the parts that never change. */
+const FURNITURE: Tri[] = [
+  ...box(IN.x, 178, IN.w, 7, '#5a4a3a'),
+  ...box(IN.x, 190, 420, 4, '#3c4a52'),
+  ...[300, 540, 730].flatMap((x) => box(x, 196, 10, FLOOR - 196, '#3e4144')),
+  // Ladder up the shaft.
+  ...box(184, 112, 6, FLOOR - 112, '#7c8186'),
+  ...box(208, 112, 6, FLOOR - 112, '#7c8186'),
+  ...Array.from({ length: 14 }, (_, i) => box(184, 124 + i * 20, 30, 3, '#8c9196')).flat(),
+  // Bunk bed.
+  ...box(62, FLOOR - 44, 112, 10, C.wood),
+  ...box(64, FLOOR - 34, 7, 34, C.woodDark),
+  ...box(165, FLOOR - 34, 7, 34, C.woodDark),
+  ...box(62, FLOOR - 104, 112, 8, C.wood),
+  ...box(64, FLOOR - 96, 6, 52, C.woodDark),
+  ...box(166, FLOOR - 96, 6, 52, C.woodDark),
+  ...box(68, FLOOR - 112, 100, 8, '#6b5a44'),
+  ...box(96, FLOOR - 52, 72, 8, '#5d6b57'),
+  // Desk.
+  ...box(222, FLOOR - 56, 76, 8, C.wood),
+  ...box(226, FLOOR - 48, 6, 48, C.woodDark),
+  ...box(288, FLOOR - 48, 6, 48, C.woodDark),
+  // Store shelving.
+  ...[FLOOR - 140, FLOOR - 96, FLOOR - 52].flatMap((y) => box(330, y, 196, 6, C.wood)),
+  ...box(330, FLOOR - 146, 6, 146, C.woodDark),
+  ...box(520, FLOOR - 146, 6, 146, C.woodDark),
+  // Water racks.
+  ...[FLOOR - 84, FLOOR - 42].flatMap((y) => box(562, y, 152, 4, '#4a4d50')),
+];
+const PILLOW = box(68, FLOOR - 52, 28, 8, '#e3ddd0');
+
+const LAMPS = [110, 420, 690, 830];
+
+const CRACKS = [
+  'M120 172l10 22-6 14 12 18',
+  'M470 172l-8 18 10 12',
+  'M610 300l12 10-4 12 10 8',
+  'M50 260l18 6 6 12',
+  'M910 230l-16 8-4 14',
+  'M760 172l6 16 10 4',
+  'M380 220l10 12-6 12',
+  'M860 410l-8-16 6-10',
+];
+
+const FOOD_COLORS = ['#7b8a5a', '#a14a3a', '#8a6a42'];
+const FOOD_SLOTS = 24;
+const WATER_SLOTS = 12;
+
+/* -------------------------------------------------------------- vehicles */
+
+const HELI: Tri[] = [
+  ...facet(
+    [
+      [-30, -2],
+      [-18, -14],
+      [14, -14],
+      [26, -4],
+      [24, 8],
+      [-26, 8],
+    ],
+    '#c9372f',
+    0.15,
+    900,
+  ),
+  ...facet(
+    [
+      [8, -12],
+      [20, -12],
+      [24, -3],
+      [10, -3],
+    ],
+    '#8fb6c9',
+    0.05,
+    910,
+  ),
+  ...box(24, -6, 40, 5, '#a92c25'),
+  ...box(60, -14, 5, 14, '#a92c25'),
+  ...box(-46, -20, 92, 3, '#3b3f47'),
+  ...box(-2, -18, 4, 5, '#3b3f47'),
+  ...box(-22, 12, 44, 3, '#3b3f47'),
+  ...box(-16, 8, 3, 5, '#3b3f47'),
+  ...box(12, 8, 3, 5, '#3b3f47'),
+];
+
+const TRUCK: Tri[] = [
+  ...box(0, -34, 70, 26, '#56603e'),
+  ...facet(
+    [
+      [0, -40],
+      [70, -40],
+      [66, -34],
+      [4, -34],
+    ],
+    '#4a5236',
+    0.05,
+    920,
+  ),
+  ...box(72, -30, 34, 22, '#4f5939'),
+  ...facet(
+    [
+      [80, -30],
+      [100, -30],
+      [104, -20],
+      [80, -20],
+    ],
+    '#8fb6c9',
+    0.05,
+    930,
+  ),
+  ...[14, 52, 90].flatMap((x) =>
+    facet(
+      [
+        [x - 8, -8],
+        [x, -14],
+        [x + 8, -8],
+        [x + 8, 0],
+        [x, 4],
+        [x - 8, 0],
+      ],
+      '#26282d',
+      0.1,
+      940 + x,
+    ),
+  ),
+];
+
+/* -------------------------------------------------------------- pieces */
 
 function statusOpacity(status: ItemStatus): number {
   return status === 'worn' ? 0.75 : status === 'failed' ? 0.55 : 1;
 }
 
-/** Wraps an item: hidden when absent (live), dashed ghost when absent (preview). */
+/** Wraps an item: hidden when absent (live), faint ghost when absent (preview). */
 function Item({
   status,
   preview,
@@ -80,51 +314,56 @@ function Item({
   );
 }
 
-function Label({
-  x,
-  y,
-  children,
-  anchor = 'middle',
-}: {
-  x: number;
-  y: number;
-  children: ReactNode;
-  anchor?: 'start' | 'middle' | 'end';
-}) {
+function Label({ x, y, children }: { x: number; y: number; children: ReactNode }) {
   return (
-    <text x={x} y={y} textAnchor={anchor} className={styles.label}>
+    <text x={x} y={y} textAnchor="middle" className={styles.label}>
       {children}
     </text>
   );
 }
 
-const CRACKS = [
-  'M120 160l8 18-6 10 10 16',
-  'M300 160l-6 14 8 8-4 14',
-  'M560 300l12 10-4 12 10 8',
-  'M40 260l18 6 6 12',
-  'M920 230l-16 8-4 14',
-  'M700 160l6 16 10 4',
-  'M380 220l10 12-6 12',
-  'M820 410l-8-16 6-10',
-];
-
-function skyColor(hour: number): string {
-  if (hour >= 8 && hour <= 17) return '#262a2f';
-  if (hour >= 6 && hour <= 19) return '#1f2226';
-  return '#111316';
+/** A low-poly figure standing at (x, y). */
+function Figure({
+  outfit,
+  pose = 'stand',
+  x,
+  y,
+  scale,
+  seed,
+}: {
+  outfit: Outfit;
+  pose?: Pose;
+  x: number;
+  y: number;
+  scale: number;
+  seed: number;
+}) {
+  const t = personTris(outfit, pose, seed);
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <Tris tris={[...t.legL, ...t.legR, ...t.body]} />
+    </g>
+  );
 }
+
+/* -------------------------------------------------------------- view */
 
 export function ShelterView({ model, className }: { model: ShelterViewModel; className?: string }) {
   const m = model;
   const preview = m.mode === 'preview';
   const it = m.items;
-  const day = m.hourOfDay >= 7 && m.hourOfDay <= 18;
+  const phase = phaseOf(m.hourOfDay);
+  const sky = SKY[phase];
   const sunX = 60 + ((m.hourOfDay - 6) / 13) * 840;
   const crackCount = Math.min(CRACKS.length, Math.ceil(Math.max(0, 95 - m.structural) / 10));
   const cold = m.temperatureC < 15 ? Math.min(0.35, (15 - m.temperatureC) / 25) : 0;
   const warm = m.temperatureC > 25 ? Math.min(0.35, (m.temperatureC - 25) / 25) : 0;
   const haze = Math.max(0, (85 - m.airQuality) / 220);
+  const hatchOpen = m.occupant.away || m.arrival !== 'none';
+  const food = Math.ceil(m.levels.food * FOOD_SLOTS);
+  const water = Math.ceil(m.levels.water * WATER_SLOTS);
+  const battery = m.levels.battery;
+  const batteryColor = battery > 0.4 ? C.good : battery > 0.15 ? C.accent : C.danger;
   return (
     <svg
       viewBox="0 0 960 440"
@@ -134,42 +373,39 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
       preserveAspectRatio="xMidYMid meet"
     >
       <defs>
-        <pattern id="strata" width="60" height="24" patternUnits="userSpaceOnUse">
-          <path d="M0 18h26M34 6h20" stroke={C.strata} strokeWidth="2" />
-        </pattern>
-        <radialGradient id="lamp" cx="0.5" cy="0" r="0.8">
-          <stop offset="0" stopColor={C.accent} stopOpacity="0.28" />
-          <stop offset="1" stopColor={C.accent} stopOpacity="0" />
-        </radialGradient>
+        <linearGradient id="sv-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={sky.top} />
+          <stop offset="1" stopColor={sky.bottom} />
+        </linearGradient>
+        <clipPath id="sv-in">
+          <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} />
+        </clipPath>
       </defs>
 
-      {/* Sky and surface */}
-      <rect width="960" height={GROUND_Y} fill={skyColor(m.hourOfDay)} />
-      {day ? (
-        <circle cx={sunX} cy={46} r="14" fill={C.accent} opacity="0.85" />
-      ) : (
-        <g fill={C.faint}>
-          <circle cx="780" cy="38" r="10" fill="#8a8f96" />
+      {/* Sky, ruined skyline and earth */}
+      <rect width="960" height={GROUND_Y + 2} fill="url(#sv-sky)" />
+      {phase === 'night' ? (
+        <g fill="#8a8f96">
+          <circle cx="780" cy="34" r="9" fill="#d8d4c8" opacity="0.8" />
           <circle cx="120" cy="30" r="1.2" />
           <circle cx="300" cy="52" r="1" />
           <circle cx="520" cy="24" r="1.2" />
-          <circle cx="680" cy="70" r="1" />
+          <circle cx="680" cy="60" r="1" />
         </g>
+      ) : (
+        <circle
+          cx={sunX}
+          cy={phase === 'day' ? 36 : 70}
+          r="18"
+          fill="#f0d49a"
+          opacity={phase === 'day' ? 0.65 : 0.45}
+        />
       )}
-      <rect y={GROUND_Y} width="960" height={440 - GROUND_Y} fill={C.ground} />
-      <rect y={GROUND_Y} width="960" height={440 - GROUND_Y} fill="url(#strata)" />
-      <path d={`M0 ${GROUND_Y}h960`} stroke={C.wall} strokeWidth="3" />
-      {m.rescueNearby && (
-        <g className={styles.heli} fill="#8a8f96">
-          <title>Rescue helicopter</title>
-          <ellipse cx="0" cy="0" rx="22" ry="9" />
-          <path d="M18 -2h30v4h-30z" />
-          <path d="M-30 -14h60" stroke="#8a8f96" strokeWidth="2.5" />
-          <path d="M0 -9v-5M-12 9l-4 6h32l-4-6" stroke="#8a8f96" strokeWidth="2" fill="none" />
-        </g>
-      )}
+      <Tris tris={RUINS_BY_PHASE[phase]} />
+      <Tris tris={EARTH} />
+
       {m.raining && (
-        <g className={styles.rain} stroke="#5d6b78" strokeWidth="1.5">
+        <g className={styles.rain} stroke="#7d8b98" strokeWidth="1.5" opacity="0.7">
           <title>Raining</title>
           {Array.from({ length: 36 }, (_, i) => (
             <path key={i} d={`M${i * 27 + 8} ${(i * 37) % 70}l-6 14`} />
@@ -177,63 +413,67 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
         </g>
       )}
 
-      {/* Surface hatch and access shaft */}
-      <rect
-        x="96"
-        y="90"
-        width="56"
-        height="20"
-        rx="3"
-        fill={C.wallDark}
-        stroke={C.wall}
-        strokeWidth="2"
-        transform={m.occupant.away ? 'rotate(-55 96 110)' : undefined}
-      >
-        <title>{m.occupant.away ? 'Hatch open' : 'Hatch'}</title>
-      </rect>
-      <rect
-        x="112"
-        y={GROUND_Y}
-        width="24"
-        height={BUNKER.y - GROUND_Y}
-        fill={C.interior}
-        stroke={C.wall}
-        strokeWidth="2"
-      />
-      {[124, 136, 148].map((y) => (
-        <path key={y} d={`M114 ${y}h20`} stroke={C.faint} strokeWidth="2" />
-      ))}
+      {/* Surface hatch */}
+      <g>
+        <title>{hatchOpen ? 'Hatch open' : 'Hatch'}</title>
+        <Tris tris={box(178, 100, 36, 8, '#55595d')} />
+        <g transform={hatchOpen ? 'rotate(-60 176 100)' : undefined}>
+          <Tris tris={box(174, 94, 44, 8, '#6b6f73')} />
+        </g>
+      </g>
 
       {/* Solar array */}
-      <Item status={it.solarPanels} preview={preview} label="Solar panels" failX={850} failY={60}>
-        {[620, 700, 780].map((x) => (
+      <Item status={it.solarPanels} preview={preview} label="Solar panels" failX={890} failY={62}>
+        {[700, 760, 820].map((x, i) => (
           <g key={x}>
-            <path
-              d={`M${x + 30} ${GROUND_Y}v-22M${x + 10} ${GROUND_Y}v-10`}
-              stroke={C.faint}
-              strokeWidth="3"
-            />
-            <path
-              d={`M${x} ${GROUND_Y - 14}l18-36h52l-18 36z`}
-              fill={m.solarOutput > 0 && it.solarPanels === 'ok' ? '#2f4a5c' : '#2a2e33'}
-              stroke={C.text}
-              strokeWidth="2"
-            />
-            <path
-              d={`M${x + 9} ${GROUND_Y - 32}h52M${x + 30} ${GROUND_Y - 50}l-18 36M${x + 50} ${GROUND_Y - 50}l-18 36`}
-              stroke="#4a535c"
-              strokeWidth="1.2"
+            <Tris tris={box(x + 24, 94, 5, 14, '#3a3d40')} />
+            <Tris
+              tris={facet(
+                [
+                  [x, 96],
+                  [x + 16, 72],
+                  [x + 56, 72],
+                  [x + 40, 96],
+                ],
+                m.solarOutput > 0 && it.solarPanels === 'ok' ? '#2f4f74' : '#2b3138',
+                0.1,
+                300 + i * 7,
+              )}
             />
           </g>
         ))}
         {!preview && (
           <path
-            d={`M760 ${GROUND_Y}V${BUNKER.y}`}
-            stroke={C.wall}
+            d={`M770 ${GROUND_Y}V${IN.y - 20}`}
+            stroke="#55585b"
             strokeWidth="3"
             strokeDasharray="6 4"
           />
         )}
+      </Item>
+
+      {/* Rain collector on the surface */}
+      <Item
+        status={it.rainCollector}
+        preview={preview}
+        label="Rain collector"
+        failX={604}
+        failY={70}
+      >
+        <Tris tris={[...box(566, 94, 6, 14, '#4a565e'), ...box(590, 94, 6, 14, '#4a565e')]} />
+        <Tris
+          tris={facet(
+            [
+              [550, 80],
+              [610, 80],
+              [596, 96],
+              [564, 96],
+            ],
+            '#5d6b74',
+            0.1,
+            330,
+          )}
+        />
       </Item>
 
       {/* Ventilation stack */}
@@ -241,455 +481,455 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
         status={it.ventilation}
         preview={preview}
         label="Ventilation system"
-        failX={505}
+        failX={524}
         failY={70}
       >
-        <rect
-          x="462"
-          y="62"
-          width="22"
-          height={BUNKER.y - 62 + 8}
-          fill={C.wallDark}
-          stroke={C.text}
-          strokeWidth="2"
+        <Tris
+          tris={[
+            ...box(492, 66, 16, 104, '#4c5054'),
+            ...facet(
+              [
+                [484, 66],
+                [516, 66],
+                [510, 56],
+                [490, 56],
+              ],
+              '#6b6f73',
+              0.1,
+              340,
+            ),
+          ]}
         />
-        <path d="M454 62h38l-6-12h-26z" fill={C.wall} stroke={C.text} strokeWidth="2" />
-        <g transform="translate(473 196)">
-          <circle r="20" fill={C.interior} stroke={C.text} strokeWidth="2" />
-          <g className={m.ventilating ? styles.spin : undefined}>
-            <path
-              d="M0 -3c-3-8 0-14 6-14 3 5-1 11-6 14zM3 2c8-1 13 4 10 10-6 1-10-4-10-10zM-3 2c-5 6-12 7-14 2 2-6 9-6 14-2z"
-              fill={C.text}
-            />
-          </g>
-        </g>
       </Item>
 
-      {/* Bunker shell */}
-      <rect
-        x={BUNKER.x}
-        y={BUNKER.y}
-        width={BUNKER.w}
-        height={BUNKER.h}
-        rx="8"
-        fill={C.interior}
-        stroke={C.wall}
-        strokeWidth="10"
-      />
-      {/* Temperature tint and partitions */}
-      {cold > 0 && (
-        <rect
-          x={BUNKER.x + 5}
-          y={BUNKER.y + 5}
-          width={BUNKER.w - 10}
-          height={BUNKER.h - 10}
-          fill={C.water}
-          opacity={cold}
-        />
+      {/* Visitors on the surface */}
+      {m.rescueNearby && m.arrival === 'none' && (
+        <g className={styles.heli}>
+          <title>Rescue helicopter</title>
+          <Tris tris={HELI} />
+        </g>
       )}
-      {warm > 0 && (
-        <rect
-          x={BUNKER.x + 5}
-          y={BUNKER.y + 5}
-          width={BUNKER.w - 10}
-          height={BUNKER.h - 10}
-          fill="#c26a2a"
-          opacity={warm}
-        />
+      {m.arrival === 'army' && (
+        <g>
+          <title>Army rescue team at the hatch</title>
+          <g transform={`translate(256 ${GROUND_Y - 2})`}>
+            <Tris tris={TRUCK} />
+          </g>
+          <Figure outfit={SOLDIER} x={234} y={GROUND_Y - 2} scale={0.34} seed={11} />
+          <Figure outfit={SOLDIER} x={150} y={GROUND_Y - 2} scale={0.34} seed={12} />
+        </g>
       )}
-      <path
-        d={`M380 ${BUNKER.y + 5}V${BUNKER.y + 150}M560 ${BUNKER.y + 5}V${BUNKER.y + 150}`}
-        stroke={C.wall}
-        strokeWidth="6"
-      />
-      <path
-        d={`M${BUNKER.x + 5} ${FLOOR_Y + 6}h${BUNKER.w - 10}`}
-        stroke={C.wallDark}
-        strokeWidth="6"
-      />
+      {m.arrival === 'helicopter' && (
+        <g>
+          <title>Rescue helicopter landed</title>
+          <g transform={`translate(330 ${GROUND_Y - 18}) scale(1.3)`}>
+            <Tris tris={HELI} />
+          </g>
+          <Figure outfit={RESCUER} x={250} y={GROUND_Y - 2} scale={0.34} seed={13} />
+        </g>
+      )}
 
-      {/* Living quarters */}
-      <g>
-        <path d="M210 165v26" stroke={C.faint} strokeWidth="2" />
-        {m.powered && <path d="M130 196 210 192 290 196 360 330 60 330z" fill="url(#lamp)" />}
-        <circle
-          cx="210"
-          cy="196"
-          r="7"
-          fill={m.powered ? C.accent : C.wallDark}
-          stroke={C.faint}
-          strokeWidth="1.5"
-        >
-          <title>{m.powered ? 'Lights on' : 'No power for lights'}</title>
-        </circle>
-        <rect
-          x="64"
-          y={FLOOR_Y - 34}
-          width="130"
-          height="22"
-          rx="3"
-          fill="#2a2e33"
-          stroke={C.faint}
-          strokeWidth="2"
-        />
-        <rect x="70" y={FLOOR_Y - 44} width="34" height="12" rx="4" fill="#3a3f46" />
-        <path
-          d={`M70 ${FLOOR_Y - 12}v12M188 ${FLOOR_Y - 12}v12`}
-          stroke={C.faint}
-          strokeWidth="3"
-        />
-        <path
-          d={`M250 ${FLOOR_Y - 46}h80M258 ${FLOOR_Y - 46}v46M322 ${FLOOR_Y - 46}v46`}
-          stroke={C.faint}
-          strokeWidth="3"
-        />
-        <rect x="262" y={FLOOR_Y - 58} width="14" height="12" fill={C.accentMuted} />
-        <Item status={it.radio} preview={preview} label="Radio" failX={326} failY={FLOOR_Y - 80}>
-          <path d={`M300 ${FLOOR_Y - 62}l14-22`} stroke={C.text} strokeWidth="2" />
-          <rect
-            x="288"
-            y={FLOOR_Y - 64}
-            width="34"
-            height="18"
-            rx="3"
-            fill="#2a2e33"
-            stroke={C.text}
-            strokeWidth="2"
+      {/* Bunker */}
+      <Tris tris={SHELL} />
+      <g clipPath="url(#sv-in)">
+        {cold > 0 && (
+          <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} fill={C.water} opacity={cold} />
+        )}
+        {warm > 0 && (
+          <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} fill="#c26a2a" opacity={warm} />
+        )}
+
+        {/* Feeds through the roof: solar cable, rain pipe, exhaust, air */}
+        {it.rainCollector !== 'absent' && (
+          <path d={`M580 ${IN.y}V214`} stroke={C.waterLight} strokeWidth="3" opacity="0.6" />
+        )}
+
+        <Tris tris={FURNITURE} />
+        {!(m.occupant.asleep || !m.occupant.alive) && <Tris tris={PILLOW} />}
+
+        {/* Lamps */}
+        {LAMPS.map((x) => (
+          <g key={x}>
+            <title>{m.powered ? 'Lights on' : 'No power for lights'}</title>
+            <path d={`M${x} 185v14`} stroke="#6c7076" strokeWidth="2.5" />
+            <Tris tris={box(x - 10, 199, 20, 10, m.powered ? C.lamp : '#55575a')} />
+            {m.powered && (
+              <polygon
+                points={`${x - 10},209 ${x + 10},209 ${x + 90},${FLOOR} ${x - 90},${FLOOR}`}
+                fill={C.lamp}
+                opacity="0.08"
+              />
+            )}
+          </g>
+        ))}
+
+        {/* Radio on the desk */}
+        <Item status={it.radio} preview={preview} label="Radio" failX={300} failY={FLOOR - 96}>
+          <Tris tris={box(252, FLOOR - 82, 38, 26, C.steel)} />
+          <Tris
+            tris={box(
+              257,
+              FLOOR - 77,
+              16,
+              8,
+              m.radio === 'live' ? '#c8d98a' : m.radio === 'on' ? '#5f7a4f' : '#2f3a2c',
+            )}
           />
-          <circle cx="313" cy={FLOOR_Y - 55} r="4" fill="none" stroke={C.faint} strokeWidth="1.5" />
-          <circle
-            cx="296"
-            cy={FLOOR_Y - 55}
-            r="2.5"
-            fill={m.radio === 'off' ? C.wallDark : C.good}
-            className={m.radio === 'live' ? styles.blink : undefined}
-          />
+          <path d={`M286 ${FLOOR - 82}l12-24`} stroke="#8c9196" strokeWidth="2.5" />
           {m.radio === 'live' && (
             <path
-              d={`M318 ${FLOOR_Y - 90}a8 8 0 0 1 8 8M318 ${FLOOR_Y - 98}a16 16 0 0 1 16 16`}
+              d={`M304 ${FLOOR - 108}l8 6-8 6M312 ${FLOOR - 114}l12 12-12 12`}
+              stroke={C.accent}
+              strokeWidth="2.5"
               fill="none"
-              stroke={C.good}
-              strokeWidth="1.5"
               className={styles.blink}
             />
           )}
         </Item>
 
+        {/* Medical cabinet on the wall */}
         <Item
           status={it.medicalSupplies}
           preview={preview}
           label="Medical supplies"
-          failX={366}
-          failY={216}
+          failX={282}
+          failY={222}
         >
-          <rect
-            x="316"
-            y="214"
-            width="48"
-            height="38"
-            rx="3"
-            fill="#2a2e33"
-            stroke={C.light}
-            strokeWidth="2"
-          />
-          <path d="M340 222v22M329 233h22" stroke={C.danger} strokeWidth="5" />
-          <rect x="316" y="254" width={48 * m.levels.medical} height="4" fill={C.good} />
+          <Tris tris={box(234, 218, 46, 36, '#d8d4cc')} />
+          <Tris tris={[...box(254, 224, 6, 24, C.danger), ...box(245, 233, 24, 6, C.danger)]} />
+          <rect x="234" y="257" width={46 * m.levels.medical} height="4" fill={C.good} />
         </Item>
-      </g>
 
-      {/* Stores */}
-      <g>
-        {[250, 310, FLOOR_Y].map((y) => (
-          <path key={y} d={`M396 ${y}h148`} stroke={C.faint} strokeWidth="3" />
-        ))}
-        {Array.from({ length: Math.ceil(m.levels.food * 12) }, (_, i) => (
-          <rect
-            key={i}
-            x={402 + (i % 4) * 35}
-            y={(i < 4 ? 250 : i < 8 ? 310 : FLOOR_Y) - 26}
-            width="30"
-            height="26"
-            rx="2"
-            fill="#5a4a33"
-            stroke={C.accentMuted}
-            strokeWidth="1.5"
-          />
-        ))}
-        <Label x={470} y={194}>
+        {/* Stores */}
+        <g>
+          <title>Food stores</title>
+          {Array.from({ length: food }, (_, i) => {
+            const row = Math.floor(i / 8);
+            const y = [FLOOR - 52, FLOOR - 96, FLOOR - 140][row] ?? FLOOR - 52;
+            return (
+              <Tris
+                key={i}
+                tris={box(
+                  338 + (i % 8) * 23,
+                  y - 20,
+                  17,
+                  20,
+                  FOOD_COLORS[(i * 7) % 3] ?? '#7b8a5a',
+                )}
+              />
+            );
+          })}
+        </g>
+        <Label x={428} y={232}>
           STORES
         </Label>
-      </g>
-
-      {/* Water store: jerrycans, one per twelfth of a year's supply */}
-      <g>
-        <title>Drinking water</title>
-        {[FLOOR_Y - 42, FLOOR_Y - 84].map((y) => (
-          <path key={y} d={`M584 ${y}h106`} stroke={C.faint} strokeWidth="3" />
-        ))}
-        {Array.from({ length: Math.ceil(m.levels.water * 9) }, (_, i) => {
-          const x = 588 + (i % 3) * 34;
-          const y = FLOOR_Y - Math.floor(i / 3) * 42 - 36;
-          return (
-            <g key={i}>
-              <rect
-                x={x}
-                y={y}
-                width="28"
-                height="36"
-                rx="4"
-                fill={C.water}
-                stroke={C.waterLight}
-                strokeWidth="1.5"
+        <Item
+          status={it.ventilation}
+          preview={preview}
+          label="Ventilation fan"
+          failX={520}
+          failY={212}
+        >
+          <g transform="translate(500 224)">
+            <Tris
+              tris={facet(
+                [
+                  [-15, -9],
+                  [0, -17],
+                  [15, -9],
+                  [15, 9],
+                  [0, 17],
+                  [-15, 9],
+                ],
+                '#3e4246',
+                0.1,
+                360,
+              )}
+            />
+            <g className={m.ventilating ? styles.spin : undefined}>
+              <path
+                d="M0 -2c-2-7 0-11 5-11 2 4-1 9-5 11zM2 2c7-1 10 3 8 8-5 1-8-3-8-8zM-2 2c-4 5-10 6-11 2 1-5 7-5 11-2z"
+                fill={C.text}
               />
-              <rect x={x + 9} y={y - 5} width="10" height="6" rx="1" fill={C.waterLight} />
             </g>
-          );
-        })}
-        <Label x={636} y={FLOOR_Y - 140}>
+          </g>
+        </Item>
+
+        {/* Water */}
+        <g>
+          <title>Drinking water</title>
+          {Array.from({ length: water }, (_, i) => {
+            const x = 566 + (i % 4) * 36;
+            const y = FLOOR - Math.floor(i / 4) * 42 - 36;
+            return (
+              <g key={i}>
+                <Tris
+                  tris={facet(
+                    [
+                      [x, y + 4],
+                      [x + 15, y],
+                      [x + 30, y + 4],
+                      [x + 30, y + 36],
+                      [x, y + 36],
+                    ],
+                    C.water,
+                    0.12,
+                    500 + i * 5,
+                  )}
+                />
+              </g>
+            );
+          })}
+        </g>
+        <Item status={it.rainCollector} preview={preview} label="Rain tank" failX={652} failY={214}>
+          <Tris
+            tris={facet(
+              [
+                [566, 216],
+                [640, 216],
+                [646, 230],
+                [640, 244],
+                [566, 244],
+                [560, 230],
+              ],
+              '#2c4152',
+              0.1,
+              380,
+            )}
+          />
+          {m.raining && it.rainCollector === 'ok' && (
+            <circle className={styles.drip} cx="604" cy="250" r="2.5" fill={C.waterLight} />
+          )}
+        </Item>
+        <Label x={690} y={232}>
           WATER
         </Label>
-      </g>
-      <Item
-        status={it.rainCollector}
-        preview={preview}
-        label="Rain collector"
-        failX={340}
-        failY={64}
-      >
-        <path d={`M318 ${GROUND_Y}v-26M362 ${GROUND_Y}v-26`} stroke={C.faint} strokeWidth="3" />
-        <path
-          d={`M296 ${GROUND_Y - 44}h88l-26 18h-36z`}
-          fill="#2a2e33"
-          stroke={C.text}
-          strokeWidth="2"
-        />
-        <path
-          d={`M340 ${GROUND_Y - 26}V140H716V200`}
-          fill="none"
-          stroke={C.waterLight}
-          strokeWidth="3"
-          strokeDasharray={preview ? undefined : '1 0'}
-          opacity="0.7"
-        />
-        <rect
-          x="698"
-          y="200"
-          width="38"
-          height="70"
-          rx="6"
-          fill="#1d2730"
-          stroke={C.text}
-          strokeWidth="2"
-        />
-        <path
-          d="M706 212h22l-8 10v10l-6 3v-13z"
-          fill="none"
-          stroke={C.waterLight}
-          strokeWidth="1.6"
-        />
-        {m.raining && it.rainCollector === 'ok' && (
-          <circle className={styles.drip} cx="717" cy="262" r="2.5" fill={C.waterLight} />
-        )}
-      </Item>
 
-      {/* Power room */}
-      <rect
-        x="756"
-        y="214"
-        width="58"
-        height="76"
-        rx="4"
-        fill="#24292e"
-        stroke={C.faint}
-        strokeWidth="2"
-      >
-        <title>Base battery</title>
-      </rect>
-      <Item
-        status={it.batteryStorage}
-        preview={preview}
-        label="Battery storage"
-        failX={900}
-        failY={214}
-      >
-        <rect
-          x="820"
-          y="206"
-          width="86"
-          height="84"
-          rx="4"
-          fill="#24292e"
-          stroke={C.text}
-          strokeWidth="2"
-        />
-        {[834, 856, 878].map((x) => (
-          <rect key={x} x={x} y="214" width="16" height="8" fill={C.faint} />
-        ))}
-      </Item>
-      <g>
-        <rect x="760" y="300" width="146" height="8" rx="2" fill={C.wallDark} />
-        <rect
-          x="760"
-          y="300"
-          width={146 * m.levels.battery}
-          height="8"
-          rx="2"
-          fill={m.levels.battery > 0.4 ? C.good : m.levels.battery > 0.15 ? C.accent : C.danger}
-        />
-        <Label x={833} y={322}>
-          {`BATTERY ${Math.round(m.levels.battery * 100)}%`}
+        {/* Power room */}
+        <g>
+          <title>Base battery</title>
+          <Tris tris={box(744, FLOOR - 96, 48, 96, '#3a3e42')} />
+          {[0, 1, 2].map((i) => (
+            <g key={i}>
+              <Tris tris={box(750, FLOOR - 88 + i * 30, 36, 22, '#4c5156')} />
+              <rect
+                x="776"
+                y={FLOOR - 81 + i * 30}
+                width="5"
+                height="5"
+                fill={battery > (2 - i) / 3 ? C.good : C.danger}
+              />
+            </g>
+          ))}
+        </g>
+        <Item
+          status={it.batteryStorage}
+          preview={preview}
+          label="Battery storage"
+          failX={822}
+          failY={FLOOR - 104}
+        >
+          <Tris tris={box(798, FLOOR - 96, 48, 96, '#33383d')} />
+          {[0, 1, 2].map((i) => (
+            <g key={i}>
+              <Tris tris={box(804, FLOOR - 88 + i * 30, 36, 22, '#454b51')} />
+              <rect
+                x="830"
+                y={FLOOR - 81 + i * 30}
+                width="5"
+                height="5"
+                fill={battery > (2 - i) / 3 ? C.good : C.danger}
+              />
+            </g>
+          ))}
+        </Item>
+        <Item
+          status={it.backupGenerator}
+          preview={preview}
+          label="Backup generator"
+          failX={880}
+          failY={FLOOR - 66}
+        >
+          <Tris
+            tris={[
+              ...box(852, FLOOR - 50, 52, 50, '#6b5a2c'),
+              ...box(888, FLOOR - 64, 8, 14, '#3a3d40'),
+            ]}
+          />
+          <circle
+            cx="866"
+            cy={FLOOR - 36}
+            r="3.5"
+            fill={m.generatorRunning ? C.accent : '#2a2e33'}
+          />
+          <path d={`M892 ${FLOOR - 64}V${IN.y}`} stroke="#55585b" strokeWidth="5" />
+        </Item>
+        <rect x="744" y="238" width="160" height="7" fill="#2a2e33" />
+        <rect x="744" y="238" width={160 * battery} height="7" fill={batteryColor} />
+        <Label x={824} y={230}>
+          {`BATTERY ${Math.round(battery * 100)}%`}
         </Label>
-      </g>
-      <Item
-        status={it.backupGenerator}
-        preview={preview}
-        label="Backup generator"
-        failX={904}
-        failY={346}
-      >
-        <rect
-          x="770"
-          y={FLOOR_Y - 52}
-          width="120"
-          height="52"
-          rx="5"
-          fill="#2b2a26"
-          stroke={C.text}
-          strokeWidth="2"
-        />
-        <circle cx="800" cy={FLOOR_Y - 26} r="12" fill="none" stroke={C.faint} strokeWidth="2" />
-        <path
-          d={`M836 ${FLOOR_Y - 40}h40M836 ${FLOOR_Y - 30}h40M836 ${FLOOR_Y - 20}h40`}
-          stroke={C.faint}
-          strokeWidth="2"
-        />
-        <path
-          d={`M880 ${FLOOR_Y - 52}V120h20V${GROUND_Y - 34}`}
-          fill="none"
-          stroke={C.faint}
-          strokeWidth="5"
-        />
-        {m.generatorRunning && (
-          <g fill="#6c7076" className={styles.smoke}>
-            <circle cx="900" cy="62" r="8" />
-            <circle cx="912" cy="46" r="10" />
-          </g>
-        )}
-        <circle
-          cx="876"
-          cy={FLOOR_Y - 44}
-          r="3.5"
-          fill={m.generatorRunning ? C.accent : C.wallDark}
-        />
-      </Item>
 
-      {/* Occupant */}
+        {!m.powered && !preview && (
+          <rect
+            x={IN.x}
+            y={IN.y}
+            width={IN.w}
+            height={IN.h}
+            fill="#000"
+            opacity="0.3"
+            pointerEvents="none"
+          />
+        )}
+
+        {/* Damage and atmosphere */}
+        {CRACKS.slice(0, crackCount).map((d) => (
+          <path key={d} d={d} fill="none" stroke="#0b0c0d" strokeWidth="3" strokeLinejoin="round">
+            <title>Structural damage</title>
+          </path>
+        ))}
+        {m.humidity > 75 &&
+          [100, 180, 420, 520, 640, 860].map((x) => (
+            <circle key={x} cx={x} cy={IN.y + 10} r="2.2" fill={C.waterLight} opacity="0.7" />
+          ))}
+        {haze > 0 && (
+          <rect
+            x={IN.x}
+            y={IN.y}
+            width={IN.w}
+            height={IN.h}
+            fill="#8a8f96"
+            opacity={haze}
+            pointerEvents="none"
+          />
+        )}
+      </g>
+
       <Occupant model={m} />
 
-      {/* Damage and atmosphere */}
-      {CRACKS.slice(0, crackCount).map((d) => (
-        <path key={d} d={d} fill="none" stroke="#0b0c0d" strokeWidth="3" strokeLinejoin="round">
-          <title>Structural damage</title>
-        </path>
-      ))}
-      {m.humidity > 75 &&
-        [100, 180, 420, 520, 640, 860].map((x) => (
-          <circle key={x} cx={x} cy={BUNKER.y + 12} r="2.2" fill={C.waterLight} opacity="0.7" />
-        ))}
-      {haze > 0 && (
-        <rect
-          x={BUNKER.x + 5}
-          y={BUNKER.y + 5}
-          width={BUNKER.w - 10}
-          height={BUNKER.h - 10}
-          fill="#8a8f96"
-          opacity={haze}
-          pointerEvents="none"
-        />
+      {/* Exhaust and smoke above ground */}
+      {it.backupGenerator !== 'absent' && (
+        <Tris tris={[...box(888, 70, 8, 80, '#4a4d50'), ...box(884, 66, 16, 6, '#5b5f63')]} />
+      )}
+      {m.generatorRunning && (
+        <g fill="#6c7076" className={styles.smoke}>
+          <circle cx="894" cy="52" r="8" />
+          <circle cx="906" cy="38" r="10" />
+        </g>
       )}
 
       {preview && (
         <Label x={480} y={432}>
-          DASHED OUTLINES = AVAILABLE, NOT INSTALLED
+          FAINT ITEMS = AVAILABLE, NOT INSTALLED
         </Label>
       )}
     </svg>
   );
 }
 
+/* -------------------------------------------------------------- survivor */
+
 /** Feet position of the standing survivor for each spot. */
 const SPOTS: Record<OccupantSpot, { x: number; y: number }> = {
-  bed: { x: 150, y: FLOOR_Y },
-  table: { x: 224, y: FLOOR_Y },
-  center: { x: 360, y: FLOOR_Y },
-  stores: { x: 470, y: FLOOR_Y },
-  water: { x: 655, y: FLOOR_Y },
-  power: { x: 740, y: FLOOR_Y },
+  bed: { x: 150, y: FLOOR },
+  table: { x: 236, y: FLOOR },
+  center: { x: 600, y: FLOOR },
+  stores: { x: 300, y: FLOOR },
+  water: { x: 660, y: FLOOR },
+  power: { x: 712, y: FLOOR },
   // Foot of the access ladder: surface kit is serviced from the shaft, not outside.
-  hatch: { x: 196, y: FLOOR_Y },
+  hatch: { x: 230, y: FLOOR },
 };
 
+/** What the survivor does once they reach a spot. */
+const SPOT_POSE: Record<OccupantSpot, Pose> = {
+  bed: 'stand',
+  table: 'reach',
+  center: 'stand',
+  stores: 'reach',
+  water: 'carry',
+  power: 'reach',
+  hatch: 'stand',
+};
+
+const HATCH_TOP = { x: 196, y: GROUND_Y - 2 };
+const OFF_SCREEN = { x: -60, y: GROUND_Y - 2 };
+
+const OUTSIDE: Outfit = { ...SURVIVOR, hood: '#3b3f47', pack: '#8a6a42' };
+delete OUTSIDE.hat;
+
 /**
- * The survivor. Standing figures glide between spots (CSS transition) and swing their legs while
- * the move lasts; asleep or dead, they lie on the bed; away, they head off across the surface.
+ * The survivor. They walk between spots (CSS transition, legs swinging) and only take up the
+ * spot's pose once there; asleep or dead, they lie on the lower bunk; away, they cross the surface.
  */
 function Occupant({ model }: { model: ShelterViewModel }) {
   const occ = model.occupant;
-  const color = !occ.alive
-    ? C.faint
-    : occ.condition === 'critical'
-      ? C.danger
-      : occ.condition === 'poor'
-        ? C.accent
-        : C.light;
-
-  // The standing figure stays mounted while asleep, parked by the bed and hidden: on waking it
-  // gets up and walks from there (a fresh element would slide in from the corner of the view).
   const lying = occ.asleep || !occ.alive;
-  const lyingFigure = (
-    <g>
-      <title>{!occ.alive ? 'Deceased' : 'Sleeping'}</title>
-      <g fill={color}>
-        <circle cx="92" cy={FLOOR_Y - 48} r="9" />
-        <rect x="104" y={FLOOR_Y - 54} width="78" height="16" rx="7" />
-      </g>
-      {occ.alive && (
-        <text x="120" y={FLOOR_Y - 72} className={styles.zzz}>
-          z z
-        </text>
-      )}
-    </g>
-  );
-  const spot = occ.away ? { x: 40, y: GROUND_Y } : lying ? SPOTS.bed : SPOTS[occ.spot];
-  const scale = spot.y === GROUND_Y ? 0.62 : 1;
+  const target = occ.away ? 'away' : occ.spot;
+  const [arrived, setArrived] = useState(target);
+  useEffect(() => {
+    const id = setTimeout(() => setArrived(target), 1400);
+    return () => clearTimeout(id);
+  }, [target]);
+
+  const outfit = occ.away || arrived === 'away' ? OUTSIDE : SURVIVOR;
+  const pose: Pose = occ.away || arrived !== target ? 'stand' : SPOT_POSE[occ.spot];
+  const t = personTris(outfit, pose, 3);
+  const lyingT = personTris(occ.alive ? SURVIVOR : greyed(SURVIVOR), 'stand', 3);
+
+  // The standing figure stays mounted while lying down, parked by the bed and hidden: on waking it
+  // gets up and walks from there (a fresh element would slide in from the corner of the view).
+  // Going out: up the ladder to the hatch, then off the left edge of the view (searching, so
+  // out of sight). Coming back: in from the edge to the hatch, then down to the spot.
+  const atHatch = occ.away !== (arrived === 'away');
+  const outside = occ.away || atHatch;
+  const spot = atHatch ? HATCH_TOP : occ.away ? OFF_SCREEN : lying ? SPOTS.bed : SPOTS[occ.spot];
+  const scale = outside ? PERSON_SCALE * 0.55 : PERSON_SCALE;
+  const marker =
+    occ.alive && occ.condition !== 'good'
+      ? occ.condition === 'critical'
+        ? C.danger
+        : C.accent
+      : null;
   return (
     <>
-      {lying && lyingFigure}
+      {lying && (
+        <g>
+          <title>{!occ.alive ? 'Deceased' : 'Sleeping'}</title>
+          <g transform={`translate(170 ${FLOOR - 66}) rotate(-90) scale(0.52)`}>
+            <Tris tris={[...lyingT.legL, ...lyingT.legR, ...lyingT.body]} />
+          </g>
+          {occ.alive && <Tris tris={box(116, FLOOR - 62, 54, 12, '#5d6b57')} />}
+          {occ.alive && (
+            <text x="132" y={FLOOR - 82} className={styles.zzz}>
+              z z
+            </text>
+          )}
+        </g>
+      )}
       <g
         className={styles.person}
         visibility={lying ? 'hidden' : 'visible'}
         style={{ transform: `translate(${spot.x}px, ${spot.y}px) scale(${scale})` }}
       >
-        <title>{occ.away ? 'Outside, searching for supplies' : 'Awake'}</title>
+        <title>{outside ? 'Outside, searching for supplies' : 'Awake'}</title>
         {/* Keyed by spot so the stride animation replays on every move. */}
-        <g key={`${occ.spot}-${occ.away ? 'away' : 'in'}`} fill={color} className={styles.body}>
-          <circle cx="0" cy="-96" r="11" />
-          <path d="M-10 -82h20l4 44h-28z" />
-          <path className={styles.legL} d="M-8 -38l-2 38h8l4-36z" />
-          <path className={styles.legR} d="M8 -38l2 38h-8l-4-36z" />
-          <path
-            d="M-10 -80l-12 30M10 -80l12 30"
-            stroke={color}
-            strokeWidth="6"
-            strokeLinecap="round"
-          />
-          {occ.away && <rect x="8" y="-84" width="16" height="30" rx="4" fill={C.accentMuted} />}
+        <g key={target} className={styles.body}>
+          <g className={styles.legL}>
+            <Tris tris={t.legL} />
+          </g>
+          <g className={styles.legR}>
+            <Tris tris={t.legR} />
+          </g>
+          <Tris tris={t.body} />
+          {marker && (
+            <polygon points="0,-236 9,-224 0,-212 -9,-224" fill={marker}>
+              <title>
+                {occ.condition === 'critical' ? 'In critical condition' : 'In poor condition'}
+              </title>
+            </polygon>
+          )}
         </g>
-        {occ.away && (
-          <text x="30" y="-120" className={styles.awayLabel}>
-            SEARCHING
-          </text>
-        )}
       </g>
     </>
   );
