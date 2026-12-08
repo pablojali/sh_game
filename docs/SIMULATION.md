@@ -160,8 +160,8 @@ same sweeps and drops happen; you just have to be lucky to be outside at the rig
 | careless  | balanced kit, full rations, heating on, little sleep     | 99       | 0       | 1    |
 | listener  | balanced kit + radio, goes out on announced sweeps/drops | 37       | 55      | 8    |
 
-Budgets grow with the difficulty (`data/scenarios/index.json`): earthquake 5,000 cr, flood 9,000,
-pandemic 14,000, nuclear fallout 20,000, volcanic eruption 26,000.
+Budgets grow with the difficulty (`data/scenarios/index.json`): earthquake 5,000 cr, tsunami 9,000,
+meteor strike 14,000, nuclear fallout 20,000, volcanic eruption 26,000.
 The earthquake is the easiest disaster (difficulty 1 of 5): a sensible kit is enough, but the
 20-day lockdown means food and water must be bought — the free emergency rations do not last. Going
 outside is a gamble even when the radio says help is near.
