@@ -17,14 +17,34 @@ export function EventLog({
   const entries = events.filter((e) => e.category !== 'radio');
   const last = entries.at(-1)?.seq;
 
+  // Follow the newest entry unless the player scrolled up to read older ones; also when the panel
+  // changes size (layout settling, window resize).
+  const stick = useRef(true);
   useEffect(() => {
     const list = listRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
+    if (list && stick.current) list.scrollTop = list.scrollHeight;
   }, [last]);
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (stick.current) list.scrollTop = list.scrollHeight;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <Panel label="Event log" className={styles.panel}>
-      <ol ref={listRef} className={styles.list} aria-live="polite">
+      <ol
+        ref={listRef}
+        className={styles.list}
+        aria-live="polite"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          stick.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 8;
+        }}
+      >
         {entries.map((entry) => {
           const ts = logTimestamp(entry.tick, content);
           return (

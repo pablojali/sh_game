@@ -241,6 +241,7 @@
       "careBelowHealth": 35,
       "careIntervalHours": 72,
       "careHealthGain": 5,
+      "manualHealthGain": 8,
       "treatedIllnessDurationFactor": 0.5
     }
   },

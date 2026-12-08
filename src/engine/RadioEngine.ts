@@ -1,5 +1,10 @@
 import type { RadioSpeaker } from '../types/event.types.ts';
-import type { DayWindow, SimulationContent, SimulationState } from '../types/simulation.types.ts';
+import type {
+  DayWindow,
+  SimulationContent,
+  SimulationState,
+  SituationReport,
+} from '../types/simulation.types.ts';
 import type { LogDraft } from './log.ts';
 import { isOperational } from './equipment.ts';
 import { lockdownDays } from './lockdown.ts';
@@ -111,7 +116,7 @@ function dateLabel(day: number, content: SimulationContent): string {
  * out on the next one, so every report is heard once and in order (unless the radio is silent
  * past the end of the scenario). Other evenings fall back to forecasts and survivor chatter.
  */
-function dueReport(day: number, heard: number, content: SimulationContent): string | null {
+function dueReport(day: number, heard: number, content: SimulationContent): SituationReport | null {
   const { early, middle, late } = content.radio.situation;
   const all = [...early, ...middle, ...late];
   const next = all[heard];
@@ -201,7 +206,10 @@ export function stepRadio(
   const report = dueReport(day, draft.radio.reportsHeard ?? 0, content);
   if (report) {
     draft.radio.reportsHeard = (draft.radio.reportsHeard ?? 0) + 1;
-    return [broadcast('Radio: situation report', report, false, 'anchor')];
+    // The general reads damage and emergency bulletins; the anchor, everyday news.
+    const title =
+      report.speaker === 'general' ? 'Radio: emergency bulletin' : 'Radio: situation report';
+    return [broadcast(title, report.text, false, report.speaker)];
   }
   if (day % cfg.chatterEveryDays !== 0) return [];
   if (hashRandom(seed, 'forecast', day) < 0.3) {

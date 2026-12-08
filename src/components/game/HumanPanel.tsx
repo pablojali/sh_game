@@ -1,11 +1,28 @@
-import { bodyTemperatureLevel, levelHigherBetter, levelLowerBetter } from '@/engine';
-import type { HumanState } from '@/types/human.types';
+import {
+  bodyTemperatureLevel,
+  levelHigherBetter,
+  levelLowerBetter,
+  medicalBlocker,
+} from '@/engine';
+import type { SimulationContent, SimulationState } from '@/types/simulation.types';
+import { useGameStore } from '@/app/game/gameContext';
+import { Icon } from '@/components/icons/Icon';
 import { formatPercent, formatTemperature } from '@/app/format';
 import { Meter } from '@/components/common/Meter';
 import { Panel } from '@/components/common/Panel';
 import styles from './panels.module.css';
 
-export function HumanPanel({ human }: { human: HumanState }) {
+export function HumanPanel({
+  game,
+  content,
+}: {
+  game: SimulationState;
+  content: SimulationContent;
+}) {
+  const store = useGameStore();
+  const human = game.human;
+  const units = game.resources.medicalUnits;
+  const blocker = medicalBlocker(game, content);
   return (
     <Panel label="Survivor" className={styles.panel}>
       <div className={styles.tags}>
@@ -84,6 +101,19 @@ export function HumanPanel({ human }: { human: HumanState }) {
           level={bodyTemperatureLevel(human.bodyTemperature)}
         />
       </div>
+      <button
+        type="button"
+        className={styles.outside}
+        disabled={blocker !== null}
+        title={
+          blocker ??
+          `Treats any untreated illness or wound and restores ${String(content.config.human.medical.manualHealthGain)} health.`
+        }
+        onClick={() => store.takeMedical()}
+      >
+        <Icon name="medical" size={16} />
+        Use medical unit ({units})
+      </button>
     </Panel>
   );
 }

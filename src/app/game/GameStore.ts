@@ -8,6 +8,7 @@ import {
   INITIAL_PLAYBACK,
   serializeGame,
   setDecisions,
+  takeMedicalUnit,
   ticksForElapsed,
   type PlaybackSpeed,
   type PlaybackState,
@@ -147,6 +148,13 @@ export class GameStore {
     const game = this.#snapshot.game;
     if (!game) return;
     this.#set({ game: goOutside(game, this.#content) });
+  }
+
+  /** Uses one medical unit now, if anything needs it. */
+  takeMedical(): void {
+    const game = this.#snapshot.game;
+    if (!game) return;
+    this.#set({ game: takeMedicalUnit(game, this.#content) });
   }
 
   stepHour(): void {

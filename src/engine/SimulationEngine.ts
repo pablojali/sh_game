@@ -22,7 +22,9 @@ import {
 import { stepRadio } from './RadioEngine.ts';
 import { checkThresholds, rollEvents } from './EventEngine.ts';
 import {
+  applyManualCare,
   applyMedicalCare,
+  medicalBlocker,
   canWork,
   createInitialHuman,
   effectiveActivity,
@@ -213,9 +215,7 @@ export function setDecisions(
   const decisions = sanitizeDecisions(requested, state, content);
   const previous = state.decisionHistory.find((record) => record.tick === state.tick);
   const history = state.decisionHistory.filter((record) => record.tick !== state.tick);
-  const record = previous?.goOutside
-    ? { tick: state.tick, decisions, goOutside: true }
-    : { tick: state.tick, decisions };
+  const record = { ...previous, tick: state.tick, decisions };
   return { ...state, decisions, decisionHistory: [...history, record] };
 }
 
@@ -247,6 +247,30 @@ export function goOutside(state: SimulationState, content: SimulationContent): S
   draft.decisionHistory = [
     ...draft.decisionHistory.filter((record) => record.tick !== draft.tick),
     { tick: draft.tick, decisions: { ...draft.decisions }, goOutside: true },
+  ];
+  return draft;
+}
+
+/**
+ * The player uses a medical unit now. Recorded in the decision history for replays.
+ * Unchanged state if not allowed (see `medicalBlocker`).
+ */
+export function takeMedicalUnit(
+  state: SimulationState,
+  content: SimulationContent,
+): SimulationState {
+  if (medicalBlocker(state, content)) return state;
+  const draft = structuredClone(state);
+  appendLog(draft, [applyManualCare(draft, content)], content.config.events.logLimit);
+  const previous = draft.decisionHistory.find((record) => record.tick === draft.tick);
+  draft.decisionHistory = [
+    ...draft.decisionHistory.filter((record) => record.tick !== draft.tick),
+    {
+      ...previous,
+      tick: draft.tick,
+      decisions: { ...draft.decisions },
+      useMedical: (previous?.useMedical ?? 0) + 1,
+    },
   ];
   return draft;
 }
@@ -459,6 +483,7 @@ export function replay(
     const record = byTick.get(state.tick);
     if (record) state = setDecisions(state, record.decisions, content);
     if (record?.goOutside) state = goOutside(state, content);
+    for (let i = 0; i < (record?.useMedical ?? 0); i++) state = takeMedicalUnit(state, content);
     const next = byTick.keys();
     // Advance until the next recorded decision (or the target tick) in one batch.
     let stop = untilTick;

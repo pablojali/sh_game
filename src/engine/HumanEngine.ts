@@ -341,6 +341,54 @@ export function applyMedicalCare(draft: SimulationState, content: SimulationCont
   return logs;
 }
 
+/** Why a medical unit cannot be used by hand right now, or null if it can. */
+export function medicalBlocker(state: SimulationState, content: SimulationContent): string | null {
+  const human = state.human;
+  if (state.status !== 'running' || !human.alive) return 'The game is over.';
+  if (state.expedition) return 'You are outside.';
+  if (state.resources.medicalUnits < 1) return 'No medical units left.';
+  const untreatedIllness = human.illness !== null && !human.illness.treated;
+  const untreatedInjury = human.injury >= 1 && !human.injuryTreated;
+  if (!untreatedIllness && !untreatedInjury && human.health >= 99)
+    return 'Nothing to treat: you are in good health.';
+  void content;
+  return null;
+}
+
+/**
+ * The player uses one medical unit: it treats an untreated illness and dresses untreated
+ * wounds, and restores a little health. Mutates the draft; check `medicalBlocker` first.
+ */
+export function applyManualCare(draft: SimulationState, content: SimulationContent): LogDraft {
+  const human = draft.human;
+  const med = content.config.human.medical;
+  consumeMedicalUnit(draft.resources);
+  const done: string[] = [];
+  if (human.illness && !human.illness.treated) {
+    human.illness.treated = true;
+    human.illness.remainingHours = Math.ceil(
+      human.illness.remainingHours * med.treatedIllnessDurationFactor,
+    );
+    done.push(`${human.illness.name.toLowerCase()} treated`);
+  }
+  if (human.injury >= 1 && !human.injuryTreated) {
+    human.injuryTreated = true;
+    done.push('wounds dressed');
+  }
+  const before = human.health;
+  human.health = clampPercent(human.health + med.manualHealthGain);
+  const gained = Math.round(human.health - before);
+  if (gained > 0) done.push(`health +${String(gained)}`);
+  return {
+    eventId: 'manual-care',
+    title: 'Medical unit used',
+    message: `You took care of yourself: ${done.join(', ') || 'no change'}.`,
+    severity: 'info',
+    category: 'health',
+    origin: 'player',
+  };
+}
+
 /** Ends illnesses whose course has run. */
 export function resolveIllness(human: HumanState): LogDraft[] {
   if (!human.illness || human.illness.remainingHours > 0) return [];

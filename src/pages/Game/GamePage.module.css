@@ -36,16 +36,18 @@
 
 .right {
   padding-top: var(--space-2);
+  overflow-y: auto;
 }
 
 .left > *,
-.right > :first-child {
+.right > :last-child {
   flex: none;
 }
 
-.right > :last-child {
+/* The event log sits on top and takes the free height (at least half the column). */
+.right > :first-child {
   flex: 1;
-  min-height: 140px;
+  min-height: max(50%, 220px);
 }
 
 .view {
@@ -173,7 +175,7 @@
     overflow: visible;
   }
 
-  .right > :last-child {
-    max-height: 360px;
+  .right > :first-child {
+    max-height: 420px;
   }
 }

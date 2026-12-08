@@ -37,34 +37,106 @@
   "lockdownLifted": "This is General Inés Duarte, Army Rescue Command. From tomorrow at dawn the surface is open again. Aftershocks continue: go out only by daylight and only if you must. Our teams will start sweeping the districts in the coming days.",
   "situation": {
     "early": [
-      "The central hospital has lost its east wing; patients are being treated in the car park under floodlights. Do not try to reach it on foot.",
-      "The Ninth Avenue bridge and the rail viaduct have collapsed. The river now splits the city in two.",
-      "Fire crews report more than forty fires burning in the old town, fed by broken gas mains. The smoke will drift north tonight.",
-      "Three schools in the western districts have collapsed. The day had not started; most of the buildings were empty.",
-      "The water treatment plant is offline. Tap water, where it still runs, is not safe to drink. Do not drink it.",
-      "The power grid is down across the whole metropolitan area. Engineers say weeks, not days.",
-      "Official figures: more than twelve thousand buildings damaged, four thousand destroyed. These numbers will rise.",
-      "The airport runway is cracked along its length. Relief flights are being diverted to the military base in the hills."
+      {
+        "speaker": "general",
+        "text": "The central hospital has lost its east wing; patients are being treated in the car park under floodlights. Do not try to reach it on foot."
+      },
+      {
+        "speaker": "general",
+        "text": "The Ninth Avenue bridge and the rail viaduct have collapsed. The river now splits the city in two."
+      },
+      {
+        "speaker": "general",
+        "text": "Fire crews report more than forty fires burning in the old town, fed by broken gas mains. The smoke will drift north tonight."
+      },
+      {
+        "speaker": "general",
+        "text": "Three schools in the western districts have collapsed. The day had not started; most of the buildings were empty."
+      },
+      {
+        "speaker": "general",
+        "text": "The water treatment plant is offline. Tap water, where it still runs, is not safe to drink. Do not drink it."
+      },
+      {
+        "speaker": "general",
+        "text": "The power grid is down across the whole metropolitan area. Engineers say weeks, not days."
+      },
+      {
+        "speaker": "general",
+        "text": "Official figures: more than twelve thousand buildings damaged, four thousand destroyed. These numbers will rise."
+      },
+      {
+        "speaker": "general",
+        "text": "The airport runway is cracked along its length. Relief flights are being diverted to the military base in the hills."
+      }
     ],
     "middle": [
-      "Field hospitals are open at the stadium and at the university sports hall. They are full.",
-      "Engineers have closed the northern ring road: three overpasses are unsafe. Convoys are using the coast road.",
-      "The fires in the old town are out. Nineteen blocks are gone. Teams are searching the rubble by hand.",
-      "Looting has been reported in the shopping district. The army has set a curfew from sunset to dawn.",
-      "The water company has restored one reservoir. Distribution points will open in the eastern districts first.",
-      "Aftershock activity is falling, but damaged buildings are still coming down. Keep away from anything with cracks.",
-      "The children's hospital has been evacuated by helicopter to the coast. All patients are safe.",
-      "The rubble crews have reached the central station. They report survivors in the underground platforms."
+      {
+        "speaker": "general",
+        "text": "Field hospitals are open at the stadium and at the university sports hall. They are full."
+      },
+      {
+        "speaker": "general",
+        "text": "Engineers have closed the northern ring road: three overpasses are unsafe. Convoys are using the coast road."
+      },
+      {
+        "speaker": "general",
+        "text": "The fires in the old town are out. Nineteen blocks are gone. Teams are searching the rubble by hand."
+      },
+      {
+        "speaker": "general",
+        "text": "Looting has been reported in the shopping district. The army has set a curfew from sunset to dawn."
+      },
+      {
+        "speaker": "anchor",
+        "text": "The water company has restored one reservoir. Distribution points will open in the eastern districts first."
+      },
+      {
+        "speaker": "general",
+        "text": "Aftershock activity is falling, but damaged buildings are still coming down. Keep away from anything with cracks."
+      },
+      {
+        "speaker": "anchor",
+        "text": "The children's hospital has been evacuated by helicopter to the coast. All patients are safe."
+      },
+      {
+        "speaker": "anchor",
+        "text": "The rubble crews have reached the central station. They report survivors in the underground platforms."
+      }
     ],
     "late": [
-      "Power is back in the hospital district and along the main avenue. Other areas will follow.",
-      "The first temporary bridge across the river opened this morning. Rescue convoys can now reach the southern districts.",
-      "Two schools in the east have reopened as shelters, with hot meals twice a day.",
-      "The water company says tap water in the eastern districts is safe again. Boil it if you can.",
-      "Rescue teams have now searched most of the city. If you are still underground, listen for the sweeps and be ready.",
-      "Officials are preparing the return. Buildings are being marked: green to enter, yellow with care, red to be demolished.",
-      "The city has held a minute of silence for the victims. The names are being read on this frequency each morning.",
-      "The last aftershocks are weak. Seismologists say the worst is over."
+      {
+        "speaker": "anchor",
+        "text": "Power is back in the hospital district and along the main avenue. Other areas will follow."
+      },
+      {
+        "speaker": "anchor",
+        "text": "The first temporary bridge across the river opened this morning. Rescue convoys can now reach the southern districts."
+      },
+      {
+        "speaker": "anchor",
+        "text": "Two schools in the east have reopened as shelters, with hot meals twice a day."
+      },
+      {
+        "speaker": "anchor",
+        "text": "The water company says tap water in the eastern districts is safe again. Boil it if you can."
+      },
+      {
+        "speaker": "general",
+        "text": "Rescue teams have now searched most of the city. If you are still underground, listen for the sweeps and be ready."
+      },
+      {
+        "speaker": "anchor",
+        "text": "Officials are preparing the return. Buildings are being marked: green to enter, yellow with care, red to be demolished."
+      },
+      {
+        "speaker": "anchor",
+        "text": "The city has held a minute of silence for the victims. The names are being read on this frequency each morning."
+      },
+      {
+        "speaker": "anchor",
+        "text": "The last aftershocks are weak. Seismologists say the worst is over."
+      }
     ]
   }
 }

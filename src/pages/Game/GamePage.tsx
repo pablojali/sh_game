@@ -46,7 +46,7 @@ export function GamePage() {
 
       <div className={styles.layout}>
         <div className={styles.left}>
-          <HumanPanel human={game.human} />
+          <HumanPanel game={game} content={content} />
           <ShelterPanel game={game} content={content} />
           <RadioPanel game={game} content={content} />
         </div>
@@ -79,8 +79,8 @@ export function GamePage() {
         </div>
 
         <div className={styles.right}>
-          <DecisionPanel game={game} content={content} />
           <EventLog events={game.events} content={content} />
+          <DecisionPanel game={game} content={content} />
         </div>
       </div>
 
