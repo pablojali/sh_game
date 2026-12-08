@@ -11,11 +11,13 @@ import { advance, createGame, setDecisions } from '../SimulationEngine.ts';
 /**
  * The earthquake stretched to a year with a generous budget: engine tests exercise long-run
  * mechanics (seasons, wear, schedules) and a full kit, independent of the shipped difficulty.
+ * No lockdown, so trips can be tested from the first day (see lockdown.test.ts for the rule).
  */
 export const defaultContent: SimulationContent = (() => {
   const c = structuredClone(earthquake);
   c.scenario.durationDays = 365;
   c.scenario.defaultBudget = 20000;
+  c.config.expedition.lockdownFraction = 0;
   c.config.radio.sweeps.firstDay = 45;
   c.config.radio.sweeps.gapDays = [40, 70];
   c.config.radio.drops.firstDay = 10;

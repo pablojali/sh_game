@@ -17,14 +17,17 @@ earthquake 60 days / 5,000 cr, flood 120 / 9,000, pandemic 180 / 14,000, nuclear
 2. **Prepare** — spend the disaster's budget (5,000 credits for the earthquake) on installations (solar panels, batteries, rain
    collector, ventilation, generator, medical supplies, radio) and on food and water (little, medium or
    lots). Each has limits and upkeep; nothing guarantees survival.
-3. **Survive** — the earthquake hits. Set standing orders (rations, activity, sleep, heating,
+3. **Survive** — a news anchor tells what happened in a short narrated intro (click to advance),
+   then the earthquake hits. The first third of the time (20 days) the hatch stays sealed: nobody
+   goes out, whatever runs out. Set standing orders (rations, activity, sleep, heating,
    ventilation, maintenance target) and advance time by the hour, the day, or with play /
    fast-forward. Playback pauses itself on critical events.
-   When food or water runs out you are forced to go outside: you may come back with supplies, with
+   After that, when food or water runs out you are forced to go outside: you may come back with supplies, with
    nothing or hurt — or be rescued, or never come back.
    With a working **radio** you hear the search team every evening: it announces rescue sweeps
-   and supply drops in your district. Press **Go outside** to meet them — the right day makes a
-   rescue or a good find far more likely.
+   and supply drops in your district; each message pops up with the speaker — the anchor for the
+   weather and news, the army general for rescues and drops. Press **Go outside** (and confirm) to meet them — the right day makes a
+   rescue or a good find far more likely. Every return pops up with what happened outside.
 4. The game autosaves locally each simulated day (and when you pause or leave the tab); no account
    is needed. Reload and choose **Continue**.
 

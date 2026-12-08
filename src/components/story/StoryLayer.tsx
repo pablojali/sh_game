@@ -1,0 +1,78 @@
+import { useEffect, useRef, useState } from 'react';
+import { useGameStore } from '@/app/game/gameContext';
+import { Button } from '@/components/common/Button';
+import { introByScenario } from '@/data/content';
+import { lockdownDays } from '@/engine';
+import type { EventLogEntry } from '@/types/event.types';
+import type { SimulationContent, SimulationState } from '@/types/simulation.types';
+import { storyFor } from './eventStory';
+import { IntroSequence } from './IntroSequence';
+import { StoryDialog } from './StoryDialog';
+
+const lastSeq = (game: SimulationState) => game.events.at(-1)?.seq ?? 0;
+
+/**
+ * Story popups over the game: the opening sequence of a new game, then radio messages and trips
+ * outside as they happen. Playback pauses while a popup is open and resumes when the last closes.
+ */
+export function StoryLayer({
+  game,
+  content,
+  introPending,
+}: {
+  game: SimulationState;
+  content: SimulationContent;
+  introPending: boolean;
+}) {
+  const store = useGameStore();
+  const seen = useRef({ seed: game.seed, seq: lastSeq(game) });
+  const [queue, setQueue] = useState<EventLogEntry[]>([]);
+
+  useEffect(() => {
+    if (seen.current.seed !== game.seed) {
+      seen.current = { seed: game.seed, seq: lastSeq(game) };
+      return;
+    }
+    const fresh = game.events.filter(
+      (e) => e.seq > seen.current.seq && storyFor(e, content) !== null,
+    );
+    seen.current.seq = lastSeq(game);
+    if (fresh.length === 0) return;
+    store.holdForStory();
+    setQueue((q) => [...q, ...fresh]);
+  }, [game, content, store]);
+
+  if (introPending) {
+    const slides = introByScenario[content.scenario.id] ?? [];
+    return (
+      <IntroSequence
+        slides={slides}
+        values={{ days: content.scenario.durationDays, lockdown: lockdownDays(content) }}
+        onDone={() => store.finishIntro()}
+      />
+    );
+  }
+
+  const current = queue[0];
+  const story = current ? storyFor(current, content) : null;
+  if (!story) return null;
+
+  const dismiss = () => {
+    const rest = queue.slice(1);
+    setQueue(rest);
+    if (rest.length === 0) store.releaseStory();
+  };
+  const more = queue.length - 1;
+
+  return (
+    <StoryDialog
+      {...story}
+      footer={more > 0 ? `${String(more)} more` : undefined}
+      actions={
+        <Button data-autofocus onClick={dismiss}>
+          {story.speaker ? 'Over and out' : 'Continue'}
+        </Button>
+      }
+    />
+  );
+}

@@ -1,0 +1,66 @@
+import { logTimestamp } from '@/engine';
+import type { EventLogEntry } from '@/types/event.types';
+import type { SimulationContent } from '@/types/simulation.types';
+import type { SceneId } from '@/types/story.types';
+import type { StoryDialogProps } from './StoryDialog';
+
+export type EventStory = Pick<
+  StoryDialogProps,
+  'scene' | 'speaker' | 'kicker' | 'title' | 'text' | 'tone'
+>;
+
+const OUTCOME_SCENES: Record<string, SceneId> = {
+  'expedition-cache': 'cache',
+  'expedition-supplies': 'supplies',
+  'expedition-scraps': 'scraps',
+  'expedition-nothing': 'nothing',
+  'expedition-injured': 'injured',
+  'expedition-rescued': 'rescued',
+  'expedition-killed': 'killed',
+};
+
+/**
+ * The log entries that interrupt play with a popup: radio broadcasts, the end of the lockdown,
+ * forced departures and every return from outside. (A trip the player chose was already
+ * confirmed in a dialog, so its departure is not repeated.)
+ */
+export function storyFor(event: EventLogEntry, content: SimulationContent): EventStory | null {
+  const when = logTimestamp(event.tick, content);
+  const stamp = `${when.date} · ${when.time}`;
+  if (event.category === 'radio') {
+    const title = event.title.replace(/^Radio:?\s*/, '');
+    // Scripted lines may repeat the title ("Weather: …"); the popup already shows it.
+    const text = title
+      ? event.message.replace(new RegExp(`^${title}:\\s*`, 'i'), '')
+      : event.message;
+    return {
+      speaker: event.speaker ?? 'anchor',
+      kicker: `Radio · ${stamp}`,
+      title: title || undefined,
+      text: text.charAt(0).toUpperCase() + text.slice(1),
+    };
+  }
+  if (event.eventId === 'lockdown-over') {
+    return { scene: 'hatch', kicker: stamp, title: event.title, text: event.message, tone: 'good' };
+  }
+  if (event.eventId === 'expedition-depart' && event.origin !== 'player') {
+    return {
+      scene: 'outside',
+      kicker: stamp,
+      title: event.title,
+      text: event.message,
+      tone: 'bad',
+    };
+  }
+  const scene = OUTCOME_SCENES[event.eventId];
+  if (scene) {
+    return {
+      scene,
+      kicker: `Back from outside · ${stamp}`,
+      title: event.title,
+      text: event.message,
+      tone: event.severity === 'critical' ? 'bad' : 'good',
+    };
+  }
+  return null;
+}

@@ -124,6 +124,8 @@ export interface RadioScript {
   sweepToday: string[];
   dropAnnounce: string[];
   chatter: string[];
+  /** Broadcast by the general the evening before the hatch may open. */
+  lockdownLifted: string;
   forecastRain: string[];
   forecastDry: string[];
 }

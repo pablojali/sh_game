@@ -175,7 +175,7 @@
       "wearPerUse": 0,
       "humiditySensitive": true
     },
-    "quakeVulnerability": 0.6,
+    "quakeVulnerability": 0.3,
     "maintainable": true
   },
   {

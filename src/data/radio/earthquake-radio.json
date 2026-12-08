@@ -33,5 +33,6 @@
     "Weather: rain expected tomorrow across the region.",
     "Forecast for tomorrow: overcast with steady rain."
   ],
-  "forecastDry": ["Weather: dry and clear tomorrow.", "Forecast for tomorrow: no rain expected."]
+  "forecastDry": ["Weather: dry and clear tomorrow.", "Forecast for tomorrow: no rain expected."],
+  "lockdownLifted": "This is General Inés Duarte, Army Rescue Command. From tomorrow at dawn the surface is open again. Aftershocks continue: go out only by daylight and only if you must. Our teams will start sweeping the districts in the coming days."
 }
