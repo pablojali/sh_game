@@ -80,11 +80,11 @@ describe('GameStore story beats', () => {
       const store = new GameStore(defaultContent, createMemoryStorage());
       await store.init();
       store.startNewGame(3, []);
-      store.setSpeed('fast');
+      store.setSpeed('normal');
       store.holdForStory();
       expect(store.getSnapshot().playback.speed).toBe('paused');
       store.releaseStory();
-      expect(store.getSnapshot().playback.speed).toBe('fast');
+      expect(store.getSnapshot().playback.speed).toBe('normal');
 
       // Not playing when the popup arrived: stays paused.
       store.setSpeed('paused');

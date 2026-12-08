@@ -643,50 +643,54 @@ function Occupant({ model }: { model: ShelterViewModel }) {
         ? C.accent
         : C.light;
 
-  if (occ.asleep || !occ.alive) {
-    return (
-      <g>
-        <title>{!occ.alive ? 'Deceased' : 'Sleeping'}</title>
-        <g fill={color}>
-          <circle cx="92" cy={FLOOR_Y - 48} r="9" />
-          <rect x="104" y={FLOOR_Y - 54} width="78" height="16" rx="7" />
-        </g>
-        {occ.alive && (
-          <text x="120" y={FLOOR_Y - 72} className={styles.zzz}>
-            z z
-          </text>
-        )}
+  // The standing figure stays mounted while asleep, parked by the bed and hidden: on waking it
+  // gets up and walks from there (a fresh element would slide in from the corner of the view).
+  const lying = occ.asleep || !occ.alive;
+  const lyingFigure = (
+    <g>
+      <title>{!occ.alive ? 'Deceased' : 'Sleeping'}</title>
+      <g fill={color}>
+        <circle cx="92" cy={FLOOR_Y - 48} r="9" />
+        <rect x="104" y={FLOOR_Y - 54} width="78" height="16" rx="7" />
       </g>
-    );
-  }
-
-  const spot = occ.away ? { x: 40, y: GROUND_Y } : SPOTS[occ.spot];
-  const scale = spot.y === GROUND_Y ? 0.62 : 1;
-  return (
-    <g
-      className={styles.person}
-      style={{ transform: `translate(${spot.x}px, ${spot.y}px) scale(${scale})` }}
-    >
-      <title>{occ.away ? 'Outside, searching for supplies' : 'Awake'}</title>
-      {/* Keyed by spot so the stride animation replays on every move. */}
-      <g key={`${occ.spot}-${occ.away ? 'away' : 'in'}`} fill={color} className={styles.body}>
-        <circle cx="0" cy="-96" r="11" />
-        <path d="M-10 -82h20l4 44h-28z" />
-        <path className={styles.legL} d="M-8 -38l-2 38h8l4-36z" />
-        <path className={styles.legR} d="M8 -38l2 38h-8l-4-36z" />
-        <path
-          d="M-10 -80l-12 30M10 -80l12 30"
-          stroke={color}
-          strokeWidth="6"
-          strokeLinecap="round"
-        />
-        {occ.away && <rect x="8" y="-84" width="16" height="30" rx="4" fill={C.accentMuted} />}
-      </g>
-      {occ.away && (
-        <text x="30" y="-120" className={styles.awayLabel}>
-          SEARCHING
+      {occ.alive && (
+        <text x="120" y={FLOOR_Y - 72} className={styles.zzz}>
+          z z
         </text>
       )}
     </g>
+  );
+  const spot = occ.away ? { x: 40, y: GROUND_Y } : lying ? SPOTS.bed : SPOTS[occ.spot];
+  const scale = spot.y === GROUND_Y ? 0.62 : 1;
+  return (
+    <>
+      {lying && lyingFigure}
+      <g
+        className={styles.person}
+        visibility={lying ? 'hidden' : 'visible'}
+        style={{ transform: `translate(${spot.x}px, ${spot.y}px) scale(${scale})` }}
+      >
+        <title>{occ.away ? 'Outside, searching for supplies' : 'Awake'}</title>
+        {/* Keyed by spot so the stride animation replays on every move. */}
+        <g key={`${occ.spot}-${occ.away ? 'away' : 'in'}`} fill={color} className={styles.body}>
+          <circle cx="0" cy="-96" r="11" />
+          <path d="M-10 -82h20l4 44h-28z" />
+          <path className={styles.legL} d="M-8 -38l-2 38h8l4-36z" />
+          <path className={styles.legR} d="M8 -38l2 38h-8l-4-36z" />
+          <path
+            d="M-10 -80l-12 30M10 -80l12 30"
+            stroke={color}
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+          {occ.away && <rect x="8" y="-84" width="16" height="30" rx="4" fill={C.accentMuted} />}
+        </g>
+        {occ.away && (
+          <text x="30" y="-120" className={styles.awayLabel}>
+            SEARCHING
+          </text>
+        )}
+      </g>
+    </>
   );
 }

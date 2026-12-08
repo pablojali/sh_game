@@ -6,6 +6,7 @@ import { lockdownDays } from '@/engine';
 import type { EventLogEntry } from '@/types/event.types';
 import type { SimulationContent, SimulationState } from '@/types/simulation.types';
 import { storyFor } from './eventStory';
+import { EventToasts } from './EventToasts';
 import { IntroSequence } from './IntroSequence';
 import { StoryDialog } from './StoryDialog';
 
@@ -55,8 +56,6 @@ export function StoryLayer({
 
   const current = queue[0];
   const story = current ? storyFor(current, content) : null;
-  if (!story) return null;
-
   const dismiss = () => {
     const rest = queue.slice(1);
     setQueue(rest);
@@ -65,14 +64,19 @@ export function StoryLayer({
   const more = queue.length - 1;
 
   return (
-    <StoryDialog
-      {...story}
-      footer={more > 0 ? `${String(more)} more` : undefined}
-      actions={
-        <Button data-autofocus onClick={dismiss}>
-          {story.speaker ? 'Over and out' : 'Continue'}
-        </Button>
-      }
-    />
+    <>
+      <EventToasts game={game} content={content} />
+      {story && (
+        <StoryDialog
+          {...story}
+          footer={more > 0 ? `${String(more)} more` : undefined}
+          actions={
+            <Button data-autofocus onClick={dismiss}>
+              {story.speaker ? 'Over and out' : 'Continue'}
+            </Button>
+          }
+        />
+      )}
+    </>
   );
 }

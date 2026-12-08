@@ -162,6 +162,69 @@
   gap: var(--space-2);
 }
 
+.card[data-variant='radio'] {
+  border-color: var(--color-good);
+}
+
+.card[data-variant='radio'] .portrait {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 3px),
+    radial-gradient(circle at 50% 70%, rgba(127, 154, 116, 0.22), transparent 65%),
+    var(--color-surface-raised);
+}
+
+.onAir {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+
+.onAir .kicker {
+  margin: 0;
+  color: var(--color-good);
+}
+
+.radioIcon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--color-good);
+  border: 1px solid var(--color-good);
+  border-radius: var(--radius-sm);
+}
+
+.light {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  border-radius: 999px;
+}
+
+.light::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-danger);
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
 @keyframes fade {
   from {
     opacity: 0;
@@ -226,7 +289,8 @@
   .backdrop,
   .card,
   .text,
-  .picture {
+  .picture,
+  .light::before {
     animation: none;
   }
 }

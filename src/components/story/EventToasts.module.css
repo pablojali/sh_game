@@ -1,0 +1,142 @@
+.stack {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(340px, calc(100vw - 2 * var(--space-4)));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.toast {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-2);
+  align-items: start;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  border-left: 3px solid var(--color-text-muted);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  font-size: var(--text-xs);
+  pointer-events: auto;
+  animation: slide 220ms ease-out;
+}
+
+.toast[data-severity='warning'] {
+  border-left-color: var(--color-accent);
+}
+
+.toast[data-severity='critical'] {
+  border-left-color: var(--color-danger);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+}
+
+.toast[data-severity='warning'] .icon {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.toast[data-severity='critical'] .icon {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+/* Radio chatter: a different shape so it never reads as something that happened in the shelter. */
+.toast[data-kind='radio'] {
+  border-left-color: var(--color-good);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    var(--color-surface-raised);
+}
+
+.toast[data-kind='radio'] .icon {
+  border-radius: var(--radius-sm, 4px);
+  color: var(--color-good);
+  border-color: var(--color-good);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--color-text-muted);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.head strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.time {
+  flex: none;
+  font-family: var(--font-mono);
+  color: var(--color-text-faint);
+}
+
+.message {
+  line-height: 1.4;
+}
+
+.close {
+  padding: 0 4px;
+  font-size: var(--text-base);
+  line-height: 1;
+  color: var(--color-text-faint);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--color-text);
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+@media (max-height: 520px) {
+  .stack {
+    right: var(--space-2);
+    bottom: var(--space-2);
+    width: min(270px, 40vw);
+  }
+
+  .toast:nth-last-child(n + 3) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

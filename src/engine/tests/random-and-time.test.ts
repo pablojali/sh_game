@@ -81,13 +81,7 @@ describe('TimeEngine', () => {
     );
     expect(normal.ticks).toBe(2);
     expect(normal.playback.accumulatorMs).toBeCloseTo(cfg.playback.normal * 0.5);
-    const fast = ticksForElapsed(
-      { speed: 'fast', accumulatorMs: 0 },
-      cfg.playback.normal * 2.5,
-      cfg,
-    );
-    expect(fast.ticks).toBeGreaterThan(normal.ticks);
-    expect(ticksForElapsed({ speed: 'turbo', accumulatorMs: 0 }, 1e9, cfg, 48).ticks).toBe(48);
+    expect(ticksForElapsed({ speed: 'normal', accumulatorMs: 0 }, 1e9, cfg, 48).ticks).toBe(48);
   });
 
   it('advances exactly one hour or to the next day', () => {
