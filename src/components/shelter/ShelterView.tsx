@@ -852,6 +852,9 @@ const SPOT_POSE: Record<OccupantSpot, Pose> = {
   hatch: 'stand',
 };
 
+const HATCH_TOP = { x: 196, y: GROUND_Y - 2 };
+const OFF_SCREEN = { x: -60, y: GROUND_Y - 2 };
+
 const OUTSIDE: Outfit = { ...SURVIVOR, hat: undefined, hood: '#3b3f47', pack: '#8a6a42' };
 
 /**
@@ -868,15 +871,19 @@ function Occupant({ model }: { model: ShelterViewModel }) {
     return () => clearTimeout(id);
   }, [target]);
 
-  const outfit = occ.away ? OUTSIDE : SURVIVOR;
+  const outfit = occ.away || arrived === 'away' ? OUTSIDE : SURVIVOR;
   const pose: Pose = occ.away || arrived !== target ? 'stand' : SPOT_POSE[occ.spot];
   const t = personTris(outfit, pose, 3);
   const lyingT = personTris(occ.alive ? SURVIVOR : greyed(SURVIVOR), 'stand', 3);
 
   // The standing figure stays mounted while lying down, parked by the bed and hidden: on waking it
   // gets up and walks from there (a fresh element would slide in from the corner of the view).
-  const spot = occ.away ? { x: 40, y: GROUND_Y - 2 } : lying ? SPOTS.bed : SPOTS[occ.spot];
-  const scale = occ.away ? PERSON_SCALE * 0.55 : PERSON_SCALE;
+  // Going out: up the ladder to the hatch, then off the left edge of the view (searching, so
+  // out of sight). Coming back: in from the edge to the hatch, then down to the spot.
+  const atHatch = occ.away !== (arrived === 'away');
+  const outside = occ.away || atHatch;
+  const spot = atHatch ? HATCH_TOP : occ.away ? OFF_SCREEN : lying ? SPOTS.bed : SPOTS[occ.spot];
+  const scale = outside ? PERSON_SCALE * 0.55 : PERSON_SCALE;
   const marker =
     occ.alive && occ.condition !== 'good'
       ? occ.condition === 'critical'
@@ -904,7 +911,7 @@ function Occupant({ model }: { model: ShelterViewModel }) {
         visibility={lying ? 'hidden' : 'visible'}
         style={{ transform: `translate(${spot.x}px, ${spot.y}px) scale(${scale})` }}
       >
-        <title>{occ.away ? 'Outside, searching for supplies' : 'Awake'}</title>
+        <title>{outside ? 'Outside, searching for supplies' : 'Awake'}</title>
         {/* Keyed by spot so the stride animation replays on every move. */}
         <g key={target} className={styles.body}>
           <g className={styles.legL}>
@@ -922,11 +929,6 @@ function Occupant({ model }: { model: ShelterViewModel }) {
             </polygon>
           )}
         </g>
-        {occ.away && (
-          <text x="40" y="-230" className={styles.awayLabel} style={{ fontSize: 34 }}>
-            SEARCHING
-          </text>
-        )}
       </g>
     </>
   );
