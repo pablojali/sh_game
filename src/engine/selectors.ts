@@ -50,7 +50,7 @@ export interface ResourceView {
 
 export function resourceView(state: SimulationState, content: SimulationContent): ResourceView {
   const r = state.resources;
-  const caps = getCapacities(state.shelter.equipment, content);
+  const caps = getCapacities(state.shelter.equipment, content, state.shelter.salvage);
   const kcalPerDay =
     state.decisions.foodRation * content.config.human.nutrition.fullRationKcalPerDay;
   return {

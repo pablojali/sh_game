@@ -13,3 +13,4 @@ export {
   type PlaybackState,
 } from './TimeEngine.ts';
 export { inLockdown, lockdownDays } from './lockdown.ts';
+export { salvageOf } from './salvage.ts';

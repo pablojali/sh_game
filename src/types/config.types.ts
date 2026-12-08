@@ -9,6 +9,28 @@ interface Range {
   max: number;
 }
 
+/** Something a trip outside can bring back. Effects are applied once, when it arrives. */
+export interface SalvageItem {
+  id: string;
+  /** Lower-case, as it reads in a sentence ("a crank lantern"). */
+  name: string;
+  kg: number;
+  /** Relative chance among the items that would be useful right now. */
+  weight: number;
+  medicalUnits?: number;
+  /** Peak watts added to the shelter's solar supply. */
+  solarW?: number;
+  /** Watt-hours added to battery capacity. */
+  batteryWh?: number;
+  fuelL?: number;
+  /** Condition points restored to the most worn piece of equipment. */
+  repair?: number;
+  /** Light that needs no power: repairs keep their pace during outages. */
+  lantern?: boolean;
+  /** Installs a working radio, or replaces a broken one. */
+  radio?: boolean;
+}
+
 /** Entry in the disaster selection list (data/scenarios/index.json). */
 export interface ScenarioSummary {
   id: string;
@@ -325,6 +347,12 @@ export interface SimulationConfig {
     /** How full the pack comes back, as a fraction of `carryKg`. */
     findLoad: { cache: [number, number]; supplies: [number, number]; scraps: [number, number] };
     injury: [number, number];
+    /** Equipment found in the ruins: it takes room in the pack. */
+    salvage: {
+      /** Chance of finding something, by outcome. */
+      chance: { cache: number; supplies: number; scraps: number };
+      items: SalvageItem[];
+    };
   };
   thresholds: {
     lowWaterDays: number;

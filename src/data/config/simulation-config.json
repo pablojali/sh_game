@@ -340,7 +340,37 @@
       "supplies": [0.5, 0.85],
       "scraps": [0.15, 0.4]
     },
-    "injury": [12, 30]
+    "injury": [12, 30],
+    "salvage": {
+      "chance": { "cache": 0.6, "supplies": 0.35, "scraps": 0.12 },
+      "items": [
+        { "id": "medkit", "name": "first-aid kit", "kg": 1, "weight": 30, "medicalUnits": 2 },
+        { "id": "lantern", "name": "crank lantern", "kg": 0.5, "weight": 14, "lantern": true },
+        { "id": "crankRadio", "name": "crank radio", "kg": 1, "weight": 12, "radio": true },
+        {
+          "id": "toolkit",
+          "name": "box of tools and spare parts",
+          "kg": 2,
+          "weight": 14,
+          "repair": 40
+        },
+        {
+          "id": "foldingSolar",
+          "name": "folding solar panel",
+          "kg": 3,
+          "weight": 10,
+          "solarW": 100
+        },
+        {
+          "id": "powerStation",
+          "name": "portable power station",
+          "kg": 3.5,
+          "weight": 10,
+          "batteryWh": 500
+        },
+        { "id": "fuelCan", "name": "jerrycan of diesel", "kg": 4.5, "weight": 8, "fuelL": 5 }
+      ]
+    }
   },
   "radio": {
     "broadcastHour": 20,

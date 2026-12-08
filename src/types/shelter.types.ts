@@ -89,4 +89,16 @@ export interface ShelterState {
   seepage: number;
   generatorRunning: boolean;
   power: PowerSummary;
+  /** Kit brought back from trips outside (absent in older saves: nothing found). */
+  salvage?: SalvageState;
+}
+
+export interface SalvageState {
+  /** Peak solar watts from panels found outside. */
+  solarW: number;
+  /** Battery capacity added by power stations found outside. */
+  batteryWh: number;
+  lantern: boolean;
+  /** Names of the lasting items found, in order. */
+  found: string[];
 }

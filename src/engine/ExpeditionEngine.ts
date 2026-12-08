@@ -10,6 +10,7 @@ import type { LogDraft } from './log.ts';
 import type { RandomGenerator } from './RandomGenerator.ts';
 import { dropOnDay, sweepOnDay } from './RadioEngine.ts';
 import { deposit, getCapacities } from './ResourceEngine.ts';
+import { findSalvage } from './salvage.ts';
 
 /**
  * Forced trips outside.
@@ -159,12 +160,16 @@ export function maybeReturn(
   const outcome = drawOutcome(outcomeWeights(draft, content), rng);
   draft.expedition = null;
 
-  const caps = getCapacities(draft.shelter.equipment, content);
+  const caps = getCapacities(draft.shelter.equipment, content, draft.shelter.salvage);
   const r = draft.resources;
   // Whatever is out there, the survivor brings back only what fits in a pack (`carryKg`),
   // weighted towards what the shelter ran out of.
-  const find = (range: [number, number], food: boolean, water: boolean) => {
-    const kg = cfg.carryKg * rng.range(range[0], range[1]);
+  const find = (kind: 'cache' | 'supplies' | 'scraps', food: boolean, water: boolean) => {
+    const range = cfg.findLoad[kind];
+    const load = cfg.carryKg * rng.range(range[0], range[1]);
+    // Equipment found on the way goes in the pack first and leaves less room for supplies.
+    const item = findSalvage(draft, content, rng, kind, load);
+    const kg = Math.max(0, load - (item?.kg ?? 0));
     const waterShare = !water
       ? 0
       : !food
@@ -187,7 +192,8 @@ export function maybeReturn(
       kcal > 0 ? `${foodKg.toFixed(1)} kg of food (${kcal.toLocaleString('en-US')} kcal)` : '',
       liters > 0 ? `${liters.toFixed(1)} L of water` : '',
     ].filter(Boolean);
-    return parts.join(' and ') || 'nothing you could carry';
+    const supplies = parts.join(' and ') || 'nothing more you could carry';
+    return item ? `${supplies}. ${item.text.replace(/\.$/, '')}` : supplies;
   };
   const entry = (title: string, message: string, good: boolean): LogDraft => ({
     eventId: `expedition-${outcome}`,
@@ -205,7 +211,7 @@ export function maybeReturn(
       return [
         entry(
           'A sealed storeroom!',
-          `Under a collapsed supermarket you found an intact storeroom, more than you can carry. You fill your pack: ${find(cfg.findLoad.cache, true, true)}.`,
+          `Under a collapsed supermarket you found an intact storeroom, more than you can carry. You fill your pack: ${find('cache', true, true)}.`,
           true,
         ),
       ];
@@ -213,7 +219,7 @@ export function maybeReturn(
       return [
         entry(
           'Supplies found',
-          `Abandoned homes still had something to give. You bring back ${find(cfg.findLoad.supplies, true, true)}.`,
+          `Abandoned homes still had something to give. You bring back ${find('supplies', true, true)}.`,
           true,
         ),
       ];
@@ -224,7 +230,7 @@ export function maybeReturn(
       return [
         entry(
           'A few scraps',
-          `Hours of searching for a little: ${find(cfg.findLoad.scraps, food, water)}. It will not last long.`,
+          `Hours of searching for a little: ${find('scraps', food, water)}. It will not last long.`,
           true,
         ),
       ];

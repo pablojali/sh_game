@@ -11,6 +11,7 @@ import type { TimeInfo } from './TimeEngine.ts';
 import { hashRandom } from './RandomGenerator.ts';
 import { clamp, clamp01, clampPercent } from './math.ts';
 import { efficiency, equipmentDefinition, isOperational } from './equipment.ts';
+import { salvageOf } from './salvage.ts';
 import { deposit, getCapacities, withdraw } from './ResourceEngine.ts';
 
 /**
@@ -101,7 +102,7 @@ export function runPowerSystem(
   const eq = sh.equipment;
   const res = draft.resources;
   const pcfg = config.shelter.power;
-  const caps = getCapacities(eq, content);
+  const caps = getCapacities(eq, content, sh.salvage);
 
   // Requested loads.
   const ventOn = isOperational(eq.ventilation);
@@ -113,15 +114,14 @@ export function runPowerSystem(
 
   // Solar.
   let solarW = 0;
+  const sun =
+    solarFactor(time.dayOfYear, time.hourOfDay, scenario) * (0.25 + 0.75 * draft.weather.sunlight);
   if (isOperational(eq.solarPanels)) {
     const peak = equipmentDefinition('solarPanels', content).params.peakW ?? 0;
-    const cloud = 0.25 + 0.75 * draft.weather.sunlight;
-    solarW =
-      peak *
-      solarFactor(time.dayOfYear, time.hourOfDay, scenario) *
-      cloud *
-      efficiency(eq.solarPanels, content);
+    solarW = peak * sun * efficiency(eq.solarPanels, content);
   }
+  // Folding panels found outside, set out at the hatch by day.
+  solarW += salvageOf(sh).solarW * sun;
 
   // Generator: automatic with hysteresis on battery state of charge.
   let generatorW = 0;
@@ -321,7 +321,9 @@ export function workEfficiency(
   content: SimulationContent,
 ): number {
   const lit =
-    shelter.power.loads.essentials >= 1 ? 1 : content.config.shelter.equipment.darkRepairFactor;
+    shelter.power.loads.essentials >= 1 || salvageOf(shelter).lantern
+      ? 1
+      : content.config.shelter.equipment.darkRepairFactor;
   const body =
     (0.5 + 0.5 * (work.physicalCondition / 100)) *
     (1 - work.fatigue / 200) *

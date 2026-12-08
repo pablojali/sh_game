@@ -122,6 +122,23 @@ The survivor carries at most **5 kg** back (`expedition.carryKg`; 1 L of water =
 food = 3,000 kcal). The load is split half and half, or 75 % towards whatever ran out. A trip
 buys a day or two of water, never weeks: the shelter has to be stocked before the disaster.
 
+A good trip may also turn up **equipment** (`expedition.salvage`): 60 % of caches, 35 % of supplies,
+12 % of scraps. Its weight goes in the pack first and leaves less room for food and water, and
+only what would help right now is picked up:
+
+| Item                   | kg  | Effect                                                            |
+| ---------------------- | --- | ----------------------------------------------------------------- |
+| first-aid kit          | 1   | +2 medical units                                                  |
+| crank lantern          | 0.5 | light without power: repairs keep their pace in a blackout (once) |
+| crank radio            | 1   | installs a radio, or replaces a broken or worn one                |
+| tools and spare parts  | 2   | +40 condition to the most worn equipment (below 75 %)             |
+| folding solar panel    | 3   | +100 W peak solar, even without installed panels                  |
+| portable power station | 3.5 | +500 Wh battery capacity                                          |
+| jerrycan of diesel     | 4.5 | +5 L fuel (only with a generator)                                 |
+
+Lasting finds (lantern, panels, power stations) are kept in `shelter.salvage` and shown in the
+shelter panel.
+
 Adjustments: finds shrink 6 % per previous trip (areas get picked over); rescue gains +0.015 per
 survival day; death gains +0.1 per missing health point; injury gains with existing injuries and
 low physical condition. Departure and return pause playback and open a popup with an
@@ -169,11 +186,11 @@ the end screen reads "You made it out". Rescued earlier on a trip outside (`resc
 | Preset    | Kit                                                      | Survived | Rescued | Died |
 | --------- | -------------------------------------------------------- | -------- | ------- | ---- |
 | none      | nothing                                                  | 0        | 1       | 99   |
-| scavenger | battery only — no food or water bought                   | 0        | 4       | 96   |
+| scavenger | battery only — no food or water bought                   | 0        | 2       | 98   |
 | balanced  | medical, little food, little water                       | 100      | 0       | 0    |
 | stocked   | medium food, medium water                                | 100      | 0       | 0    |
 | careless  | balanced kit, full rations, heating on, little sleep     | 98       | 1       | 1    |
-| listener  | balanced kit + radio, goes out on announced sweeps/drops | 32       | 58      | 10   |
+| listener  | balanced kit + radio, goes out on announced sweeps/drops | 35       | 53      | 12   |
 
 Length and budget grow with the difficulty (`data/scenarios/index.json`): earthquake 60 days /
 5,000 cr, tsunami 180 / 9,000, volcanic eruption 270 / 14,000, nuclear fallout 365 / 20,000,

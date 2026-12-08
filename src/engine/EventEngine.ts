@@ -206,7 +206,9 @@ const NOTICES: NoticeRule[] = [
   {
     key: 'power-outage',
     active: (s) => s.shelter.power.status === 'outage',
-    reset: (s, c) => s.resources.batteryWh > getCapacities(s.shelter.equipment, c).batteryWh * 0.1,
+    reset: (s, c) =>
+      s.resources.batteryWh >
+      getCapacities(s.shelter.equipment, c, s.shelter.salvage).batteryWh * 0.1,
     entry: {
       eventId: 'power-outage',
       title: 'Power outage',
