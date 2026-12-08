@@ -299,6 +299,8 @@ export interface SimulationConfig {
   };
   /** Forced trips outside when food or water runs out. */
   expedition: {
+    /** Share of the scenario (from the start) during which the hatch stays sealed: no trips. */
+    lockdownFraction: number;
     /** Leave when the food store holds less than this many kcal… */
     foodTriggerKcal: number;
     /** …or drinking water falls below this many litres. */

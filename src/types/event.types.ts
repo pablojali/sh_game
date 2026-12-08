@@ -1,3 +1,4 @@
+import type { SpeakerId } from './story.types.ts';
 import type { EquipmentId } from './shelter.types.ts';
 
 export type EventSeverity = 'info' | 'warning' | 'critical';
@@ -18,6 +19,9 @@ export type EventCategory =
 /** How an event entered the log. */
 export type EventOrigin = 'disaster' | 'random' | 'threshold' | 'consequence' | 'player';
 
+/** Who speaks a radio message: the news anchor or the army general. */
+export type RadioSpeaker = SpeakerId;
+
 export interface EventLogEntry {
   /** Sequential id, unique within a game. */
   seq: number;
@@ -28,6 +32,8 @@ export interface EventLogEntry {
   severity: EventSeverity;
   category: EventCategory;
   origin: EventOrigin;
+  /** Radio messages only: whose voice it is. */
+  speaker?: RadioSpeaker;
 }
 
 /**

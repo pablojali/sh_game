@@ -29,6 +29,7 @@ import {
   resolveIllness,
   stepHuman,
 } from './HumanEngine.ts';
+import { lockdownDays } from './lockdown.ts';
 import { appendLog, type LogDraft } from './log.ts';
 import { summarizeSelection } from './PreparationEngine.ts';
 import { initialStreamState, normalizeSeed, RandomGenerator } from './RandomGenerator.ts';
@@ -277,6 +278,15 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
 
   // Occupant's plan for this hour. With food or water gone, the survivor has to go outside.
   const sleepHour = isSleepHour(time.hourOfDay, decisions.sleep, config);
+  if (lockdownDays(content) > 0 && draft.tick + 1 === lockdownDays(content) * 24)
+    logs.push({
+      eventId: 'lockdown-over',
+      title: 'The hatch can open',
+      message: 'The first, most dangerous weeks are behind you. From today you may go outside.',
+      severity: 'warning',
+      category: 'milestone',
+      origin: 'threshold',
+    });
   logs.push(...maybeDepart(draft, content, !sleepHour));
   const away = draft.expedition !== null;
   const asleep = sleepHour && !away;

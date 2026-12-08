@@ -12,6 +12,7 @@ import { ShelterPanel } from '@/components/game/ShelterPanel';
 import { StatusBar } from '@/components/game/StatusBar';
 import { ShelterView } from '@/components/shelter/ShelterView';
 import { liveShelterModel } from '@/components/shelter/shelterViewModel';
+import { StoryLayer } from '@/components/story/StoryLayer';
 import styles from './GamePage.module.css';
 
 export function GamePage() {
@@ -95,6 +96,8 @@ export function GamePage() {
           </button>
         )}
       </footer>
+
+      <StoryLayer game={game} content={content} introPending={snapshot.introPending} />
     </div>
   );
 }

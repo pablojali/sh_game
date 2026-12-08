@@ -59,3 +59,41 @@ describe('GameStore save and restore', () => {
     );
   });
 });
+
+describe('GameStore story beats', () => {
+  it('shows the intro once per new game', async () => {
+    const store = new GameStore(defaultContent, createMemoryStorage());
+    await store.init();
+    store.startNewGame(3, []);
+    expect(store.getSnapshot().introPending).toBe(true);
+    store.finishIntro();
+    expect(store.getSnapshot().introPending).toBe(false);
+  });
+
+  it('pauses for story popups and resumes the speed it had', async () => {
+    const g = globalThis as Record<string, unknown>;
+    const raf = g.requestAnimationFrame;
+    const caf = g.cancelAnimationFrame;
+    g.requestAnimationFrame = () => 1;
+    g.cancelAnimationFrame = () => undefined;
+    try {
+      const store = new GameStore(defaultContent, createMemoryStorage());
+      await store.init();
+      store.startNewGame(3, []);
+      store.setSpeed('fast');
+      store.holdForStory();
+      expect(store.getSnapshot().playback.speed).toBe('paused');
+      store.releaseStory();
+      expect(store.getSnapshot().playback.speed).toBe('fast');
+
+      // Not playing when the popup arrived: stays paused.
+      store.setSpeed('paused');
+      store.holdForStory();
+      store.releaseStory();
+      expect(store.getSnapshot().playback.speed).toBe('paused');
+    } finally {
+      g.requestAnimationFrame = raf;
+      g.cancelAnimationFrame = caf;
+    }
+  });
+});

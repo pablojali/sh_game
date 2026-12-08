@@ -25,6 +25,8 @@ export interface GameSnapshot {
   pauseReason: string | null;
   saveError: string | null;
   lastSavedTick: number | null;
+  /** A new game was just started: its opening sequence has not been shown yet. */
+  introPending: boolean;
 }
 
 type Listener = () => void;
@@ -45,7 +47,10 @@ export class GameStore {
     pauseReason: null,
     saveError: null,
     lastSavedTick: null,
+    introPending: false,
   };
+  /** Speed to return to once the story popups that interrupted playback are dismissed. */
+  #resumeSpeed: PlaybackSpeed | null = null;
   #frame: number | null = null;
   #lastFrameTime = 0;
   #saving: Promise<void> = Promise.resolve();
@@ -91,14 +96,42 @@ export class GameStore {
   startNewGame(seed: number, purchased: EquipmentId[]): void {
     this.#stopLoop();
     const game = createGame({ seed, purchased }, this.#content);
-    this.#set({ game, playback: INITIAL_PLAYBACK, pauseReason: null });
+    this.#resumeSpeed = null;
+    this.#set({ game, playback: INITIAL_PLAYBACK, pauseReason: null, introPending: true });
     void this.save();
   }
 
   async abandonGame(): Promise<void> {
     this.#stopLoop();
-    this.#set({ game: null, playback: INITIAL_PLAYBACK, pauseReason: null, lastSavedTick: null });
+    this.#resumeSpeed = null;
+    this.#set({
+      game: null,
+      playback: INITIAL_PLAYBACK,
+      pauseReason: null,
+      lastSavedTick: null,
+      introPending: false,
+    });
     await this.#storage.clear();
+  }
+
+  finishIntro(): void {
+    this.#set({ introPending: false });
+  }
+
+  /** A story popup opened: pause, remembering the speed to resume at. */
+  holdForStory(): void {
+    const speed = this.#snapshot.playback.speed;
+    if (speed === 'paused') return;
+    this.#resumeSpeed = speed;
+    this.#stopLoop();
+    this.#set({ playback: { speed: 'paused', accumulatorMs: 0 } });
+  }
+
+  /** Every story popup was dismissed: resume if playback was running when they arrived. */
+  releaseStory(): void {
+    const speed = this.#resumeSpeed;
+    this.#resumeSpeed = null;
+    if (speed && this.#snapshot.game?.status === 'running') this.setSpeed(speed);
   }
 
   // --- Player actions --------------------------------------------------------------------------
@@ -117,14 +150,17 @@ export class GameStore {
   }
 
   stepHour(): void {
+    this.#resumeSpeed = null;
     this.#applyAdvance((g) => advanceHour(g, this.#content, { stopOnCritical: true }));
   }
 
   stepDay(): void {
+    this.#resumeSpeed = null;
     this.#applyAdvance((g) => advanceDay(g, this.#content, { stopOnCritical: true }));
   }
 
   setSpeed(speed: PlaybackSpeed): void {
+    this.#resumeSpeed = null;
     if (!this.#snapshot.game || this.#snapshot.game.status !== 'running') speed = 'paused';
     this.#set({ playback: { speed, accumulatorMs: 0 }, pauseReason: null });
     if (speed === 'paused') {
@@ -156,6 +192,8 @@ export class GameStore {
     const crossedDay = Math.floor(result.state.tick / 24) !== Math.floor(game.tick / 24);
     const patch: Partial<GameSnapshot> = { game: result.state };
     if (result.interruptedBy) {
+      if (this.#snapshot.playback.speed !== 'paused')
+        this.#resumeSpeed = this.#snapshot.playback.speed;
       patch.playback = { speed: 'paused', accumulatorMs: 0 };
       patch.pauseReason = result.interruptedBy === 'game-over' ? null : 'Paused: important event';
       this.#stopLoop();

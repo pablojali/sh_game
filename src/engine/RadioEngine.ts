@@ -1,6 +1,8 @@
+import type { RadioSpeaker } from '../types/event.types.ts';
 import type { DayWindow, SimulationContent, SimulationState } from '../types/simulation.types.ts';
 import type { LogDraft } from './log.ts';
 import { isOperational } from './equipment.ts';
+import { lockdownDays } from './lockdown.ts';
 import { hashRandom } from './RandomGenerator.ts';
 import { computeWeather } from './ShelterEngine.ts';
 import { getTimeInfo, type TimeInfo } from './TimeEngine.ts';
@@ -12,7 +14,8 @@ import { getTimeInfo, type TimeInfo } from './TimeEngine.ts';
  * from the seed (hash, not the event stream), so the world is the same with or without a radio.
  * The radio only *reveals* them — every evening at the broadcast hour, if it works and has power.
  * A trip outside that ends during a sweep is far more likely to end in rescue; during a drop it is
- * far more likely to find supplies.
+ * far more likely to find supplies. Both only start once the lockdown is over (`firstDay` counts
+ * from the first day the hatch may open).
  */
 
 function windows(
@@ -38,7 +41,7 @@ export function rescueSweeps(seed: number, content: SimulationContent): DayWindo
   return windows(
     seed,
     'sweep',
-    s.firstDay,
+    lockdownDays(content) + s.firstDay,
     s.gapDays,
     s.lengthDays,
     content.scenario.durationDays - 1,
@@ -51,7 +54,7 @@ export function supplyDrops(seed: number, content: SimulationContent): DayWindow
   return windows(
     seed,
     'drop',
-    d.firstDay,
+    lockdownDays(content) + d.firstDay,
     d.gapDays,
     d.lengthDays,
     content.scenario.durationDays - 1,
@@ -102,7 +105,12 @@ function dateLabel(day: number, content: SimulationContent): string {
   return `${t.day} ${months[t.month - 1] ?? ''}`;
 }
 
-function broadcast(title: string, message: string, important: boolean): LogDraft {
+function broadcast(
+  title: string,
+  message: string,
+  important: boolean,
+  speaker: RadioSpeaker,
+): LogDraft {
   return {
     eventId: 'radio',
     title,
@@ -110,6 +118,7 @@ function broadcast(title: string, message: string, important: boolean): LogDraft
     severity: important ? 'warning' : 'info',
     category: 'radio',
     origin: 'random',
+    speaker,
   };
 }
 
@@ -129,6 +138,10 @@ export function stepRadio(
   const script = content.radio;
   draft.radio.messagesHeard += 1;
 
+  // The evening before the hatch may open, the army lifts the lockdown.
+  if (day === lockdownDays(content) - 1)
+    return [broadcast('Radio: lockdown lifted', script.lockdownLifted, true, 'general')];
+
   const announced = rescueSweeps(seed, content).find(
     (w) => w.fromDay - day > 0 && w.fromDay - day <= cfg.sweeps.noticeDays,
   );
@@ -138,7 +151,7 @@ export function stepRadio(
     const text = pickText(script.sweepAnnounce, seed, 'sweep-text', announced.fromDay)
       .replace('{from}', dateLabel(announced.fromDay, content))
       .replace('{to}', dateLabel(announced.toDay, content));
-    return [broadcast('Radio: rescue team coming', text, true)];
+    return [broadcast('Radio: rescue team coming', text, true, 'general')];
   }
 
   const sweep = sweepOnDay(seed, day, content);
@@ -150,6 +163,7 @@ export function stepRadio(
         'Radio: rescue team in your district',
         pickText(script.sweepToday, seed, 'sweep-today', day),
         true,
+        'general',
       ),
     ];
   }
@@ -159,7 +173,7 @@ export function stepRadio(
     draft.radio.knownDrops.push(drop);
     const place = pickText(script.places, seed, 'drop-place', day);
     const text = pickText(script.dropAnnounce, seed, 'drop-text', day).replace('{place}', place);
-    return [broadcast('Radio: supply drop', text, true)];
+    return [broadcast('Radio: supply drop', text, true, 'general')];
   }
 
   if (day % cfg.chatterEveryDays !== 0) return [];
@@ -177,8 +191,9 @@ export function stepRadio(
         'Radio: weather',
         pickText(rain ? script.forecastRain : script.forecastDry, seed, 'forecast-text', day),
         false,
+        'anchor',
       ),
     ];
   }
-  return [broadcast('Radio', pickText(script.chatter, seed, 'chatter', day), false)];
+  return [broadcast('Radio', pickText(script.chatter, seed, 'chatter', day), false, 'anchor')];
 }

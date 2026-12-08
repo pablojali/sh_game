@@ -1,4 +1,5 @@
 import type { ExpeditionOutcome } from '../types/config.types.ts';
+import { inLockdown, lockdownDays } from './lockdown.ts';
 import type {
   ExpeditionState,
   SimulationContent,
@@ -52,6 +53,8 @@ export function voluntaryTripBlocker(
 ): string | null {
   if (state.status !== 'running') return 'The game is over.';
   if (state.expedition) return 'Already outside.';
+  if (inLockdown(state.tick, content))
+    return `The hatch stays sealed until day ${String(lockdownDays(content) + 1)}.`;
   if (asleepNow) return 'It is the middle of the night.';
   if (state.tick < state.trips.nextAllowedTick) return 'Too exhausted from the last trip.';
   if (state.human.energy < content.config.human.energy.minForMaintenance)
@@ -87,6 +90,7 @@ export function maybeDepart(
   awake: boolean,
 ): LogDraft[] {
   if (draft.expedition || !awake || draft.tick < draft.trips.nextAllowedTick) return [];
+  if (inLockdown(draft.tick, content)) return [];
   const reason = supplyShortage(draft, content);
   if (!reason) return [];
   const hours = content.config.expedition.durationHours;

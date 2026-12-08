@@ -6,11 +6,13 @@ import type {
   SimulationConfig,
 } from '../types/config.types.ts';
 import type { SimulationContent } from '../types/simulation.types.ts';
+import type { IntroSlide } from '../types/story.types.ts';
 import scenarioIndex from './scenarios/index.json' with { type: 'json' };
 import earthquake from './scenarios/earthquake.json' with { type: 'json' };
 import catalog from './equipment/catalog.json' with { type: 'json' };
 import earthquakeEvents from './events/earthquake-events.json' with { type: 'json' };
 import simulationConfig from './config/simulation-config.json' with { type: 'json' };
+import earthquakeIntro from './intro/earthquake.json' with { type: 'json' };
 import earthquakeRadio from './radio/earthquake-radio.json' with { type: 'json' };
 
 /**
@@ -34,4 +36,9 @@ export const scenarioList: ScenarioSummary[] = scenarioIndex;
 /** Playable content by scenario id. */
 export const contentByScenario: Record<string, SimulationContent> = {
   earthquake: earthquakeContent,
+};
+
+/** Opening sequence shown when a new game starts, by scenario id. */
+export const introByScenario: Record<string, IntroSlide[]> = {
+  earthquake: earthquakeIntro as IntroSlide[],
 };

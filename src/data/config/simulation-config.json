@@ -317,6 +317,7 @@
     "logLimit": 600
   },
   "expedition": {
+    "lockdownFraction": 0.3333,
     "foodTriggerKcal": 300,
     "waterTriggerL": 0.3,
     "durationHours": 10,
@@ -343,15 +344,15 @@
   "radio": {
     "broadcastHour": 20,
     "sweeps": {
-      "firstDay": 18,
-      "gapDays": [15, 25],
+      "firstDay": 3,
+      "gapDays": [12, 18],
       "lengthDays": 2,
       "noticeDays": 2,
       "rescueWeight": 18
     },
     "drops": {
-      "firstDay": 6,
-      "gapDays": [10, 16],
+      "firstDay": 0,
+      "gapDays": [8, 12],
       "lengthDays": 4,
       "findMultiplier": 2.5
     },

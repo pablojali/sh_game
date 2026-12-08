@@ -94,9 +94,17 @@ shortages reduce intake instead of going negative.
   `30 L/day × (0.4 − sunlight)/0.4 × efficiency`, spread over the hours. Surface equipment, so
   quakes hit it hard; the filter wears 0.08 % per litre.
 
+## Lockdown (`lockdown.ts`)
+
+The first third of every scenario (`expedition.lockdownFraction`; 20 of the earthquake's 60 days)
+is spent sealed in. Nobody leaves, by choice or by need: if food or water runs out during the
+lockdown, the survivor goes hungry or thirsty until the hatch can open. The evening before it
+ends, a radio hears the general lift the lockdown; on the day itself a notice says the hatch can
+open.
+
 ## Trips outside (`ExpeditionEngine.ts`)
 
-Nobody starves quietly underground. When food (< 300 kcal) or water (< 0.3 L) runs out, the
+After the lockdown, nobody starves quietly underground. When food (< 300 kcal) or water (< 0.3 L) runs out, the
 survivor leaves at the next waking hour for a **10-hour trip**: no meals, no water from the
 stores, heating off, exposed to the outside temperature. On return one outcome is drawn:
 
@@ -112,40 +120,46 @@ stores, heating off, exposed to the outside temperature. On return one outcome i
 
 Adjustments: finds shrink 6 % per previous trip (areas get picked over); rescue gains +0.015 per
 survival day; death gains +0.1 per missing health point; injury gains with existing injuries and
-low physical condition. Departure and return pause playback.
+low physical condition. Departure and return pause playback and open a popup with an
+illustration of what happened.
 
-The player can also **go outside by choice** (daytime, awake, not hurt, at most once per 16 h).
+The player can also **go outside by choice** after the lockdown (daytime, awake, not hurt, at most
+once per 16 h), after confirming in a dialog that spells out the risks.
 Voluntary trips are recorded in the decision history so replays stay exact.
 
 ## Radio (`RadioEngine.ts`, `data/radio/earthquake-radio.json`)
 
 The world outside runs on a schedule derived from the seed, whether or not you own a radio:
 
-- **Rescue sweeps** — a search team combs the district for 2 days, the first one from day 18 and
-  then every 15–25 days. A trip made during a sweep adds +18 to the _rescued_ weight.
-- **Supply drops** — aid is dropped for 4 days, the first from day 6 and then every 10–16 days.
+- **Rescue sweeps** — a search team combs the district for 2 days, the first one 3–9 days after the
+  lockdown and then every 12–18 days. A trip made during a sweep adds +18 to the _rescued_ weight.
+- **Supply drops** — aid is dropped for 4 days, the first 0–4 days after the lockdown and then
+  every 8–12 days.
   Finds on trips during a drop are multiplied by 2.5.
 
 The radio (900 cr, hand-cranked so it needs no power, wears and can break) only _tells_ you about them. Every evening at
 20:00, if it works and you are inside, it announces a sweep 2 days ahead, the sweep itself, a new
 drop on its first day, or — every 2 days — a weather forecast for tomorrow or survivor chatter.
-Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
+Each broadcast opens a popup with the speaker's portrait: the news anchor (Tomás Ferro) reads the
+weather and survivor messages; the army general (Inés Duarte) announces rescues, drops and the end
+of the lockdown (`speaker` on the log entry). Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
 same sweeps and drops happen; you just have to be lucky to be outside at the right time.
 
 ## Balance (earthquake, 60 days, 5,000 cr; `npm run simulate -- --games 100 --preset …`)
 
 | Preset    | Kit                                                      | Survived | Rescued | Died |
 | --------- | -------------------------------------------------------- | -------- | ------- | ---- |
-| none      | nothing                                                  | 67       | 7       | 26   |
-| scavenger | battery only — no food or water bought                   | 65       | 11      | 24   |
+| none      | nothing                                                  | 0        | 1       | 99   |
+| scavenger | battery only — no food or water bought                   | 28       | 4       | 68   |
 | balanced  | medical, little food, little water                       | 100      | 0       | 0    |
 | stocked   | medium food, medium water                                | 100      | 0       | 0    |
-| careless  | balanced kit, full rations, heating on, little sleep     | 98       | 0       | 2    |
-| listener  | balanced kit + radio, goes out on announced sweeps/drops | 55       | 37      | 8    |
+| careless  | balanced kit, full rations, heating on, little sleep     | 99       | 0       | 1    |
+| listener  | balanced kit + radio, goes out on announced sweeps/drops | 37       | 56      | 7    |
 
 Budgets grow with the difficulty (`data/scenarios/index.json`): earthquake 5,000 cr, flood 9,000,
 pandemic 14,000, nuclear fallout 20,000, volcanic eruption 26,000.
-The earthquake is the easiest disaster (difficulty 1 of 5): a sensible kit is enough. Going
+The earthquake is the easiest disaster (difficulty 1 of 5): a sensible kit is enough, but the
+20-day lockdown means food and water must be bought — the free emergency rations do not last. Going
 outside is a gamble even when the radio says help is near.
 
 ## Earthquake (`EarthquakeEngine.ts`)
