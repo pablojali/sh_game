@@ -14,6 +14,7 @@ export type SceneId =
   | 'nothing'
   | 'injured'
   | 'rescued'
+  | 'extraction'
   | 'killed';
 
 /** One step of a scenario's opening sequence. `{days}` and `{lockdown}` are filled in. */

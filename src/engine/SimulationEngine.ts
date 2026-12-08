@@ -368,11 +368,12 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
     draft.status = 'survived';
     logs.push({
       eventId: 'survived',
-      title: `${scenario.durationDays} days survived`,
-      message: 'You made it through the year. The hatch can finally open.',
+      title: 'Rescue at the hatch',
+      message: `Three knocks on the hatch. "Army Rescue Command! Anyone down there? You held out ${String(scenario.durationDays)} days. The district is secure and a truck is waiting. Open up and come with us: it's over."`,
       severity: 'info',
       category: 'milestone',
       origin: 'consequence',
+      speaker: 'general',
     });
   }
 

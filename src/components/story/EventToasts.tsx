@@ -61,6 +61,9 @@ export function EventToasts({
     };
   }, []);
 
+  // The end screen speaks for itself.
+  if (game.status !== 'running') return null;
+
   return (
     <ol className={styles.stack} aria-live="polite">
       {toasts.map((entry) => {

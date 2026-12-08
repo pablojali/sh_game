@@ -7,7 +7,10 @@ import type { StoryDialogProps } from './StoryDialog';
 export type EventStory = Pick<
   StoryDialogProps,
   'scene' | 'speaker' | 'kicker' | 'title' | 'text' | 'tone' | 'variant'
->;
+> & {
+  /** Label of the button that closes the popup. */
+  action?: string;
+};
 
 const OUTCOME_SCENES: Record<string, SceneId> = {
   'expedition-cache': 'cache',
@@ -41,6 +44,17 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
       kicker: stamp,
       title: title || undefined,
       text: text.charAt(0).toUpperCase() + text.slice(1),
+    };
+  }
+  if (event.eventId === 'survived') {
+    return {
+      scene: 'extraction',
+      speaker: event.speaker ?? 'general',
+      kicker: `Day ${String(content.scenario.durationDays)} · ${stamp}`,
+      title: event.title,
+      text: event.message,
+      tone: 'good',
+      action: 'Leave the shelter',
     };
   }
   if (event.eventId === 'lockdown-over') {

@@ -156,6 +156,14 @@ log entry without a story popup comes up as a small toast with an exclamation ma
 up to four, gone after 6 s). Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
 same sweeps and drops happen; you just have to be lucky to be outside at the right time.
 
+## The end
+
+The game ends one of three ways. Alive at the end of the last hour of the scenario (day 60 for the
+earthquake): the army reaches the shelter, General Duarte knocks on the hatch and asks you to come
+out (log entry `survived`, popup with the extraction scene and a "Leave the shelter" button), and
+the end screen reads "You made it out". Rescued earlier on a trip outside (`rescued`), or dead
+(`deceased`). The day counter stops at the scenario length.
+
 ## Balance (earthquake, 60 days, 5,000 cr; `npm run simulate -- --games 100 --preset …`)
 
 | Preset    | Kit                                                      | Survived | Rescued | Died |

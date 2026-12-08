@@ -62,17 +62,18 @@ export function StoryLayer({
     if (rest.length === 0) store.releaseStory();
   };
   const more = queue.length - 1;
+  const { action, ...dialogProps } = story ?? { text: '' };
 
   return (
     <>
       <EventToasts game={game} content={content} />
       {story && (
         <StoryDialog
-          {...story}
+          {...dialogProps}
           footer={more > 0 ? `${String(more)} more` : undefined}
           actions={
             <Button data-autofocus onClick={dismiss}>
-              {story.speaker ? 'Over and out' : 'Continue'}
+              {action ?? (story.speaker ? 'Over and out' : 'Continue')}
             </Button>
           }
         />
