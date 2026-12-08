@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Shelter Survival — shelter in low-poly and isometric blocks</title>
+<style>
+  body { margin: 0; background: #0d0e10; color: #c9c5bc; font: 14px/1.5 system-ui, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px; display: grid; gap: 22px; }
+  h1 { margin: 0; font: 600 20px/1.2 ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: #e4e1da; }
+  h2 { margin: 0 0 8px; font: 600 13px ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: #d98a2b; }
+  figure { margin: 0; border: 1px solid #2c2f34; border-radius: 8px; overflow: hidden; background: #111214; }
+  figcaption { padding: 8px 12px; font: 12px ui-monospace, monospace; color: #6c7076; border-top: 1px solid #2c2f34; }
+  svg { display: block; width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The shelter · two geometric directions</h1>
+  <section><h2>C · Low-poly</h2><figure><svg id="c" viewBox="0 0 960 440"></svg>
+    <figcaption>Faceted triangles, two tones per shape · night, lamps on, radio live, survivor at the radio</figcaption></figure></section>
+  <section><h2>E · Isometric blocks</h2><figure><svg id="e" viewBox="0 0 960 440"></svg>
+    <figcaption>A cut-away model: every object is a block with top, front and side faces · survivor by the stores</figcaption></figure></section>
+  <section><h2>E + C · Isometric room, low-poly survivor</h2><figure><svg id="ec" viewBox="0 0 960 440"></svg>
+    <figcaption>Day, power outage (lamps off, crank lantern on), solar panel and rain collector up top · survivor repairing the batteries</figcaption></figure></section>
+  <section><h2>C · Low-poly room, new low-poly survivor</h2><figure><svg id="cp" viewBox="0 0 960 440"></svg>
+    <figcaption>The faceted, faceless survivor from lowpoly-people.html at game size, at the radio with the headset</figcaption></figure></section>
+</main>
+<script src="lowpoly-figure.js"></script>
+<script>
+const SKIN = '#d9a27c', HAIR = '#3a2a1f', JACKET = '#8b7a52', PANTS = '#3f4a5a', BOOT = '#3b2a1e';
+const FLOOR = 398;
+const R = (x, y, w, h, f, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${extra}/>`;
+const poly = (pts, f, extra = '') => `<polygon points="${pts}" fill="${f}" ${extra}/>`;
+const shade = (hex, k) => {
+  const n = parseInt(hex.slice(1), 16);
+  return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0')).join('');
+};
+// Deterministic pseudo-random for the faceted textures.
+const rnd = (i) => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
+
+/* ---------- Primitives per style ---------- */
+const LOWPOLY = {
+  // A block = two triangles in two tones (lit from the top left).
+  box: (x, y, w, h, c) => poly(`${x},${y} ${x + w},${y} ${x},${y + h}`, shade(c, 1.06)) + poly(`${x + w},${y} ${x + w},${y + h} ${x},${y + h}`, shade(c, .8)),
+  cyl: (x, y, w, h, c) => poly(`${x + w * .5},${y} ${x + w},${y + h * .2} ${x + w},${y + h} ${x + w * .5},${y + h}`, shade(c, .78)) +
+    poly(`${x + w * .5},${y} ${x},${y + h * .2} ${x},${y + h} ${x + w * .5},${y + h}`, c),
+  figure(k = {}) {
+    const j = k.jacket ?? JACKET;
+    const f = (a, b, c) => poly(a, c) + poly(b, shade(c, .75));
+    return f('-14,-44 -2,-44 -4,0', '-14,-44 -4,0 -14,-2', PANTS) + f('2,-44 14,-44 14,-2', '2,-44 14,-2 4,0', PANTS) +
+      poly('-18,0 -2,0 -4,-6 -16,-6', BOOT) + poly('2,0 18,0 16,-6 4,-6', BOOT) +
+      f('-22,-90 22,-90 0,-60', '-22,-90 0,-60 -16,-42', j) + poly('22,-90 16,-42 0,-60', shade(j, .88)) + poly('-16,-42 16,-42 0,-60', shade(j, .7)) +
+      f('-22,-90 -32,-50 -24,-48', '-22,-90 -24,-48 -16,-70', j) +
+      (k.reach ? f('22,-90 44,-74 42,-66', '22,-90 42,-66 18,-76', j) + poly('44,-74 42,-66 50,-68', SKIN)
+               : f('22,-90 32,-50 24,-48', '22,-90 24,-48 16,-70', j) + poly('32,-50 24,-48 28,-40', SKIN)) +
+      poly('-32,-50 -24,-48 -28,-40', SKIN) +
+      f('-14,-124 14,-124 16,-104', '-14,-124 16,-104 -16,-104', SKIN) + f('-16,-104 16,-104 8,-92', '-16,-104 8,-92 -8,-92', shade(SKIN, .9)) +
+      f('-16,-124 0,-134 16,-124', '-16,-124 -16,-110 -10,-122', HAIR) + poly('16,-124 16,-112 10,-122', HAIR) +
+      (k.headset ? poly('-17,-122 -12,-122 -12,-106 -17,-106', '#2b2c2e') + `<path d="M-15 -122 L0 -136 L15 -122" stroke="#2b2c2e" stroke-width="3" fill="none"/>` : '') +
+      poly('-9,-112 -4,-112 -6.5,-107', '#16120e') + poly('4,-112 9,-112 6.5,-107', '#16120e');
+  },
+};
+const D = 16; // depth of an isometric block, drawn up and to the right
+const ISO = {
+  box(x, y, w, h, c, d = D) {
+    const dy = d * .6;
+    return poly(`${x},${y} ${x + w},${y} ${x + w + d},${y - dy} ${x + d},${y - dy}`, shade(c, 1.18)) +
+      R(x, y, w, h, c) + poly(`${x + w},${y} ${x + w + d},${y - dy} ${x + w + d},${y + h - dy} ${x + w},${y + h}`, shade(c, .7));
+  },
+  cyl(x, y, w, h, c) { return ISO.box(x, y, w, h, c, 10); },
+  figure(k = {}) {
+    const j = k.jacket ?? JACKET;
+    const b = (x, y, w, h, c, d) => ISO.box(x, y, w, h, c, d);
+    return b(-14, -42, 12, 42, PANTS, 6) + b(2, -42, 12, 42, PANTS, 6) +
+      b(-29, -84, 9, 36, j, 5) + b(-20, -88, 40, 46, j, 8) +
+      (k.reach ? b(20, -84, 26, 9, j, 5) : b(20, -84, 9, 36, j, 5)) +
+      b(-15, -122, 30, 30, SKIN, 8) + b(-16, -126, 32, 8, HAIR, 8) +
+      R(-8, -110, 4, 5, '#16120e') + R(5, -110, 4, 5, '#16120e');
+  },
+};
+
+/* ---------- Scene ---------- */
+function scene(env, who, o) {
+  const B = env.box, isIso = env === ISO;
+  let s = `<defs><clipPath id="in-${o.id}"><rect x="50" y="170" width="860" height="${FLOOR + 12 - 170}"/></clipPath>
+    <linearGradient id="sky-${o.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.day ? '#6a5e4e' : '#0e1117'}"/><stop offset="1" stop-color="${o.day ? '#9a8262' : '#272b36'}"/></linearGradient></defs>`;
+
+  // Sky + ruined skyline.
+  s += R(0, 0, 960, 112, `url(#sky-${o.id})`);
+  if (!isIso) for (let i = 0; i < 12; i++) {   // faceted sky
+    const x = i * 80;
+    s += poly(`${x},0 ${x + 80},0 ${x + 40 + rnd(i) * 30},112`, '#ffffff', `opacity="${.015 + rnd(i + 7) * .03}"`);
+  }
+  s += o.day ? `<circle cx="760" cy="38" r="20" fill="#f0d49a" opacity=".6"/>` : `<circle cx="120" cy="32" r="9" fill="#d8d4c8" opacity=".8"/>`;
+  const sky = o.day ? '#544a3e' : '#171a20';
+  [[0, 50, 46], [60, 30, 60], [130, 64, 26], [240, 40, 54], [330, 26, 70], [430, 58, 34], [520, 36, 58], [600, 70, 24],
+   [690, 44, 50], [790, 30, 64], [880, 52, 40]].forEach(([x, w, h], i) => {
+    if (isIso) s += ISO.box(x, 110 - h, w, h, sky, 12);
+    else s += poly(`${x},110 ${x},${110 - h} ${x + w * .6},${110 - h - 10 * rnd(i)} ${x + w},${110 - h + 8} ${x + w},110`, sky) +
+      poly(`${x + w * .6},${110 - h - 10 * rnd(i)} ${x + w},${110 - h + 8} ${x + w},110 ${x + w * .5},110`, shade(sky, .8));
+  });
+
+  // Earth: triangulated (C) or stacked slabs (E).
+  if (isIso) {
+    [['#3b3127', 114, 40], ['#332a21', 154, 90], ['#2a231c', 244, 100], ['#221d18', 344, 96]].forEach(([c, y, h]) =>
+      s += R(0, y, 960, h, c) + R(0, y, 960, 4, shade(c, 1.2)));
+    for (let i = 0; i < 30; i++) s += ISO.box(rnd(i) * 940, 130 + rnd(i + 50) * 290, 8 + rnd(i + 9) * 10, 6, '#4a3f33', 5);
+  } else {
+    const cols = 24, rows = 8, cw = 40, rh = 41;
+    for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+      const x = q * cw, y = 112 + r * rh, base = r < 2 ? '#3b3127' : r < 5 ? '#30281f' : '#241e19';
+      s += poly(`${x},${y} ${x + cw},${y} ${x},${y + rh}`, shade(base, .9 + rnd(r * 31 + q) * .22)) +
+        poly(`${x + cw},${y} ${x + cw},${y + rh} ${x},${y + rh}`, shade(base, .8 + rnd(r * 17 + q + 400) * .2));
+    }
+  }
+  s += isIso ? ISO.box(0, 108, 960, 6, '#4a4034', 0) : poly('0,108 960,104 960,114 0,114', '#4a4034');
+
+  // Surface kit.
+  s += B(176, 96, 40, 12, '#6b6f73') + B(184, 88, 24, 8, '#55595d');            // hatch
+  if (o.solar) s += isIso ? ISO.box(790, 84, 70, 10, '#2b3a4f', 22) + ISO.box(818, 94, 6, 14, '#3a3d40', 4)
+                          : poly('780,100 800,74 870,74 850,100', '#2b3a4f') + poly('800,74 870,74 850,100', '#3a4f6a') + B(822, 100, 6, 10, '#3a3d40');
+  if (o.rain) s += B(552, 86, 46, 16, '#5d6b74') + B(568, 102, 12, 8, '#4a565e');
+
+  // Concrete shell.
+  s += B(28, 150, 904, 282, '#55585b');
+  s += `<g clip-path="url(#in-${o.id})">`;
+  s += R(50, 170, 860, 240, '#1c1d1f');
+  if (isIso) {
+    const d = 40, dy = 24;
+    s += R(50 + d, 170 - dy, 860, 240, '#232527');                                   // back wall
+    s += poly(`50,170 ${50 + d},${170 - dy} ${50 + d},${FLOOR + 12 - dy} 50,${FLOOR + 12}`, '#2b2d30'); // left wall
+    s += poly(`50,${FLOOR + 12} 910,${FLOOR + 12} ${910 + d},${FLOOR + 12 - dy} ${50 + d},${FLOOR + 12 - dy}`, '#34363a'); // floor
+    for (let i = 0; i < 22; i++) s += `<path d="M${60 + i * 40} ${FLOOR + 12} l${d} ${-dy}" stroke="#2a2c2f" stroke-width="1.5"/>`;
+  } else {
+    for (let i = 0; i < 18; i++) {
+      const x = 50 + i * 48;
+      s += poly(`${x},170 ${x + 48},170 ${x + 24},${300 + rnd(i) * 60}`, '#ffffff', `opacity="${.012 + rnd(i + 3) * .02}"`);
+    }
+    s += poly(`50,${FLOOR} 910,${FLOOR} 910,${FLOOR + 12} 50,${FLOOR + 12}`, '#2c2d2e');
+  }
+  // Pipes, partitions.
+  s += B(50, 178, 860, 7, '#5a4a3a', 6) + B(50, 190, 420, 4, '#3c4a52', 4);
+  [300, 540, 730].forEach((x) => (s += B(x, 196, 10, FLOOR - 196, '#3e4144', 12)));
+  // Lamps and light.
+  [110, 420, 640, 830].forEach((x) => {
+    s += `<path d="M${x} 185 v14" stroke="#6c7076" stroke-width="2.5"/>` + B(x - 10, 199, 20, 10, o.lamps ? '#f4c46c' : '#55575a', 8);
+    if (o.lamps) s += poly(`${x - 10},209 ${x + 10},209 ${x + 90},${FLOOR} ${x - 90},${FLOOR}`, '#f4c46c', 'opacity=".09"');
+  });
+  // Ladder.
+  s += B(184, 112, 6, FLOOR - 112, '#7c8186', 4) + B(208, 112, 6, FLOOR - 112, '#7c8186', 4);
+  for (let i = 0; i < 14; i++) s += B(184, 124 + i * 20, 30, 3, '#8c9196', 3);
+  // Bunk bed.
+  s += B(62, FLOOR - 44, 112, 10, '#5a4632', 20) + B(64, FLOOR - 34, 7, 34, '#4a3a2a', 6) + B(165, FLOOR - 34, 7, 34, '#4a3a2a', 6) +
+    B(62, FLOOR - 104, 112, 8, '#5a4632', 20) + B(64, FLOOR - 96, 6, 52, '#4a3a2a', 5) + B(166, FLOOR - 96, 6, 52, '#4a3a2a', 5) +
+    B(68, FLOOR - 112, 100, 8, '#6b5a44', 16) + (o.sleeping ? '' : B(68, FLOOR - 52, 28, 8, '#e3ddd0', 16) + B(96, FLOOR - 52, 72, 8, '#5d6b57', 16));
+  // Desk and radio.
+  s += B(222, FLOOR - 56, 76, 8, '#5a4632', 18) + B(226, FLOOR - 48, 6, 48, '#4a3a2a', 6) + B(288, FLOOR - 48, 6, 48, '#4a3a2a', 6) +
+    B(252, FLOOR - 82, 38, 26, '#5b5f63', 14) + B(257, FLOOR - 77, 16, 8, o.radioLive ? '#c8d98a' : '#2f3a2c', 2) +
+    `<path d="M286 ${FLOOR - 82} l12 -24" stroke="#8c9196" stroke-width="2.5"/>`;
+  if (o.radioLive) s += `<path d="M304 ${FLOOR - 108} l8 6 l-8 6 M312 ${FLOOR - 114} l12 12 l-12 12" stroke="#d98a2b" stroke-width="2.5" fill="none"/>`;
+  if (o.lantern) s += poly(`270,${FLOOR - 74} 230,${FLOOR} 312,${FLOOR}`, '#f4c46c', 'opacity=".14"') + B(264, FLOOR - 74, 10, 16, '#f4c46c', 6);
+  // Stores.
+  [FLOOR - 140, FLOOR - 96, FLOOR - 52].forEach((y, r) => {
+    s += B(330, y, 196, 6, '#5a4632', 22);
+    const n = [8, 6, 4][r];
+    for (let i = 0; i < n; i++) s += B(336 + i * 23, y - 20, 17, 20, i % 3 === 2 ? '#8a6a42' : i % 2 ? '#a14a3a' : '#7b8a5a', 12);
+  });
+  s += B(330, FLOOR - 146, 6, 146, '#4a3a2a', 6) + B(520, FLOOR - 146, 6, 146, '#4a3a2a', 6);
+  // Water.
+  for (let i = 0; i < 12; i++) {
+    const col = i % 4, row = Math.floor(i / 4);
+    s += env.cyl(572 + col * 36, FLOOR - 40 - row * 42, 30, 38, i < (o.water ?? 8) ? '#3d6a8a' : '#2a3035');
+  }
+  // Power: battery bank + generator.
+  s += B(752, FLOOR - 96, 66, 96, '#3a3e42', 18);
+  for (let i = 0; i < 3; i++) s += B(760, FLOOR - 88 + i * 30, 46, 22, '#4c5156', 6) + R(798, FLOOR - 80 + i * 30, 5, 5, o.battery > (2 - i) / 3 ? '#7f9a74' : '#c4553f');
+  s += B(840, FLOOR - 46, 56, 46, '#6b5a2c', 16) + B(880, FLOOR - 60, 8, 14, '#3a3d40', 6);
+  // Cracks.
+  s += `<path d="M120 172 l10 22 l-6 14 l12 18 M470 172 l-8 18 l10 12" stroke="#0d0e10" stroke-width="2.5" fill="none"/>`;
+  // Survivor.
+  const sv = o.survivor;
+  s += `<g transform="translate(${sv.x} ${FLOOR}) scale(.92)">${who.figure(sv.k ?? {})}</g>`;
+  s += `</g>`;
+  s += `<g font-family="ui-monospace, monospace" font-size="9" letter-spacing="2" fill="#8d8a84"><text x="395" y="228">STORES</text><text x="615" y="228">WATER</text><text x="772" y="228">POWER</text></g>`;
+  if (o.dim) s += R(50, 170, 860, 240, '#000', 'opacity=".38"') + poly(`270,${FLOOR - 74} 220,${FLOOR} 320,${FLOOR}`, '#f4c46c', 'opacity=".16"');
+  return s;
+}
+
+document.getElementById('c').innerHTML = scene(LOWPOLY, LOWPOLY, {
+  id: 'c', lamps: true, radioLive: true, battery: .2, water: 7,
+  survivor: { x: 240, k: { reach: true, headset: true } },
+});
+document.getElementById('e').innerHTML = scene(ISO, ISO, {
+  id: 'e', lamps: true, radioLive: false, battery: .9, water: 10,
+  survivor: { x: 470 },
+});
+document.getElementById('ec').innerHTML = scene(ISO, LOWPOLY, {
+  id: 'ec', day: true, lamps: false, lantern: true, solar: true, rain: true, battery: .05, water: 3, dim: true,
+  survivor: { x: 712, k: { reach: true, jacket: '#7d7461' } },
+});
+const PEOPLE = { figure: (k) => `<g transform="scale(.64)">${LP.person({ jacket: '#f07f1d', pants: '#2e4fd6', collar: '#f2c21b', hat: 'beanie', hatColor: '#9aa0a8', glove: '#9aa0a8', sole: '#f2c21b', skin: '#e2b089', zip: '#c45f10', ...k })}</g>` };
+document.getElementById('cp').innerHTML = scene(LOWPOLY, PEOPLE, {
+  id: 'cp', lamps: true, radioLive: true, battery: .6, water: 9,
+  survivor: { x: 236, k: { pose: 'reach', headset: true } },
+});
+</script>
+</body>
+</html>

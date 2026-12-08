@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shelter Survival · low-poly people</title>
+<style>
+  body { margin: 0; background: #16171a; color: #d8d4cc; font: 14px/1.4 system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px; display: grid; gap: 28px; }
+  h2 { margin: 0 0 8px; font: 600 13px ui-monospace, monospace; letter-spacing: 2px; color: #e7a04a; text-transform: uppercase; }
+  figure { margin: 0; border: 1px solid #2c2f34; border-radius: 8px; overflow: hidden; }
+  figcaption { padding: 8px 12px; font-size: 12px; color: #8d8a84; border-top: 1px solid #2c2f34; background: #111214; }
+  svg { display: block; width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<main>
+  <section><h2>Cast · reference pose</h2><figure><svg id="cast" viewBox="0 0 1140 460" style="background:#eceef1"></svg>
+    <figcaption>Faceless faceted heads, beanies and hoods, mittens, coloured soles · survivor, Mara, Leo, Dr. Vera, Bo, the general and a kid</figcaption></figure></section>
+  <section><h2>Survivor · game poses</h2><figure><svg id="poses" viewBox="0 0 1140 300" style="background:#1d1f23"></svg>
+    <figcaption>Idle · walk · at the radio (headset) · carrying supplies · sitting · bundled up to go outside</figcaption></figure></section>
+  <section><h2>At game size</h2><figure><svg id="small" viewBox="0 0 1140 130" style="background:#2a2c30"></svg>
+    <figcaption>The same models at the size they would have inside the shelter view (about 90 px tall)</figcaption></figure></section>
+</main>
+<script src="lowpoly-figure.js"></script>
+<script>
+const P = LP.person;
+const cast = [
+  { name: 'Survivor', jacket: '#f07f1d', pants: '#2e4fd6', collar: '#f2c21b', hat: 'beanie', hatColor: '#9aa0a8', glove: '#9aa0a8', sole: '#f2c21b', skin: '#e2b089', zip: '#c45f10' },
+  { name: 'Mara', jacket: '#22b5d9', pants: '#3446c9', collar: '#1d9a54', hat: 'bun', hatColor: '#1e1b1a', glove: '#22a447', sole: '#e0332f', boot: '#e0332f', skin: '#a86d4a', zip: '#1d9a54' },
+  { name: 'Leo', jacket: '#f2c21b', sleeve: '#f2c21b', pants: '#2e4fd6', collar: '#e8d23a', hat: 'earflap', hatColor: '#22a447', hat2: '#9aa0a8', glove: '#9aa0a8', boot: '#2e4fd6', sole: '#22a447', skin: '#5c3a2a', panel: '#d9a400' },
+  { name: 'Dr. Vera', jacket: '#e0332f', pants: '#8e2b2b', collar: '#f0f0f0', hat: 'beanie', hatColor: '#3b3f47', hat2: '#3b3f47', glove: '#3b3f47', boot: '#22a447', sole: '#3b3f47', skin: '#c98c66', zip: '#f0f0f0' },
+  { name: 'Bo', jacket: '#3b3f47', sleeve: '#3b3f47', pants: '#26282d', collar: '#f07f1d', hood: '#3b4250', glove: '#3b3f47', boot: '#f07f1d', sole: '#26282d', skin: '#e2b089', coat: true },
+  { name: 'The general', jacket: '#56603e', pants: '#4a5236', collar: '#3f4730', hat: 'cap', hatColor: '#4a5236', glove: '#2b2e26', boot: '#26282d', sole: '#26282d', skin: '#b97f5c', panel: '#4a5236' },
+];
+let s = '';
+cast.forEach((c, i) => {
+  const x = 92 + i * 152;
+  s += `<ellipse cx="${x}" cy="404" rx="62" ry="10" fill="#000" opacity=".12"/>`;
+  s += `<g transform="translate(${x} 404) scale(1.62)">${P({ ...c, pose: 'apose', seed: i + 1 })}</g>`;
+  s += `<text x="${x}" y="440" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" fill="#55585e" letter-spacing="1.5">${c.name.toUpperCase()}</text>`;
+});
+// The kid.
+s += `<ellipse cx="1056" cy="404" rx="34" ry="7" fill="#000" opacity=".12"/>`;
+s += `<g transform="translate(1056 404) scale(.95)">${P({ jacket: '#22b5d9', pants: '#3446c9', hat: 'beanie', hatColor: '#22a447', hat2: '#22a447', glove: '#22a447', sole: '#e0332f', boot: '#3446c9', skin: '#a86d4a', pose: 'apose', seed: 9 })}</g>`;
+s += `<text x="1056" y="440" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" fill="#55585e" letter-spacing="1.5">KID</text>`;
+document.getElementById('cast').innerHTML = s;
+
+const sv = cast[0];
+const poses = [
+  { pose: 'stand' }, { pose: 'walk' }, { pose: 'reach', headset: true }, { pose: 'carry', box: '#a9824c' },
+  { pose: 'sit' }, { pose: 'stand', hood: '#3b3f47', hat: null, coat: true, jacket: '#c9661a', collar: '#3b3f47' },
+];
+s = '';
+poses.forEach((o, i) => {
+  const x = 100 + i * 188;
+  s += `<rect x="${x - 70}" y="262" width="140" height="6" fill="#2a2d32"/>`;
+  if (o.pose === 'sit') s += `<rect x="${x - 32}" y="${262 - 58 * 1.05}" width="64" height="${58 * 1.05}" fill="#4a3a2a"/>`;
+  if (o.pose === 'reach') s += `<rect x="${x + 50}" y="${262 - 92}" width="56" height="92" fill="#4a3a2a"/><rect x="${x + 56}" y="${262 - 122}" width="44" height="30" fill="#4c5156"/>`;
+  s += `<g transform="translate(${x} 262) scale(1.05)">${P({ ...sv, ...o, seed: 20 + i })}</g>`;
+});
+document.getElementById('poses').innerHTML = s;
+
+s = '';
+[...cast, ...poses.map((o) => ({ ...sv, ...o }))].forEach((c, i) => {
+  const x = 50 + i * 88;
+  s += `<g transform="translate(${x} 118) scale(.44)">${P({ pose: 'stand', ...c, seed: 40 + i })}</g>`;
+});
+document.getElementById('small').innerHTML = s;
+</script>
+</body>
+</html>
