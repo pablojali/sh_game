@@ -17,7 +17,7 @@ export function checkInvariants(state: SimulationState, content: SimulationConte
   };
 
   const r = state.resources;
-  const caps = getCapacities(state.shelter.equipment, content);
+  const caps = getCapacities(state.shelter.equipment, content, state.shelter.salvage);
   range('food', r.foodKcal, 0, Number.MAX_VALUE);
   range('potable water', r.potableWaterL, 0, caps.potableWaterL);
   range('battery', r.batteryWh, 0, caps.batteryWh);
@@ -55,7 +55,8 @@ export function checkInvariants(state: SimulationState, content: SimulationConte
   }
 
   const power = sh.power;
-  if (!sh.equipment.solarPanels.installed || sh.equipment.solarPanels.failed) {
+  const foundPanels = (sh.salvage?.solarW ?? 0) > 0;
+  if ((!sh.equipment.solarPanels.installed || sh.equipment.solarPanels.failed) && !foundPanels) {
     if (power.solarW > 0) issues.push('solar output without working panels');
   }
   if (!sh.equipment.backupGenerator.installed || sh.equipment.backupGenerator.failed) {

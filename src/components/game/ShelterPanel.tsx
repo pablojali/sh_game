@@ -1,4 +1,10 @@
-import { installedEquipment, levelHigherBetter, temperatureLevel, type Level } from '@/engine';
+import {
+  installedEquipment,
+  levelHigherBetter,
+  salvageOf,
+  temperatureLevel,
+  type Level,
+} from '@/engine';
 import type { SimulationContent, SimulationState } from '@/types/simulation.types';
 import { formatPercent, formatPower, formatTemperature } from '@/app/format';
 import { Meter } from '@/components/common/Meter';
@@ -48,6 +54,11 @@ export function ShelterPanel({
             <Icon name="generator" size={12} /> {formatPower(sh.power.generatorW)}
           </span>
         )}
+        {salvageOf(sh).found.map((name, i) => (
+          <span key={`${name}-${String(i)}`} className={styles.tag} title="Found outside">
+            <Icon name="hatch" size={12} /> {name.charAt(0).toUpperCase() + name.slice(1)}
+          </span>
+        ))}
         {game.expedition && game.status === 'running' && (
           <span className={styles.tag} data-tone="warn">
             <Icon name="hatch" size={12} /> Outside

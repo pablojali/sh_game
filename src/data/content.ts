@@ -24,7 +24,7 @@ export const earthquakeContent: SimulationContent = {
   scenario: earthquake as ScenarioDefinition,
   catalog: catalog as EquipmentDefinition[],
   events: earthquakeEvents as EventDefinition[],
-  config: simulationConfig as SimulationConfig,
+  config: simulationConfig as unknown as SimulationConfig,
   radio: earthquakeRadio,
 };
 

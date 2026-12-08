@@ -104,5 +104,10 @@ describe('TimeEngine', () => {
     expect(s.status).toBe('survived');
     expect(s.tick).toBe(72);
     expect(run(s, 10, content).tick).toBe(72);
+    // The rescue team comes to the hatch to take the survivor out.
+    const last = s.events.at(-1);
+    expect(last?.eventId).toBe('survived');
+    expect(last?.speaker).toBe('general');
+    expect(last?.message).toContain('3 days');
   });
 });

@@ -279,6 +279,31 @@ function HatchScene() {
   );
 }
 
+/** The end of the wait: soldiers at the open hatch, a truck waiting, the survivor climbing out. */
+function ExtractionScene() {
+  return (
+    <Frame id="extraction" sky="dawn">
+      <path d={BROKEN} fill="#24272b" opacity="0.7" />
+      <rect y={GROUND} width={W} height={H - GROUND} fill="#2a2620" />
+      <Rubble />
+      <g transform={`translate(70 ${GROUND})`}>
+        <rect x="0" y="-58" width="120" height="44" rx="4" fill="#4a5640" />
+        <rect x="120" y="-40" width="48" height="26" rx="4" fill="#5a6b4e" />
+        <rect x="128" y="-36" width="18" height="12" fill="#a8b5a0" opacity="0.5" />
+        <circle cx="30" cy="-12" r="12" fill="#1b1c1e" />
+        <circle cx="140" cy="-12" r="12" fill="#1b1c1e" />
+        <circle cx="166" cy="-30" r="3" fill="#eb9a38" className={styles.blink} />
+      </g>
+      <Hatch x={360} open />
+      <rect x="340" y={GROUND} width="40" height={H - GROUND} fill="#0f1012" />
+      <rect x="340" y={GROUND} width="40" height={H - GROUND} fill="#d98a2b" opacity="0.3" />
+      <Person x={360} y={GROUND + 18} scale={0.75} pack pose="wave" />
+      <Person x={410} pose="wave" color="#5a6b4e" />
+      <Person x={460} color="#5a6b4e" />
+    </Frame>
+  );
+}
+
 function RadioScene() {
   return (
     <Frame id="radio" sky="night">
@@ -325,6 +350,7 @@ const SCENES: Record<SceneId, () => ReactNode> = {
   quake: Quake,
   ruins: Ruins,
   hatch: HatchScene,
+  extraction: ExtractionScene,
   radio: RadioScene,
   outside: () => (
     <Outside id="outside">

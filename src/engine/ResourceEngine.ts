@@ -1,4 +1,4 @@
-import type { EquipmentState } from '../types/shelter.types.ts';
+import type { EquipmentState, SalvageState } from '../types/shelter.types.ts';
 import type { ResourceCapacities, ResourceState } from '../types/resource.types.ts';
 import type { SimulationContent, SimulationState } from '../types/simulation.types.ts';
 import { clamp, clamp01 } from './math.ts';
@@ -21,6 +21,7 @@ export function batteryCapacityFactor(condition: number, content: SimulationCont
 export function getCapacities(
   equipment: Record<string, EquipmentState>,
   content: SimulationContent,
+  salvage?: SalvageState,
 ): ResourceCapacities {
   const base = content.scenario.baseShelter;
   const battery = equipment.batteryStorage;
@@ -34,6 +35,8 @@ export function getCapacities(
     const nominal = equipmentDefinition('batteryStorage', content).params.capacityWh ?? 0;
     batteryWh += nominal * batteryCapacityFactor(battery.condition, content);
   }
+
+  batteryWh += salvage?.batteryWh ?? 0;
 
   return { potableWaterL, batteryWh };
 }
@@ -62,7 +65,7 @@ export function deposit(
 
 /** Forces every resource into [0, capacity] (e.g. after battery capacity fades). */
 export function clampResources(draft: SimulationState, content: SimulationContent): void {
-  const caps = getCapacities(draft.shelter.equipment, content);
+  const caps = getCapacities(draft.shelter.equipment, content, draft.shelter.salvage);
   const r = draft.resources;
   r.foodKcal = Math.max(0, r.foodKcal);
   r.potableWaterL = clamp(r.potableWaterL, 0, caps.potableWaterL);
@@ -98,7 +101,7 @@ export function collectRain(draft: SimulationState, content: SimulationContent):
   const intensity = (threshold - sun) / threshold;
   const liters =
     ((def.params.litersPerStormDay ?? 0) / 24) * intensity * efficiency(collector, content);
-  const caps = getCapacities(draft.shelter.equipment, content);
+  const caps = getCapacities(draft.shelter.equipment, content, draft.shelter.salvage);
   const stored = deposit(draft.resources, 'potableWaterL', liters, caps.potableWaterL);
   collector.condition = Math.max(0, collector.condition - stored * def.degradation.wearPerUse);
   return stored;

@@ -37,7 +37,7 @@ export function GamePage() {
   const saveLabel = snapshot.saveError
     ? snapshot.saveError
     : snapshot.lastSavedTick !== null
-      ? `Saved · day ${Math.floor(snapshot.lastSavedTick / 24) + 1}`
+      ? `Saved · day ${Math.min(Math.floor(snapshot.lastSavedTick / 24) + 1, content.scenario.durationDays)}`
       : 'Not saved yet';
 
   return (
@@ -58,14 +58,14 @@ export function GamePage() {
               <section className={styles.over} data-outcome={game.status} aria-live="assertive">
                 <h2>
                   {game.status === 'survived'
-                    ? 'You survived'
+                    ? 'You made it out'
                     : game.status === 'rescued'
                       ? 'Rescued'
                       : 'You did not survive'}
                 </h2>
                 <p>
                   {game.status === 'survived'
-                    ? `${content.scenario.durationDays} days underground. The hatch opens.`
+                    ? `${content.scenario.durationDays} days underground. The army opened the hatch and took you to safety.`
                     : game.status === 'rescued'
                       ? `Evacuated on day ${lastDay} after ${game.trips.count} trip${game.trips.count === 1 ? '' : 's'} outside.`
                       : `Died on day ${lastDay} from ${game.human.causeOfDeath ?? 'deteriorating health'}.`}

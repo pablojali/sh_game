@@ -50,7 +50,7 @@ export interface ResourceView {
 
 export function resourceView(state: SimulationState, content: SimulationContent): ResourceView {
   const r = state.resources;
-  const caps = getCapacities(state.shelter.equipment, content);
+  const caps = getCapacities(state.shelter.equipment, content, state.shelter.salvage);
   const kcalPerDay =
     state.decisions.foodRation * content.config.human.nutrition.fullRationKcalPerDay;
   return {
@@ -113,6 +113,8 @@ export function clockView(state: SimulationState, content: SimulationContent): C
   const t = getTimeInfo(state.tick, content.scenario);
   return {
     ...t,
+    // The last hour ends on the next day's first tick; the count stops at the scenario length.
+    dayNumber: Math.min(t.dayNumber, content.scenario.durationDays),
     progress: survivalProgress(state.tick, content.scenario),
     daysRemaining: Math.max(0, content.scenario.durationDays - state.tick / 24),
     dateLabel: `${t.day} ${MONTHS[t.month - 1] ?? ''} ${t.year}`,
