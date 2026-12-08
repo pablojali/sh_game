@@ -105,6 +105,28 @@ function dateLabel(day: number, content: SimulationContent): string {
   return `${t.day} ${months[t.month - 1] ?? ''}`;
 }
 
+/**
+ * The anchor's news of the damage. Each third of the scenario has its own list, spread evenly over
+ * that third. A report is due once its slot starts; if another broadcast takes the evening it goes
+ * out on the next one, so every report is heard once and in order (unless the radio is silent
+ * past the end of the scenario). Other evenings fall back to forecasts and survivor chatter.
+ */
+function dueReport(day: number, heard: number, content: SimulationContent): string | null {
+  const { early, middle, late } = content.radio.situation;
+  const all = [...early, ...middle, ...late];
+  const next = all[heard];
+  if (next === undefined) return null;
+  const third = content.scenario.durationDays / 3;
+  const [phase, list, offset] =
+    heard < early.length
+      ? [0, early, 0]
+      : heard < early.length + middle.length
+        ? [1, middle, early.length]
+        : [2, late, early.length + middle.length];
+  const dueDay = phase * third + ((heard - offset) * third) / list.length;
+  return day >= dueDay ? next : null;
+}
+
 function broadcast(
   title: string,
   message: string,
@@ -176,8 +198,13 @@ export function stepRadio(
     return [broadcast('Radio: supply drop', text, true, 'general')];
   }
 
+  const report = dueReport(day, draft.radio.reportsHeard ?? 0, content);
+  if (report) {
+    draft.radio.reportsHeard = (draft.radio.reportsHeard ?? 0) + 1;
+    return [broadcast('Radio: situation report', report, false, 'anchor')];
+  }
   if (day % cfg.chatterEveryDays !== 0) return [];
-  if (hashRandom(seed, 'forecast', day) < 0.4) {
+  if (hashRandom(seed, 'forecast', day) < 0.3) {
     const tomorrow = computeWeather(
       seed,
       getTimeInfo((day + 1) * 24, content.scenario),

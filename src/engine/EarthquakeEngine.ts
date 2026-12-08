@@ -1,4 +1,5 @@
 import type { EarthquakeParameters } from '../types/config.types.ts';
+import { injure } from './HumanEngine.ts';
 import type { SimulationContent, SimulationState } from '../types/simulation.types.ts';
 import type { DisasterModule } from './DisasterRegistry.ts';
 import type { LogDraft } from './log.ts';
@@ -111,11 +112,11 @@ export const earthquakeModule: DisasterModule = {
     }
 
     if (rng.chance(p.injuryChance * p.severity)) {
-      draft.human.injury = rng.range(p.injury.min, p.injury.max);
+      const lost = injure(draft.human, rng.range(p.injury.min, p.injury.max), content.config);
       logs.push({
         eventId: 'quake-injury',
         title: 'Injured during the quake',
-        message: 'You were hit by falling debris on the way in. Injuries will heal slowly.',
+        message: `You were hit by falling debris on the way in. Health −${String(lost)}; the wound will heal slowly.`,
         severity: 'warning',
         category: 'health',
         origin: 'disaster',

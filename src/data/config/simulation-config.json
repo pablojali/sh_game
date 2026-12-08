@@ -234,6 +234,7 @@
       "trainingHungerLimit": 60
     },
     "injury": {
+      "healthLossPerPoint": 0.8,
       "healPerHour": 0.02,
       "treatedHealMultiplier": 3,
       "treatAbove": 10

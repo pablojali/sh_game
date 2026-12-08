@@ -201,6 +201,8 @@ export interface SimulationConfig {
       trainingHungerLimit: number;
     };
     injury: {
+      /** Health lost at once per point of new injury (a wound hurts now, not only over time). */
+      healthLossPerPoint: number;
       healPerHour: number;
       treatedHealMultiplier: number;
       treatAbove: number;

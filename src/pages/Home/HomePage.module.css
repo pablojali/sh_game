@@ -12,6 +12,20 @@
   padding-top: var(--space-4);
 }
 
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(var(--space-3), 2vw, var(--space-6));
+}
+
+.badge {
+  display: block;
+  height: clamp(3.5rem, 13vw, 6.5rem);
+  width: auto;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.5));
+}
+
 .title {
   margin: 0;
   font-size: clamp(2rem, 9vw, 4rem);
@@ -86,4 +100,28 @@
 .actions > button {
   width: 100%;
   max-width: 360px;
+}
+
+.title {
+  white-space: nowrap;
+}
+
+@media (max-height: 520px), (max-width: 900px) {
+  .title {
+    font-size: clamp(1.6rem, 5.5vw, 2.6rem);
+  }
+
+  .badge {
+    height: clamp(2.8rem, 9vw, 4rem);
+  }
+}
+
+@media (max-height: 520px) {
+  .stage {
+    min-height: 60px;
+  }
+
+  .header {
+    padding-top: 0;
+  }
 }

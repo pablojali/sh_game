@@ -625,7 +625,8 @@ const SPOTS: Record<OccupantSpot, { x: number; y: number }> = {
   stores: { x: 470, y: FLOOR_Y },
   water: { x: 655, y: FLOOR_Y },
   power: { x: 740, y: FLOOR_Y },
-  hatch: { x: 196, y: GROUND_Y },
+  // Foot of the access ladder: surface kit is serviced from the shaft, not outside.
+  hatch: { x: 196, y: FLOOR_Y },
 };
 
 /**

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EquipmentId } from '../../types/shelter.types.ts';
+import { injure } from '../HumanEngine.ts';
 import { newGame, quietContent, run, runHourly } from './helpers.ts';
 
 const content = quietContent();
@@ -119,5 +120,16 @@ describe('Temperature effects', () => {
     const spent = (s: typeof mild) =>
       s.human.calorieDebtKcal + (reserve0 - s.human.bodyReserveKcal);
     expect(spent(coldGame)).toBeGreaterThan(spent(mild));
+  });
+});
+
+describe('Injuries', () => {
+  it('cost health at once and heal over time', () => {
+    const s = newGame([], {}, content);
+    const before = s.human.health;
+    const lost = injure(s.human, 20, content.config);
+    expect(lost).toBe(16);
+    expect(s.human.health).toBe(before - 16);
+    expect(s.human.injury).toBe(20);
   });
 });

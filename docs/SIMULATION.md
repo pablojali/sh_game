@@ -33,19 +33,19 @@ scientifically or medically accurate**. Every number lives in `src/data`; the fo
 
 All stats are 0–100 except body temperature.
 
-| Variable             | Model                                                                                                                                                                                                                                                                                              |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Calorie burn         | `basal/24 × activity factor × metabolic adaptation × (1 + cold stress)`; sleep and maintenance have their own factors.                                                                                                                                                                             |
-| Hunger               | Calorie debt ÷ `hungerScaleKcal`. Above a threshold, **body reserves** (80,000 kcal) cover the debt at up to 60 kcal/h.                                                                                                                                                                            |
-| Metabolic adaptation | Burn falls linearly to 70 % as body reserves run out.                                                                                                                                                                                                                                              |
-| Hydration            | Water deficit ÷ 4 L. Need = 2.4 L/day × activity × heat × **conservation** (need drops as hydration falls). Illness can add fluid loss.                                                                                                                                                            |
-| Energy               | Short-term stamina: drains while awake (by activity), recovers in sleep; capped by hunger, hydration, health and illness.                                                                                                                                                                          |
-| Fatigue              | Sleep debt: +≈1/h awake, −2.2/h × sleep quality asleep. 8 h sleep roughly balances; 6 h accumulates, 10 h recovers.                                                                                                                                                                                |
-| Sleep quality        | Lowered by cold/heat, stale air, illness and hunger (0.3–1).                                                                                                                                                                                                                                       |
-| Body temperature     | Drifts towards 37 °C, lower below 12 °C indoors, higher above 31 °C, plus fever.                                                                                                                                                                                                                   |
-| Health               | Sum of capped hourly losses: dehydration (< 30), starvation (reserves < 5 % and hunger > 80), body temperature deviation > 1 °C, poor air (< 35), illness, injury, exhaustion (fatigue ≥ 90). **Total loss ≤ 1.5/h**, so decline is always progressive. Slow regeneration when no harm is present. |
-| Physical condition   | Slow (per day): −0.2 resting, +0.15 moderate, +0.3 intense (only if not hungry); −malnutrition when reserves < 40 %; −illness, −dehydration.                                                                                                                                                       |
-| Medical care         | Automatic: one unit treats a new illness (halves its duration, reduces drain), one treats an injury > 10, one gives +5 health when health < 35 (max every 72 h).                                                                                                                                   |
+| Variable             | Model                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Calorie burn         | `basal/24 × activity factor × metabolic adaptation × (1 + cold stress)`; sleep and maintenance have their own factors.                                                                                                                                                                                                                                                                                                 |
+| Hunger               | Calorie debt ÷ `hungerScaleKcal`. Above a threshold, **body reserves** (80,000 kcal) cover the debt at up to 60 kcal/h.                                                                                                                                                                                                                                                                                                |
+| Metabolic adaptation | Burn falls linearly to 70 % as body reserves run out.                                                                                                                                                                                                                                                                                                                                                                  |
+| Hydration            | Water deficit ÷ 4 L. Need = 2.4 L/day × activity × heat × **conservation** (need drops as hydration falls). Illness can add fluid loss.                                                                                                                                                                                                                                                                                |
+| Energy               | Short-term stamina: drains while awake (by activity), recovers in sleep; capped by hunger, hydration, health and illness.                                                                                                                                                                                                                                                                                              |
+| Fatigue              | Sleep debt: +≈1/h awake, −2.2/h × sleep quality asleep. 8 h sleep roughly balances; 6 h accumulates, 10 h recovers.                                                                                                                                                                                                                                                                                                    |
+| Sleep quality        | Lowered by cold/heat, stale air, illness and hunger (0.3–1).                                                                                                                                                                                                                                                                                                                                                           |
+| Body temperature     | Drifts towards 37 °C, lower below 12 °C indoors, higher above 31 °C, plus fever.                                                                                                                                                                                                                                                                                                                                       |
+| Health               | Sum of capped hourly losses: dehydration (< 30), starvation (reserves < 5 % and hunger > 80), body temperature deviation > 1 °C, poor air (< 35), illness, injury, exhaustion (fatigue ≥ 90). **Total loss ≤ 1.5/h**, so decline is always progressive. Slow regeneration when no harm is present. A **new wound** also takes 0.8 health per injury point at once (`injure`), on top of the slow drain while it heals. |
+| Physical condition   | Slow (per day): −0.2 resting, +0.15 moderate, +0.3 intense (only if not hungry); −malnutrition when reserves < 40 %; −illness, −dehydration.                                                                                                                                                                                                                                                                           |
+| Medical care         | Automatic: one unit treats a new illness (halves its duration, reduces drain), one treats an injury > 10, one gives +5 health when health < 35 (max every 72 h).                                                                                                                                                                                                                                                       |
 
 Death occurs only when health reaches 0; the cause is the largest contributor in that hour.
 
@@ -108,15 +108,15 @@ After the lockdown, nobody starves quietly underground. When food (< 300 kcal) o
 survivor leaves at the next waking hour for a **10-hour trip**: no meals, no water from the
 stores, heating off, exposed to the outside temperature. On return one outcome is drawn:
 
-| Outcome  | Base weight | Effect                                            |
-| -------- | ----------- | ------------------------------------------------- |
-| cache    | 10          | 40–70 days of food and water                      |
-| supplies | 26          | 15–30 days of food and water                      |
-| scraps   | 22          | 5–10 days of whatever ran out                     |
-| nothing  | 18          | empty-handed; must rest 16 h before the next trip |
-| injured  | 14          | +12–30 injury, empty-handed; must rest 16 h       |
-| rescued  | 1.5         | **game won** — evacuated by a rescue convoy       |
-| killed   | 3           | **game lost** — an accident in the ruins          |
+| Outcome  | Base weight | Effect                                                                 |
+| -------- | ----------- | ---------------------------------------------------------------------- |
+| cache    | 10          | 40–70 days of food and water                                           |
+| supplies | 26          | 15–30 days of food and water                                           |
+| scraps   | 22          | 5–10 days of whatever ran out                                          |
+| nothing  | 18          | empty-handed; must rest 16 h before the next trip                      |
+| injured  | 14          | +12–30 injury (−0.8 health per point at once), empty-handed; rest 16 h |
+| rescued  | 1.5         | **game won** — evacuated by a rescue convoy                            |
+| killed   | 3           | **game lost** — an accident in the ruins                               |
 
 Adjustments: finds shrink 6 % per previous trip (areas get picked over); rescue gains +0.015 per
 survival day; death gains +0.1 per missing health point; injury gains with existing injuries and
@@ -139,10 +139,14 @@ The world outside runs on a schedule derived from the seed, whether or not you o
 
 The radio (900 cr, hand-cranked so it needs no power, wears and can break) only _tells_ you about them. Every evening at
 20:00, if it works and you are inside, it announces a sweep 2 days ahead, the sweep itself, a new
-drop on its first day, or — every 2 days — a weather forecast for tomorrow or survivor chatter.
-Each broadcast opens a popup with the speaker's portrait: the news anchor (Tomás Ferro) reads the
-weather and survivor messages; the army general (Inés Duarte) announces rescues, drops and the end
-of the lockdown (`speaker` on the log entry). Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
+drop on its first day, or a **situation report** — the anchor's news of the damage (hospitals,
+bridges, schools, fires, water, power), 8 reports per third of the scenario, spread evenly and read
+once each in order (`radio.situation` in the script; a report pushed back by an announcement goes
+out the next evening). Otherwise, every 2 days, a weather forecast (30 %) or survivor chatter.
+News and army messages open a popup with the speaker's portrait: the news anchor (Tomás Ferro)
+reads the situation reports; the army general (Inés Duarte) announces rescues, drops and the end
+of the lockdown (`speaker` on the log entry). Weather and chatter stay in the log and the radio
+panel. Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
 same sweeps and drops happen; you just have to be lucky to be outside at the right time.
 
 ## Balance (earthquake, 60 days, 5,000 cr; `npm run simulate -- --games 100 --preset …`)
@@ -154,7 +158,7 @@ same sweeps and drops happen; you just have to be lucky to be outside at the rig
 | balanced  | medical, little food, little water                       | 100      | 0       | 0    |
 | stocked   | medium food, medium water                                | 100      | 0       | 0    |
 | careless  | balanced kit, full rations, heating on, little sleep     | 99       | 0       | 1    |
-| listener  | balanced kit + radio, goes out on announced sweeps/drops | 37       | 56      | 7    |
+| listener  | balanced kit + radio, goes out on announced sweeps/drops | 37       | 55      | 8    |
 
 Budgets grow with the difficulty (`data/scenarios/index.json`): earthquake 5,000 cr, flood 9,000,
 pandemic 14,000, nuclear fallout 20,000, volcanic eruption 26,000.

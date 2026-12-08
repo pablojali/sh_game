@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 import { APP_CONFIG } from '@/app/config';
 import { useGame } from '@/app/game/gameContext';
 import { ROUTES } from '@/app/routes/paths';
+import badge from '@/assets/badge.webp';
 import { Button } from '@/components/common/Button';
 import { Panel } from '@/components/common/Panel';
 import styles from './HomePage.module.css';
@@ -14,7 +15,10 @@ export function HomePage() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.title}>{APP_CONFIG.title}</h1>
+        <div className={styles.brand}>
+          <img className={styles.badge} src={badge} alt="" />
+          <h1 className={styles.title}>{APP_CONFIG.title}</h1>
+        </div>
         <p className={styles.subtitle}>{APP_CONFIG.subtitle}</p>
       </header>
 

@@ -56,6 +56,18 @@ export function createInitialHuman(config: SimulationConfig): HumanState {
   return human;
 }
 
+/**
+ * A new wound: adds `amount` injury (healing over time) and takes health at once.
+ * Returns the health lost, rounded, for messages.
+ */
+export function injure(human: HumanState, amount: number, config: SimulationConfig): number {
+  const before = human.health;
+  human.injury = Math.min(100, human.injury + amount);
+  human.injuryTreated = false;
+  human.health = clampPercent(human.health - amount * config.human.injury.healthLossPerPoint);
+  return Math.round(before - human.health);
+}
+
 export function hungerFromDebt(debtKcal: number, config: SimulationConfig): number {
   return clampPercent((debtKcal / config.human.nutrition.hungerScaleKcal) * 100);
 }
