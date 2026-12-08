@@ -15,15 +15,19 @@
     "groundMeanC": 12,
     "groundSeasonalAmplitudeC": 3,
     "groundLagDays": 40,
-    "daylightHours": { "min": 9.3, "max": 15.1 },
-    "sunlight": { "mean": 0.55, "spread": 0.35 }
+    "daylightHours": {
+      "min": 9.3,
+      "max": 15.1
+    },
+    "sunlight": {
+      "mean": 0.55,
+      "spread": 0.35
+    }
   },
   "baseShelter": {
-    "foodKcal": 700000,
-    "potableWaterL": 150,
-    "potableCapacityL": 200,
-    "rawWaterL": 250,
-    "rawCapacityL": 250,
+    "foodKcal": 30000,
+    "potableWaterL": 40,
+    "potableCapacityL": 1000,
     "batteryCapacityWh": 1500,
     "batteryChargeFraction": 0.9,
     "medicalUnits": 2,
@@ -35,20 +39,36 @@
   "disaster": {
     "magnitude": 7.4,
     "severity": 0.75,
-    "structuralDamage": { "min": 15, "max": 35 },
-    "equipmentDamage": { "min": 10, "max": 40 },
+    "structuralDamage": {
+      "min": 15,
+      "max": 35
+    },
+    "equipmentDamage": {
+      "min": 10,
+      "max": 40
+    },
     "equipmentFailureChance": 0.2,
-    "waterLeakChance": 0.45,
-    "leakLitersPerHour": 2.5,
-    "potableLossFraction": { "min": 0.05, "max": 0.2 },
-    "foodLossFraction": { "min": 0.01, "max": 0.05 },
+    "potableLossFraction": {
+      "min": 0.05,
+      "max": 0.2
+    },
+    "foodLossFraction": {
+      "min": 0.01,
+      "max": 0.05
+    },
     "injuryChance": 0.5,
-    "injury": { "min": 8, "max": 20 },
+    "injury": {
+      "min": 8,
+      "max": 20
+    },
     "aftershocks": {
       "productivity": 2.0,
       "c": 0.5,
       "p": 1.1,
-      "damageScale": { "min": 0.05, "max": 0.3 },
+      "damageScale": {
+        "min": 0.05,
+        "max": 0.3
+      },
       "minHoursBetween": 6
     }
   }

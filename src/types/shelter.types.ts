@@ -3,16 +3,19 @@
 export type EquipmentId =
   | 'solarPanels'
   | 'batteryStorage'
-  | 'waterTank'
-  | 'waterFiltration'
+  | 'rainCollector'
   | 'ventilation'
-  | 'thermalInsulation'
   | 'backupGenerator'
-  | 'structuralReinforcement'
-  | 'medicalSupplies';
+  | 'medicalSupplies'
+  | 'foodLittle'
+  | 'foodMedium'
+  | 'foodLots'
+  | 'waterLittle'
+  | 'waterMedium'
+  | 'waterLots';
 
 export type EquipmentKind = 'installation' | 'supply';
-export type EquipmentCategory = 'power' | 'water' | 'air' | 'thermal' | 'structure' | 'medical';
+export type EquipmentCategory = 'power' | 'water' | 'air' | 'food' | 'medical';
 
 export interface EquipmentDegradation {
   /** Condition points lost per hour while the equipment is in service. */
@@ -39,8 +42,8 @@ export interface EquipmentDefinition {
   degradation: EquipmentDegradation;
   /** Multiplier for earthquake / aftershock damage (0 = immune). */
   quakeVulnerability: number;
-  /** Whether the reinforced structure protects it (false for surface equipment). */
-  protectedByReinforcement: boolean;
+  /** Items sharing a group are mutually exclusive (e.g. food packs: little / medium / lots). */
+  group?: string;
   /** Whether it can be targeted by the maintenance decision. */
   maintainable: boolean;
 }
@@ -68,7 +71,6 @@ export interface PowerSummary {
   loads: {
     essentials: number;
     ventilation: number;
-    filtration: number;
     heating: number;
   };
 }
@@ -82,8 +84,6 @@ export interface ShelterState {
   /** 0–100 structural integrity. */
   structural: number;
   equipment: Record<EquipmentId, EquipmentState>;
-  /** Raw water lost per hour through an active leak. 0 = no leak. */
-  leakRateLph: number;
   /** Extra moisture entering through cracks (humidity points per hour). */
   seepage: number;
   generatorRunning: boolean;

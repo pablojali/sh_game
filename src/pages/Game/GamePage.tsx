@@ -53,11 +53,19 @@ export function GamePage() {
             <ShelterView model={model} />
             {over && (
               <section className={styles.over} data-outcome={game.status} aria-live="assertive">
-                <h2>{game.status === 'survived' ? 'You survived' : 'You did not survive'}</h2>
+                <h2>
+                  {game.status === 'survived'
+                    ? 'You survived'
+                    : game.status === 'rescued'
+                      ? 'Rescued'
+                      : 'You did not survive'}
+                </h2>
                 <p>
                   {game.status === 'survived'
                     ? `${content.scenario.durationDays} days underground. The hatch opens.`
-                    : `Died on day ${lastDay} from ${game.human.causeOfDeath ?? 'deteriorating health'}.`}
+                    : game.status === 'rescued'
+                      ? `Evacuated on day ${lastDay} after ${game.trips.count} trip${game.trips.count === 1 ? '' : 's'} outside.`
+                      : `Died on day ${lastDay} from ${game.human.causeOfDeath ?? 'deteriorating health'}.`}
                 </p>
                 <p className={styles.meta}>Seed {game.seed}</p>
                 <Button onClick={() => void newGame()}>New game</Button>

@@ -37,8 +37,6 @@ export interface HumanState {
   bodyReserveKcal: number;
   /** Hidden: litres of water the body is short. Drives hydration. */
   waterDeficitL: number;
-  /** Hidden: recent exposure to untreated water (litres, decays). */
-  untreatedWaterExposureL: number;
 
   asleep: boolean;
   /** 0–100 injury severity; heals slowly. */

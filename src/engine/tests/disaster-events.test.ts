@@ -18,31 +18,13 @@ describe('Earthquake initial damage', () => {
     expect(s.events[0]?.eventId).toBe('earthquake');
   });
 
-  it('structural reinforcement reduces but does not remove damage', () => {
-    const plain = seeds.map(
-      (seed) => createGame({ seed, purchased: [] }, defaultContent).shelter.structural,
+  it('hits surface equipment harder than equipment inside', () => {
+    const games = seeds.map((seed) =>
+      createGame({ seed, purchased: ['rainCollector', 'batteryStorage'] }, defaultContent),
     );
-    const reinforced = seeds.map(
-      (seed) =>
-        createGame({ seed, purchased: ['structuralReinforcement'] }, defaultContent).shelter
-          .structural,
-    );
-    expect(avg(reinforced)).toBeGreaterThan(avg(plain));
-    expect(Math.min(...reinforced)).toBeLessThan(100);
-  });
-
-  it('reinforcement does not protect surface solar panels', () => {
-    const plain = seeds.map((seed) =>
-      createGame({ seed, purchased: ['solarPanels'] }, defaultContent),
-    );
-    const reinforced = seeds.map((seed) =>
-      createGame({ seed, purchased: ['solarPanels', 'structuralReinforcement'] }, defaultContent),
-    );
-    // Solar damage comes first in catalogue order, so the same seed gives the same draw.
-    expect(avg(reinforced.map((s) => s.shelter.equipment.solarPanels.condition))).toBeCloseTo(
-      avg(plain.map((s) => s.shelter.equipment.solarPanels.condition)),
-      0,
-    );
+    const cond = (id: 'rainCollector' | 'batteryStorage') =>
+      avg(games.map((s) => s.shelter.equipment[id].condition));
+    expect(cond('rainCollector')).toBeLessThan(cond('batteryStorage'));
   });
 
   it('scales damage with configured severity', () => {
@@ -56,11 +38,10 @@ describe('Earthquake initial damage', () => {
     );
   });
 
-  it('can cause leaks and supply losses', () => {
+  it('can cause supply losses', () => {
     const games = seeds.map((seed) =>
-      createGame({ seed, purchased: ['waterTank'] }, defaultContent),
+      createGame({ seed, purchased: ['waterLittle'] }, defaultContent),
     );
-    expect(games.some((s) => s.shelter.leakRateLph > 0)).toBe(true);
     expect(games.some((s) => s.events.some((e) => e.eventId === 'quake-supplies'))).toBe(true);
   });
 
@@ -84,28 +65,28 @@ describe('Event generation', () => {
     return found;
   };
 
-  it('a poorly maintained filter is more likely to fail than a fresh one', () => {
+  it('a neglected rain filter is more likely to clog than a fresh one', () => {
     const s = newGame(FULL_KIT, {}, quietContent());
-    const fresh = dailyChance(def('filtration-failure'), s, defaultContent);
+    const fresh = dailyChance(def('collector-clog'), s, defaultContent);
     const worn = structuredClone(s);
-    worn.shelter.equipment.waterFiltration.condition = 30;
-    worn.shelter.equipment.waterFiltration.hoursSinceMaintenance = 2000;
-    expect(dailyChance(def('filtration-failure'), worn, defaultContent)).toBeGreaterThan(fresh * 3);
+    worn.shelter.equipment.rainCollector.hoursSinceMaintenance = 2000;
+    expect(dailyChance(def('collector-clog'), worn, defaultContent)).toBeGreaterThan(fresh * 3);
   });
 
-  it('untreated water sharply raises the risk of stomach illness', () => {
+  it('damp conditions raise the risk of stomach illness', () => {
     const s = newGame(FULL_KIT, {}, quietContent());
-    const exposed = structuredClone(s);
-    exposed.human.untreatedWaterExposureL = 5;
-    expect(dailyChance(def('gastro-illness'), exposed, defaultContent)).toBeGreaterThan(
-      dailyChance(def('gastro-illness'), s, defaultContent) * 10,
+    const damp = structuredClone(s);
+    damp.shelter.humidity = 95;
+    expect(dailyChance(def('gastro-illness'), damp, defaultContent)).toBeGreaterThan(
+      dailyChance(def('gastro-illness'), s, defaultContent),
     );
   });
 
   it('caps probabilities', () => {
     const s = newGame(FULL_KIT, {}, quietContent());
-    s.human.untreatedWaterExposureL = 1000;
     s.shelter.humidity = 100;
+    s.human.health = 0;
+    s.human.physicalCondition = 0;
     expect(dailyChance(def('gastro-illness'), s, defaultContent)).toBeLessThanOrEqual(
       def('gastro-illness').maxChancePerDay,
     );
@@ -113,14 +94,12 @@ describe('Event generation', () => {
 
   it('never targets equipment that is not installed', () => {
     const s = newGame([], {}, quietContent());
-    expect(requirementsMet(def('filtration-failure'), s)).toBe(false);
+    expect(requirementsMet(def('collector-clog'), s)).toBe(false);
     expect(requirementsMet(def('electrical-fault'), s)).toBe(false);
     for (const seed of seeds.slice(0, 10)) {
       const g = run(newGame([], {}, defaultContent, seed), 24 * 60, defaultContent);
       expect(
-        g.events.some(
-          (e) => e.eventId === 'filtration-failure' || e.eventId === 'electrical-fault',
-        ),
+        g.events.some((e) => e.eventId === 'collector-clog' || e.eventId === 'electrical-fault'),
       ).toBe(false);
     }
   });

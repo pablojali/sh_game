@@ -4,37 +4,73 @@ import { solarFactor } from '../ShelterEngine.ts';
 import { newGame, quietContent, run, runHourly } from './helpers.ts';
 
 const content = quietContent();
+/** Same, but the survivor never leaves the shelter (expeditions disabled). */
+const stayInside = quietContent((c) => {
+  c.config.expedition.foodTriggerKcal = -1;
+  c.config.expedition.waterTriggerL = -1;
+});
 const fullRation = content.config.human.nutrition.fullRationKcalPerDay;
 
 describe('Resource consumption', () => {
   it('eats the chosen ration each day', () => {
-    const s0 = newGame(['waterTank'], { foodRation: 0.75 }, content);
+    const s0 = newGame(['foodLittle'], { foodRation: 0.75 }, content);
     const s1 = run(s0, 24, content);
     expect(s0.resources.foodKcal - s1.resources.foodKcal).toBeCloseTo(0.75 * fullRation, 5);
   });
 
-  it('drinks the chosen water ration each day, safe water first', () => {
-    const s0 = newGame(['waterTank'], { waterRationL: 2 }, content);
+  it('drinks the chosen water ration each day', () => {
+    const s0 = newGame(['waterLittle'], { waterRationL: 2 }, content);
     const s1 = run(s0, 24, content);
-    const drunk = s0.resources.potableWaterL - s1.resources.potableWaterL;
-    expect(drunk).toBeCloseTo(2, 5);
-    expect(s1.resources.rawWaterL).toBe(s0.resources.rawWaterL);
+    expect(s0.resources.potableWaterL - s1.resources.potableWaterL).toBeCloseTo(2, 5);
+  });
+
+  it('adds the chosen food and water packs to the emergency rations', () => {
+    const base = content.scenario.baseShelter;
+    const s = newGame(['foodMedium', 'waterLots'], {}, content);
+    expect(s.resources.foodKcal).toBe(base.foodKcal + 300000);
+    expect(s.resources.potableWaterL).toBe(base.potableWaterL + 900);
   });
 
   it('never lets stock go negative and reduces intake when stock runs out', () => {
-    let s = newGame([], { waterRationL: 3, foodRation: 1 }, content);
-    s = { ...s, resources: { ...s.resources, foodKcal: 1000, potableWaterL: 1, rawWaterL: 0 } };
-    s = run(s, 48, content);
+    let s = newGame([], { waterRationL: 3, foodRation: 1 }, stayInside);
+    s = { ...s, resources: { ...s.resources, foodKcal: 1000, potableWaterL: 1 } };
+    s = run(s, 48, stayInside);
     expect(s.resources.foodKcal).toBe(0);
     expect(s.resources.potableWaterL).toBe(0);
   });
+});
 
-  it('loses stored water through an active leak until it is repaired', () => {
-    let s = newGame(['waterTank'], {}, content);
-    s = { ...s, shelter: { ...s.shelter, leakRateLph: 2 } };
-    const raw0 = s.resources.rawWaterL;
-    s = run(s, 10, content);
-    expect(raw0 - s.resources.rawWaterL).toBeCloseTo(20, 5);
+describe('Rain collector', () => {
+  const withWeather = (sunlight: number) => {
+    // Step past the day rollover first, which would recompute the weather.
+    const s = run(newGame(['rainCollector'], { waterRationL: 1.5 }, content), 1, content);
+    return { ...s, weather: { ...s.weather, sunlight } };
+  };
+
+  it('collects drinking water while it rains', () => {
+    const s0 = withWeather(0.1);
+    const s1 = run(s0, 1, content);
+    expect(s1.resources.potableWaterL).toBeGreaterThan(s0.resources.potableWaterL);
+    expect(s1.shelter.equipment.rainCollector.condition).toBeLessThan(100);
+  });
+
+  it('collects nothing on a dry day', () => {
+    const s0 = withWeather(0.9);
+    const s1 = run(s0, 1, content);
+    expect(s1.resources.potableWaterL).toBeLessThanOrEqual(s0.resources.potableWaterL);
+  });
+
+  it('collects nothing when broken', () => {
+    const s0 = withWeather(0.1);
+    s0.shelter.equipment.rainCollector.failed = true;
+    const s1 = run(s0, 1, content);
+    expect(s1.resources.potableWaterL).toBeLessThanOrEqual(s0.resources.potableWaterL);
+  });
+
+  it('adds cistern storage', () => {
+    const plain = getCapacities(newGame([], {}, content).shelter.equipment, content);
+    const rain = getCapacities(newGame(['rainCollector'], {}, content).shelter.equipment, content);
+    expect(rain.potableWaterL).toBeGreaterThan(plain.potableWaterL);
   });
 });
 
@@ -101,50 +137,5 @@ describe('Electricity generation and storage', () => {
     expect(s.shelter.power.loads.ventilation).toBe(1);
     expect(s.shelter.power.loads.heating).toBeLessThan(1);
     expect(s.shelter.power.status).toBe('limited');
-  });
-});
-
-describe('Water filtration', () => {
-  const lowPotable = (s: ReturnType<typeof newGame>) => ({
-    ...s,
-    resources: { ...s.resources, potableWaterL: 5 },
-  });
-
-  it('treats stored water when drinking water is low and power is available', () => {
-    let s = lowPotable(newGame(['waterTank', 'waterFiltration', 'batteryStorage'], {}, content));
-    const raw0 = s.resources.rawWaterL;
-    s = run(s, 6, content);
-    expect(s.resources.potableWaterL).toBeGreaterThan(5);
-    expect(s.resources.rawWaterL).toBeLessThan(raw0);
-  });
-
-  it('does not treat water without electricity', () => {
-    let s = lowPotable(newGame(['waterTank', 'waterFiltration'], {}, content));
-    s = { ...s, resources: { ...s.resources, batteryWh: 0 } };
-    const raw0 = s.resources.rawWaterL;
-    s = run(s, 6, content);
-    expect(s.resources.rawWaterL).toBe(raw0);
-  });
-
-  it('does not treat water when the filter has failed', () => {
-    let s = lowPotable(newGame(['waterTank', 'waterFiltration', 'batteryStorage'], {}, content));
-    s.shelter.equipment.waterFiltration.failed = true;
-    const raw0 = s.resources.rawWaterL;
-    s = run(s, 6, content);
-    expect(s.resources.rawWaterL).toBe(raw0);
-  });
-
-  it('wears the filter with every litre treated', () => {
-    let s = lowPotable(newGame(['waterTank', 'waterFiltration', 'batteryStorage'], {}, content));
-    s = run(s, 6, content);
-    expect(s.shelter.equipment.waterFiltration.condition).toBeLessThan(100);
-  });
-
-  it('drinks untreated water when safe water is gone, raising illness exposure', () => {
-    let s = newGame(['waterTank'], { waterRationL: 2 }, content);
-    s = { ...s, resources: { ...s.resources, potableWaterL: 0 } };
-    s = run(s, 24, content);
-    expect(s.human.untreatedWaterExposureL).toBeGreaterThan(1);
-    expect(s.events.some((e) => e.eventId === 'drinking-untreated')).toBe(true);
   });
 });

@@ -25,7 +25,14 @@ interface Preset {
 const PRESETS: Record<string, Preset> = {
   none: { purchased: [], decisions: {} },
   balanced: {
-    purchased: ['solarPanels', 'batteryStorage', 'waterTank', 'waterFiltration', 'medicalSupplies'],
+    purchased: [
+      'solarPanels',
+      'batteryStorage',
+      'rainCollector',
+      'medicalSupplies',
+      'foodMedium',
+      'waterMedium',
+    ],
     decisions: {
       foodRation: 0.75,
       waterRationL: 2,
@@ -34,19 +41,30 @@ const PRESETS: Record<string, Preset> = {
       heating: 'off',
     },
   },
-  water: {
+  stocked: {
+    purchased: ['ventilation', 'backupGenerator', 'medicalSupplies', 'foodLots', 'waterLots'],
+    decisions: { foodRation: 0.75, waterRationL: 2, activity: 'light', ventilation: 'low' },
+  },
+  scavenger: {
     purchased: [
-      'waterTank',
-      'waterFiltration',
+      'solarPanels',
+      'batteryStorage',
       'ventilation',
-      'backupGenerator',
-      'thermalInsulation',
       'medicalSupplies',
+      'foodLittle',
+      'waterLittle',
     ],
     decisions: { foodRation: 0.75, waterRationL: 2, activity: 'light', ventilation: 'low' },
   },
   careless: {
-    purchased: ['solarPanels', 'batteryStorage', 'waterTank', 'waterFiltration', 'medicalSupplies'],
+    purchased: [
+      'solarPanels',
+      'batteryStorage',
+      'rainCollector',
+      'medicalSupplies',
+      'foodMedium',
+      'waterMedium',
+    ],
     decisions: {
       foodRation: 1,
       waterRationL: 3,
@@ -55,10 +73,6 @@ const PRESETS: Record<string, Preset> = {
       ventilation: 'off',
       heating: 'medium',
     },
-  },
-  fortress: {
-    purchased: ['structuralReinforcement', 'waterTank', 'waterFiltration', 'solarPanels'],
-    decisions: { foodRation: 0.75, waterRationL: 2, ventilation: 'off' },
   },
 };
 
@@ -103,7 +117,8 @@ function play(seed: number): Outcome {
       const options = content.config.decisionOptions.foodRation
         .map((o) => o.value)
         .sort((a, b) => a - b);
-      const ration = options.filter((v) => v <= affordable).pop() ?? options[0] ?? 0.5;
+      // Never below "Reduced": hunger kills faster than an empty store (which forces a trip out).
+      const ration = Math.max(0.75, options.filter((v) => v <= affordable).pop() ?? 0.75);
       if (ration !== state.decisions.foodRation)
         state = setDecisions(state, { foodRation: ration }, content);
       const target = maintenanceSuggestions(state, content)[0]?.target ?? 'none';
@@ -124,7 +139,9 @@ const pct = (n: number) => `${Math.round(n)}`.padStart(3);
 console.log(
   `SHELTER batch run — preset "${values.preset}", ${games} games × ${days} days (${elapsed}s)\n`,
 );
-console.log('seed      result     day  health hydr hunger phys  food(kcal) water(L) batt%  events');
+console.log(
+  'seed      result     day  health hydr hunger phys  food(kcal) water(L) batt%  trips events',
+);
 for (const { seed, state } of outcomes) {
   const t = getTimeInfo(Math.max(0, state.tick - 1), content.scenario);
   const h = state.human;
@@ -132,7 +149,7 @@ for (const { seed, state } of outcomes) {
   const result =
     state.status === 'deceased' ? `died:${(h.causeOfDeath ?? '?').slice(0, 10)}` : state.status;
   console.log(
-    `${String(seed).padEnd(9)} ${result.padEnd(16)} ${String(t.dayNumber).padStart(3)}   ${pct(h.health)}   ${pct(h.hydration)}  ${pct(h.hunger)}   ${pct(h.physicalCondition)}  ${String(Math.round(r.foodKcal)).padStart(9)}  ${String(Math.round(r.potableWaterL + r.rawWaterL)).padStart(7)}  ${pct((r.batteryWh / 1000) * 10)}    ${state.events.length}`,
+    `${String(seed).padEnd(9)} ${result.padEnd(16)} ${String(t.dayNumber).padStart(3)}   ${pct(h.health)}   ${pct(h.hydration)}  ${pct(h.hunger)}   ${pct(h.physicalCondition)}  ${String(Math.round(r.foodKcal)).padStart(9)}  ${String(Math.round(r.potableWaterL)).padStart(7)}  ${pct((r.batteryWh / 1000) * 10)}   ${String(state.trips.count).padStart(4)}  ${state.events.length}`,
   );
   if (values.verbose)
     for (const e of state.events)
@@ -141,9 +158,10 @@ for (const { seed, state } of outcomes) {
 
 const survived = outcomes.filter((o) => o.state.status === 'survived').length;
 const running = outcomes.filter((o) => o.state.status === 'running').length;
+const rescued = outcomes.filter((o) => o.state.status === 'rescued').length;
 const violations = outcomes.flatMap((o) => o.violations.map((v) => `seed ${o.seed} ${v}`));
 console.log(
-  `\nSurvived: ${survived}/${games}   Still running: ${running}   Died: ${games - survived - running}`,
+  `\nSurvived: ${survived}/${games}   Rescued: ${rescued}   Still running: ${running}   Died: ${games - survived - rescued - running}`,
 );
 if (violations.length > 0) {
   console.log(`\nInvariant violations (${violations.length}):`);

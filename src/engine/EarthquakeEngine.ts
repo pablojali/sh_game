@@ -3,24 +3,15 @@ import type { SimulationContent, SimulationState } from '../types/simulation.typ
 import type { DisasterModule } from './DisasterRegistry.ts';
 import type { LogDraft } from './log.ts';
 import type { RandomGenerator } from './RandomGenerator.ts';
-import { equipmentDefinition, isOperational } from './equipment.ts';
 import { withdraw } from './ResourceEngine.ts';
 
 /**
  * Earthquake scenario: the main shock at tick 0 and aftershocks that decay over time
  * (modified Omori law). All magnitudes, damage ranges and chances come from the scenario file.
- * Structural reinforcement reduces — never removes — damage to the shell and the equipment inside.
  */
 
 export function earthquakeParameters(content: SimulationContent): EarthquakeParameters {
   return content.scenario.disaster as unknown as EarthquakeParameters;
-}
-
-function reinforcementFactor(draft: SimulationState, content: SimulationContent): number {
-  if (!isOperational(draft.shelter.equipment.structuralReinforcement)) return 1;
-  return (
-    1 - (equipmentDefinition('structuralReinforcement', content).params.quakeDamageReduction ?? 0)
-  );
 }
 
 interface ShockOptions {
@@ -39,13 +30,11 @@ function applyShock(
   const p = earthquakeParameters(content);
   const sh = draft.shelter;
   const intensity = p.severity * scale;
-  const reinforced = reinforcementFactor(draft, content);
   const consequences: string[] = [];
   const logs: LogDraft[] = [];
 
   // Structure.
-  const structuralLoss =
-    rng.range(p.structuralDamage.min, p.structuralDamage.max) * intensity * reinforced;
+  const structuralLoss = rng.range(p.structuralDamage.min, p.structuralDamage.max) * intensity;
   sh.structural = Math.max(0, sh.structural - structuralLoss);
   sh.seepage += structuralLoss * 0.02;
   if (structuralLoss >= 1) consequences.push(`structure −${Math.round(structuralLoss)}%`);
@@ -54,8 +43,7 @@ function applyShock(
   for (const def of content.catalog) {
     const eq = sh.equipment[def.id];
     if (!eq.installed || def.kind === 'supply' || def.quakeVulnerability <= 0) continue;
-    const protection = def.protectedByReinforcement ? reinforced : 1;
-    const exposure = def.quakeVulnerability * intensity * protection;
+    const exposure = def.quakeVulnerability * intensity;
     const damage = rng.range(p.equipmentDamage.min, p.equipmentDamage.max) * exposure;
     eq.condition = Math.max(0, eq.condition - damage);
     const failed = rng.chance(p.equipmentFailureChance * exposure) || eq.condition <= 0;
@@ -71,21 +59,6 @@ function applyShock(
       });
     } else if (damage >= 5) {
       consequences.push(`${def.name.toLowerCase()} damaged`);
-    }
-  }
-
-  // Water infrastructure.
-  if (sh.equipment.waterTank.installed && sh.leakRateLph === 0) {
-    if (rng.chance(p.waterLeakChance * intensity * reinforced)) {
-      sh.leakRateLph = p.leakLitersPerHour;
-      logs.push({
-        eventId: 'quake-leak',
-        title: 'Water tank leaking',
-        message: `${label} cracked a tank fitting. Stored water is leaking until the tank is repaired.`,
-        severity: 'warning',
-        category: 'water',
-        origin: 'disaster',
-      });
     }
   }
 

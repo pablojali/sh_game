@@ -1,0 +1,210 @@
+import type { ExpeditionOutcome } from '../types/config.types.ts';
+import type {
+  ExpeditionState,
+  SimulationContent,
+  SimulationState,
+} from '../types/simulation.types.ts';
+import type { LogDraft } from './log.ts';
+import type { RandomGenerator } from './RandomGenerator.ts';
+import { deposit, getCapacities } from './ResourceEngine.ts';
+
+/**
+ * Forced trips outside.
+ *
+ * Nobody starves quietly underground: when food or drinking water runs out, the survivor has to
+ * open the hatch and search the ruins. The trip takes several hours and its outcome is drawn from
+ * weighted odds (see config.expedition): a supply cache, some supplies, scraps, nothing, an
+ * injury, a rescue team — or death. Weak survivors are more likely to die; areas get picked over
+ * trip after trip; rescue becomes more likely as the months pass.
+ */
+
+const OUTCOMES: readonly ExpeditionOutcome[] = [
+  'cache',
+  'supplies',
+  'scraps',
+  'nothing',
+  'injured',
+  'rescued',
+  'killed',
+];
+
+/** What ran out, or null if the survivor does not need to leave. */
+export function supplyShortage(
+  draft: SimulationState,
+  content: SimulationContent,
+): ExpeditionState['reason'] | null {
+  const cfg = content.config.expedition;
+  const food = draft.resources.foodKcal < cfg.foodTriggerKcal;
+  const water = draft.resources.potableWaterL < cfg.waterTriggerL;
+  return food && water ? 'both' : food ? 'food' : water ? 'water' : null;
+}
+
+export function isAway(draft: SimulationState): boolean {
+  return draft.expedition !== null;
+}
+
+/** Starts a trip if supplies ran out and the survivor may leave now. */
+export function maybeDepart(
+  draft: SimulationState,
+  content: SimulationContent,
+  awake: boolean,
+): LogDraft[] {
+  if (draft.expedition || !awake || draft.tick < draft.trips.nextAllowedTick) return [];
+  const reason = supplyShortage(draft, content);
+  if (!reason) return [];
+  const hours = content.config.expedition.durationHours;
+  draft.expedition = { reason, departedTick: draft.tick, returnTick: draft.tick + hours };
+  draft.trips.count += 1;
+  const what = reason === 'both' ? 'food and water' : reason;
+  return [
+    {
+      eventId: 'expedition-depart',
+      title: 'Forced to go outside',
+      message: `There is no ${what} left. You open the hatch and head into the ruins to search. Back in about ${hours} hours — if all goes well.`,
+      severity: 'critical',
+      category: 'expedition',
+      origin: 'consequence',
+    },
+  ];
+}
+
+/** Outcome weights for the current state (exported for tests and the docs). */
+export function outcomeWeights(
+  draft: SimulationState,
+  content: SimulationContent,
+): Record<ExpeditionOutcome, number> {
+  const cfg = content.config.expedition;
+  const depletion = (1 - cfg.depletionPerTrip) ** Math.max(0, draft.trips.count - 1);
+  const day = draft.tick / 24;
+  const w = { ...cfg.weights };
+  w.cache *= depletion;
+  w.supplies *= depletion;
+  w.scraps *= depletion;
+  w.rescued += cfg.rescuePerDay * day;
+  w.killed += cfg.deathPerMissingHealth * (100 - draft.human.health);
+  w.injured += draft.human.injury / 10 + (100 - draft.human.physicalCondition) / 20;
+  return w;
+}
+
+function drawOutcome(weights: Record<ExpeditionOutcome, number>, rng: RandomGenerator) {
+  const total = OUTCOMES.reduce((sum, o) => sum + weights[o], 0);
+  let roll = rng.next() * total;
+  for (const o of OUTCOMES) {
+    roll -= weights[o];
+    if (roll < 0) return o;
+  }
+  return 'nothing';
+}
+
+/** Finishes the trip if this is its last hour. Mutates the draft. */
+export function maybeReturn(
+  draft: SimulationState,
+  content: SimulationContent,
+  rng: RandomGenerator,
+): LogDraft[] {
+  const trip = draft.expedition;
+  if (!trip || draft.tick + 1 < trip.returnTick) return [];
+  const cfg = content.config.expedition;
+  const outcome = drawOutcome(outcomeWeights(draft, content), rng);
+  draft.expedition = null;
+
+  const d = content.config.defaultDecisions;
+  const kcalPerDay = d.foodRation * content.config.human.nutrition.fullRationKcalPerDay;
+  const caps = getCapacities(draft.shelter.equipment, content);
+  const r = draft.resources;
+  const find = (range: [number, number], food: boolean, water: boolean) => {
+    const days = rng.range(range[0], range[1]);
+    const kcal = food ? Math.round(days * kcalPerDay) : 0;
+    const liters = water
+      ? deposit(r, 'potableWaterL', days * d.waterRationL, caps.potableWaterL)
+      : 0;
+    r.foodKcal += kcal;
+    const parts = [
+      kcal > 0 ? `${Math.round(kcal / 1000)}k kcal of food` : '',
+      liters > 0 ? `${Math.round(liters)} L of water` : '',
+    ].filter(Boolean);
+    return parts.join(' and ');
+  };
+  const entry = (title: string, message: string, good: boolean): LogDraft => ({
+    eventId: `expedition-${outcome}`,
+    title,
+    message,
+    severity: good ? 'warning' : 'critical',
+    category: 'expedition',
+    origin: 'consequence',
+  });
+
+  // An empty-handed survivor needs time to recover before trying again.
+  draft.trips.nextAllowedTick = draft.tick + 1;
+  switch (outcome) {
+    case 'cache':
+      return [
+        entry(
+          'A sealed storeroom!',
+          `Under a collapsed supermarket you found an intact storeroom. You bring back ${find(cfg.findDays.cache, true, true)}.`,
+          true,
+        ),
+      ];
+    case 'supplies':
+      return [
+        entry(
+          'Supplies found',
+          `Abandoned homes still had something to give. You bring back ${find(cfg.findDays.supplies, true, true)}.`,
+          true,
+        ),
+      ];
+    case 'scraps': {
+      const food = trip.reason !== 'water';
+      const water = trip.reason !== 'food';
+      return [
+        entry(
+          'A few scraps',
+          `Hours of searching for a little: ${find(cfg.findDays.scraps, food, water)}. It will not last long.`,
+          true,
+        ),
+      ];
+    }
+    case 'nothing':
+      draft.trips.nextAllowedTick = draft.tick + cfg.retryAfterHours;
+      return [
+        entry(
+          'Empty-handed',
+          'Everything nearby has been looted or buried. You come back with nothing and must rest before trying again.',
+          false,
+        ),
+      ];
+    case 'injured': {
+      const amount = rng.range(cfg.injury[0], cfg.injury[1]);
+      draft.human.injury = Math.min(100, draft.human.injury + amount);
+      draft.human.injuryTreated = false;
+      draft.trips.nextAllowedTick = draft.tick + cfg.retryAfterHours;
+      return [
+        entry(
+          'Hurt in the ruins',
+          'Rubble gave way under your feet. You limp back injured and empty-handed.',
+          false,
+        ),
+      ];
+    }
+    case 'rescued':
+      draft.status = 'rescued';
+      return [
+        entry(
+          'Rescued!',
+          'A rescue convoy spotted your signal fire. You are evacuated to a camp beyond the quake zone. You made it.',
+          true,
+        ),
+      ];
+    case 'killed':
+      draft.human.health = 0;
+      draft.human.alive = false;
+      draft.human.causeOfDeath = 'an accident outside the shelter';
+      return [
+        entry(
+          'Lost in the ruins',
+          'An aftershock brought a wall down while you searched. You never made it back.',
+          false,
+        ),
+      ];
+  }
+}

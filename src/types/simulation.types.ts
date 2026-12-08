@@ -26,7 +26,16 @@ export interface DecisionRecord {
   decisions: DailyDecisions;
 }
 
-export type GameStatus = 'running' | 'survived' | 'deceased';
+/** `rescued` counts as a win: the survivor was evacuated before the year was over. */
+export type GameStatus = 'running' | 'survived' | 'rescued' | 'deceased';
+
+/** A forced trip outside the shelter (food or water ran out). */
+export interface ExpeditionState {
+  /** What ran out. */
+  reason: 'food' | 'water' | 'both';
+  departedTick: number;
+  returnTick: number;
+}
 
 export interface WeatherState {
   /** Survival day index (0-based) the weather applies to. */
@@ -70,6 +79,10 @@ export interface SimulationState {
   randomEventsToday: [number, number];
   /** Threshold notice flags, so warnings are logged once per crossing. */
   notices: Record<string, boolean>;
+  /** Present while the survivor is outside the shelter. */
+  expedition: ExpeditionState | null;
+  /** Trips made so far, and the earliest tick for the next one. */
+  trips: { count: number; nextAllowedTick: number };
   disaster: {
     aftershocks: number;
     lastAftershockTick: number | null;

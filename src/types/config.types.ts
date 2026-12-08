@@ -1,6 +1,9 @@
 import type { ActivityLevel, SleepPriority } from './human.types.ts';
 import type { DailyDecisions, HeatingLevel, VentilationLevel } from './simulation.types.ts';
 
+export type ExpeditionOutcome =
+  'cache' | 'supplies' | 'scraps' | 'nothing' | 'injured' | 'rescued' | 'killed';
+
 interface Range {
   min: number;
   max: number;
@@ -46,8 +49,6 @@ export interface ScenarioDefinition {
     foodKcal: number;
     potableWaterL: number;
     potableCapacityL: number;
-    rawWaterL: number;
-    rawCapacityL: number;
     batteryCapacityWh: number;
     batteryChargeFraction: number;
     medicalUnits: number;
@@ -68,8 +69,6 @@ export interface EarthquakeParameters {
   equipmentDamage: Range;
   /** Base probability (× vulnerability × severity) that an item fails outright. */
   equipmentFailureChance: number;
-  waterLeakChance: number;
-  leakLitersPerHour: number;
   potableLossFraction: Range;
   foodLossFraction: Range;
   injuryChance: number;
@@ -143,7 +142,6 @@ export interface SimulationConfig {
       minConservationFactor: number;
       /** Hydration reaches 0 at this deficit, litres. */
       criticalDeficitL: number;
-      untreatedExposureDecayPerHour: number;
     };
     energy: {
       awakeDrainPerHour: Record<ActivityLevel, number>;
@@ -234,7 +232,6 @@ export interface SimulationConfig {
       ventilationExchange: Record<VentilationLevel, number>;
       outsideHumidity: number;
       occupantMoisturePerHour: number;
-      leakMoisturePerLiter: number;
       seepageDecayPerHour: number;
     };
     power: {
@@ -269,6 +266,27 @@ export interface SimulationConfig {
   events: {
     maxRandomEventsPerDay: number;
     logLimit: number;
+  };
+  /** Forced trips outside when food or water runs out. */
+  expedition: {
+    /** Leave when the food store holds less than this many kcal… */
+    foodTriggerKcal: number;
+    /** …or drinking water falls below this many litres. */
+    waterTriggerL: number;
+    durationHours: number;
+    /** After an empty-handed trip, wait this long before going out again. */
+    retryAfterHours: number;
+    /** Outcome weights before adjustments (see ExpeditionEngine). */
+    weights: Record<ExpeditionOutcome, number>;
+    /** Extra rescue weight gained per survival day. */
+    rescuePerDay: number;
+    /** Extra death weight at 0 health (scales linearly with missing health). */
+    deathPerMissingHealth: number;
+    /** Each trip lowers the chance of finding supplies by this factor (areas get picked over). */
+    depletionPerTrip: number;
+    /** Supplies found, in days at a normal ration. */
+    findDays: { cache: [number, number]; supplies: [number, number]; scraps: [number, number] };
+    injury: [number, number];
   };
   thresholds: {
     lowWaterDays: number;

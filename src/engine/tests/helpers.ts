@@ -11,9 +11,10 @@ import { advance, createGame, setDecisions } from '../SimulationEngine.ts';
 export const FULL_KIT: EquipmentId[] = [
   'solarPanels',
   'batteryStorage',
-  'waterTank',
-  'waterFiltration',
+  'rainCollector',
   'medicalSupplies',
+  'foodMedium',
+  'waterMedium',
 ];
 
 /** Content with random events disabled and a harmless earthquake, for isolated system tests. */

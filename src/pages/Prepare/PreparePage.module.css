@@ -108,11 +108,50 @@
 
 /* Catalogue tiles */
 .catalog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.equipGrid {
+  flex: 1;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
   gap: var(--space-2);
   min-height: 0;
+}
+
+.tierRow {
+  flex: none;
+  display: grid;
+  grid-template-columns: 3.6rem repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: stretch;
+}
+
+.tierLabel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.tierTile {
+  padding: var(--space-2) var(--space-1);
+  min-height: 64px;
+}
+
+.tierDays {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
 
 .tile {
@@ -470,4 +509,15 @@
   .detailCols {
     grid-template-columns: 1fr;
   }
+}
+
+.tierTile .tileName {
+  text-transform: capitalize;
+}
+
+.tierTile .tick {
+  top: 4px;
+  right: 4px;
+  width: 14px;
+  height: 14px;
 }

@@ -149,7 +149,7 @@ export class GameStore {
     const patch: Partial<GameSnapshot> = { game: result.state };
     if (result.interruptedBy) {
       patch.playback = { speed: 'paused', accumulatorMs: 0 };
-      patch.pauseReason = result.interruptedBy === 'game-over' ? null : 'Paused: critical event';
+      patch.pauseReason = result.interruptedBy === 'game-over' ? null : 'Paused: important event';
       this.#stopLoop();
     }
     this.#set(patch);

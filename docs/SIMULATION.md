@@ -1,4 +1,4 @@
-# SHELTER — Simulation model (Phase 1)
+# SHELTER — Simulation model
 
 This document describes the **simplified, transparent** model used by the first playable
 prototype. The formulas are game approximations chosen for clarity and tunability — **they are not
@@ -11,8 +11,9 @@ scientifically or medically accurate**. Every number lives in `src/data`; the fo
 - A survival day is 24 ticks and rolls over at 06:00. The game is won at tick `365 × 24`.
 - Each hour is processed in a fixed order (see `SimulationEngine.ts`):
   1. day rollover (weather, structural decay) → 2. aftershocks → 3. random events →
-  2. electricity + water treatment → 5. leaks → 6. meals and drinking → 7. maintenance →
-  3. indoor environment → 9. physiology, medical care, wear, threshold notices, end check.
+  2. leave for a trip outside if food or water ran out → 5. electricity → 6. rain collection →
+  3. meals and drinking → 8. maintenance → 9. indoor environment → 10. physiology, medical care,
+     wear, trip return, threshold notices, end check.
 - **Decisions** are standing orders. `setDecisions` stores them immediately, so they apply from the
   next processed hour — never retroactively. Every change is recorded with its tick
   (`decisionHistory`) for replay.
@@ -35,7 +36,7 @@ All stats are 0–100 except body temperature.
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Calorie burn         | `basal/24 × activity factor × metabolic adaptation × (1 + cold stress)`; sleep and maintenance have their own factors.                                                                                                                                                                             |
 | Hunger               | Calorie debt ÷ `hungerScaleKcal`. Above a threshold, **body reserves** (80,000 kcal) cover the debt at up to 60 kcal/h.                                                                                                                                                                            |
-| Metabolic adaptation | Burn falls linearly to 75 % as body reserves run out.                                                                                                                                                                                                                                              |
+| Metabolic adaptation | Burn falls linearly to 70 % as body reserves run out.                                                                                                                                                                                                                                              |
 | Hydration            | Water deficit ÷ 4 L. Need = 2.4 L/day × activity × heat × **conservation** (need drops as hydration falls). Illness can add fluid loss.                                                                                                                                                            |
 | Energy               | Short-term stamina: drains while awake (by activity), recovers in sleep; capped by hunger, hydration, health and illness.                                                                                                                                                                          |
 | Fatigue              | Sleep debt: +≈1/h awake, −2.2/h × sleep quality asleep. 8 h sleep roughly balances; 6 h accumulates, 10 h recovers.                                                                                                                                                                                |
@@ -50,19 +51,19 @@ Death occurs only when health reaches 0; the cause is the largest contributor in
 ## Shelter (`ShelterEngine.ts`)
 
 - **Temperature**: one thermal mass (1,800 Wh/°C). Heat in = body heat + heater + electronics +
-  generator waste heat. Heat out = ground loss (22 W/°C, halved by insulation) × (T − ground) +
+  generator waste heat. Heat out = ground loss (22 W/°C) × (T − ground) +
   air exchange × 150 W/°C × (T − outside air).
 - **Air quality**: `+ exchange × (100 − AQ) − occupant load − generator fumes`.
-- **Humidity**: `+ occupant moisture + leak + seepage − exchange × (RH − 55)`.
-- **Air exchange** = passive 0.02/h (× 0.6 with insulation) + cracks (up to 0.05/h as structure
+- **Humidity**: `+ occupant moisture + seepage − exchange × (RH − 55)`.
+- **Air exchange** = passive 0.02/h + cracks (up to 0.05/h as structure
   falls) + ventilation (0.06 low / 0.15 high, × power × condition).
 - **Structure**: reduced by the quake, aftershocks and crack events; below 70 % it decays
-  0.05 %/day (halved with reinforcement). Maintenance can restore it to at most 85 %.
+  0.05 %/day. Maintenance can restore it to at most 85 %.
 
 ### Electricity
 
 Hourly balance. Loads are served in priority order: essentials (40 W) → ventilation →
-filtration (60 W while treating) → heating (150/300/600 W). Supply = solar + generator, then the
+heating (150/300/600 W; off while the survivor is outside). Supply = solar + generator, then the
 battery covers the rest. Surplus charges the battery at 90 % efficiency.
 
 - **Solar**: `peak × daylight curve(day of year, hour) × (0.25 + 0.75 × sunlight) × efficiency`.
@@ -73,26 +74,50 @@ battery covers the rest. Surplus charges the battery at 90 % efficiency.
 ### Equipment
 
 - Efficiency = `0.4 + 0.6 × condition/100` (0 when failed or at 0 condition).
-- Wear per hour in service plus wear per use (litres filtered, kWh cycled, generator hours);
+- Wear per hour in service plus wear per use (litres of rain filtered, kWh cycled, generator hours);
   humidity above 65 % multiplies wear for sensitive equipment.
 - At 0 condition the item breaks down. **Maintenance** (2 h/day, 10:00–11:00, needs energy ≥ 20)
   restores `6 × work efficiency` per hour; work efficiency depends on physical condition, fatigue,
-  injury and lighting. A failed item returns to service at ≥ 20 % condition. Maintaining the tank
-  seals leaks.
+  injury and lighting. A failed item returns to service at ≥ 20 % condition.
 
 ## Resources (`ResourceEngine.ts`)
 
-Food (kcal), drinking water (L, cap 200), stored untreated water (L), battery (Wh), medical units,
-fuel (L). Stock is always clamped to `[0, capacity]`; shortages reduce intake instead of going
-negative. Drinking uses safe water first, then untreated water (raising illness exposure).
-Filtration only runs when drinking water is below 30 L.
+Food (kcal), drinking water (L, storage 1,000 L + 300 L with the rain cistern), battery (Wh),
+medical units, fuel (L). All water is drinkable. Stock is always clamped to `[0, capacity]`;
+shortages reduce intake instead of going negative.
+
+- **Emergency rations** (always included): 30,000 kcal and 40 L — about two weeks.
+- **Food packs** (choose one): little 120,000 kcal · medium 300,000 · lots 600,000.
+- **Water packs** (choose one): little 180 L · medium 450 L · lots 900 L.
+- **Rain collector**: on days whose sunlight share is below 0.4 it is raining; it collects
+  `30 L/day × (0.4 − sunlight)/0.4 × efficiency`, spread over the hours. Surface equipment, so
+  quakes hit it hard; the filter wears 0.08 % per litre.
+
+## Trips outside (`ExpeditionEngine.ts`)
+
+Nobody starves quietly underground. When food (< 300 kcal) or water (< 0.3 L) runs out, the
+survivor leaves at the next waking hour for a **10-hour trip**: no meals, no water from the
+stores, heating off, exposed to the outside temperature. On return one outcome is drawn:
+
+| Outcome  | Base weight | Effect                                            |
+| -------- | ----------- | ------------------------------------------------- |
+| cache    | 10          | 40–70 days of food and water                      |
+| supplies | 26          | 15–30 days of food and water                      |
+| scraps   | 22          | 5–10 days of whatever ran out                     |
+| nothing  | 18          | empty-handed; must rest 16 h before the next trip |
+| injured  | 14          | +12–30 injury, empty-handed; must rest 16 h       |
+| rescued  | 1.5         | **game won** — evacuated by a rescue convoy       |
+| killed   | 3           | **game lost** — an accident in the ruins          |
+
+Adjustments: finds shrink 6 % per previous trip (areas get picked over); rescue gains +0.015 per
+survival day; death gains +0.1 per missing health point; injury gains with existing injuries and
+low physical condition. Departure and return pause playback.
 
 ## Earthquake (`EarthquakeEngine.ts`)
 
 - Main shock (severity 0.75): structural damage 15–35 × severity, equipment damage 10–40 ×
-  severity × vulnerability, chance of outright failure, tank leak, lost supplies and injury.
-- **Structural reinforcement** halves damage to the shell and indoor equipment (not to surface
-  solar panels) and halves slow decay. It never removes damage completely.
+  severity × vulnerability, chance of outright failure, lost supplies and injury. Surface
+  equipment (solar panels, rain collector) is the most vulnerable.
 - Aftershocks follow a modified Omori law: `rate(t) = 2 / (t + 0.5)^1.1` per day, with smaller
   damage (5–30 % of the main shock) and at least 6 h apart.
 - New disasters plug in through `DisasterRegistry.ts` without engine changes.
@@ -103,7 +128,7 @@ Filtration only runs when drinking water is below 30 L.
    (power outage, low water/food, dehydration, hypothermia, stale air…), each logged once per crossing.
 2. **Probability-based events** with a base daily chance.
 3. **State-conditioned**: `chance/day = min(max, base × (1 + Σ weight × factor))`, factors in 0–1
-   (equipment wear, overdue maintenance, structural damage, humidity, air quality, untreated water,
+   (equipment wear, overdue maintenance, structural damage, humidity, air quality,
    weak condition, fatigue, cold, warmth).
 
 Fairness: minimum day, per-event cooldown, at most 2 random events per day, and requirements

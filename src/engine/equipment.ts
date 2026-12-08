@@ -6,14 +6,29 @@ import { clamp01 } from './math.ts';
 export const EQUIPMENT_IDS: readonly EquipmentId[] = [
   'solarPanels',
   'batteryStorage',
-  'waterTank',
-  'waterFiltration',
+  'rainCollector',
   'ventilation',
-  'thermalInsulation',
   'backupGenerator',
-  'structuralReinforcement',
   'medicalSupplies',
+  'foodLittle',
+  'foodMedium',
+  'foodLots',
+  'waterLittle',
+  'waterMedium',
+  'waterLots',
 ];
+
+/** Sum of a parameter over the purchased items that define it (e.g. kcal from a food pack). */
+export function purchasedParam(
+  purchased: readonly EquipmentId[],
+  key: string,
+  content: SimulationContent,
+): number {
+  return purchased.reduce(
+    (sum, id) => sum + (equipmentDefinition(id, content).params[key] ?? 0),
+    0,
+  );
+}
 
 export function isEquipmentId(value: string): value is EquipmentId {
   return (EQUIPMENT_IDS as readonly string[]).includes(value);

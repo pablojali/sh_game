@@ -61,19 +61,12 @@ describe('Maintenance', () => {
   });
 
   it('puts failed equipment back in service', () => {
-    const s0 = newGame(['waterFiltration'], { maintenanceTarget: 'waterFiltration' }, content);
-    s0.shelter.equipment.waterFiltration.failed = true;
-    s0.shelter.equipment.waterFiltration.condition = 15;
+    const s0 = newGame(['rainCollector'], { maintenanceTarget: 'rainCollector' }, content);
+    s0.shelter.equipment.rainCollector.failed = true;
+    s0.shelter.equipment.rainCollector.condition = 15;
     const s = run(s0, 24, content);
-    expect(s.shelter.equipment.waterFiltration.failed).toBe(false);
-    expect(s.events.some((e) => e.eventId === 'repaired-waterFiltration')).toBe(true);
-  });
-
-  it('seals a leaking tank', () => {
-    const s0 = newGame(['waterTank'], { maintenanceTarget: 'waterTank' }, content);
-    s0.shelter.leakRateLph = 2;
-    const s = run(s0, 24, content);
-    expect(s.shelter.leakRateLph).toBe(0);
+    expect(s.shelter.equipment.rainCollector.failed).toBe(false);
+    expect(s.events.some((e) => e.eventId === 'repaired-rainCollector')).toBe(true);
   });
 
   it('can only partly restore the structure', () => {
@@ -98,18 +91,10 @@ describe('Maintenance', () => {
 });
 
 describe('Indoor air', () => {
-  it('ventilation keeps air fresher than a sealed, insulated shelter', () => {
-    const sealed = run(
-      newGame(['thermalInsulation'], { ventilation: 'off' }, content),
-      24 * 5,
-      content,
-    );
+  it('ventilation keeps air fresher than a sealed shelter', () => {
+    const sealed = run(newGame([], { ventilation: 'off' }, content), 24 * 5, content);
     const vented = run(
-      newGame(
-        ['thermalInsulation', 'ventilation', 'batteryStorage'],
-        { ventilation: 'low' },
-        content,
-      ),
+      newGame(['ventilation', 'batteryStorage'], { ventilation: 'high' }, content),
       24 * 5,
       content,
     );

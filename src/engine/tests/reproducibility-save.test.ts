@@ -9,7 +9,7 @@ function playScript(seed: number) {
   let s = createGame({ seed, purchased: FULL_KIT }, content);
   s = setDecisions(s, { foodRation: 0.75, waterRationL: 2 }, content);
   s = run(s, 24 * 20, content);
-  s = setDecisions(s, { maintenanceTarget: 'waterFiltration', heating: 'low' }, content);
+  s = setDecisions(s, { maintenanceTarget: 'rainCollector', heating: 'low' }, content);
   s = run(s, 24 * 15 + 7, content);
   s = setDecisions(s, { activity: 'moderate', sleep: 'high' }, content);
   return run(s, 24 * 25, content);

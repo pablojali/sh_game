@@ -73,3 +73,72 @@
     animation: none;
   }
 }
+
+/* Survivor */
+.person {
+  transition: transform 1.4s ease-in-out;
+}
+
+.body {
+  animation: breathe 3.2s ease-in-out infinite;
+  transform-origin: 0 0;
+}
+
+.legL,
+.legR {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: stride 0.35s ease-in-out 4 alternate;
+}
+
+.legR {
+  animation-direction: alternate-reverse;
+}
+
+.awayLabel {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  letter-spacing: 0.14em;
+  fill: #d98a2b;
+}
+
+.rain {
+  animation: rain 0.6s linear infinite;
+}
+
+@keyframes stride {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes rain {
+  from {
+    transform: translate(0, -10px);
+  }
+  to {
+    transform: translate(-3px, 8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .person {
+    transition: none;
+  }
+
+  .body,
+  .legL,
+  .legR,
+  .rain {
+    animation: none;
+  }
+}

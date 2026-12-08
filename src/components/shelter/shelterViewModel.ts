@@ -6,39 +6,96 @@ import type { SimulationContent, SimulationState } from '@/types/simulation.type
 
 export type ItemStatus = 'absent' | 'ok' | 'worn' | 'failed';
 export type OccupantCondition = 'good' | 'poor' | 'critical';
+/** Where the survivor is in the drawing. */
+export type OccupantSpot = 'bed' | 'table' | 'stores' | 'water' | 'power' | 'center' | 'hatch';
 
 export interface ShelterViewModel {
   mode: 'preview' | 'live';
   hourOfDay: number;
   items: Record<EquipmentId, ItemStatus>;
-  /** Fill levels, 0–1. */
-  levels: { rawWater: number; potable: number; food: number; battery: number; medical: number };
+  /** Fill levels, 0–1 (food and water relative to a year's supply). */
+  levels: { water: number; food: number; battery: number; medical: number };
   temperatureC: number;
   airQuality: number;
   humidity: number;
   structural: number;
-  leaking: boolean;
+  raining: boolean;
   generatorRunning: boolean;
   ventilating: boolean;
   powered: boolean;
   solarOutput: number;
-  occupant: { asleep: boolean; alive: boolean; condition: OccupantCondition };
+  occupant: {
+    asleep: boolean;
+    alive: boolean;
+    condition: OccupantCondition;
+    /** Outside the shelter searching for supplies. */
+    away: boolean;
+    spot: OccupantSpot;
+  };
 }
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+/** A year of supplies at a reduced ration, used to scale the stores in the drawing. */
+const YEAR_KCAL = 600_000;
+const YEAR_WATER_L = 900;
 
 function emptyItems(): Record<EquipmentId, ItemStatus> {
   return {
     solarPanels: 'absent',
     batteryStorage: 'absent',
-    waterTank: 'absent',
-    waterFiltration: 'absent',
+    rainCollector: 'absent',
     ventilation: 'absent',
-    thermalInsulation: 'absent',
     backupGenerator: 'absent',
-    structuralReinforcement: 'absent',
     medicalSupplies: 'absent',
+    foodLittle: 'absent',
+    foodMedium: 'absent',
+    foodLots: 'absent',
+    waterLittle: 'absent',
+    waterMedium: 'absent',
+    waterLots: 'absent',
   };
+}
+
+const IDLE_SPOTS: OccupantSpot[] = ['table', 'stores', 'table', 'water', 'center', 'power', 'bed'];
+
+/** Small deterministic hash so the survivor's wandering is stable for a given hour. */
+function hash(n: number): number {
+  let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+  x ^= x >>> 13;
+  x = Math.imul(x, 0xc2b2ae35);
+  return (x ^ (x >>> 16)) >>> 0;
+}
+
+function occupantSpot(
+  game: SimulationState,
+  content: SimulationContent,
+  hour: number,
+): OccupantSpot {
+  const h = game.human;
+  if (!h.alive || h.asleep) return 'bed';
+  const d = game.decisions;
+  const schedule = content.config.schedule;
+  if (d.maintenanceTarget !== 'none' && schedule.maintenanceHours.includes(hour)) {
+    switch (d.maintenanceTarget) {
+      case 'solarPanels':
+      case 'rainCollector':
+        return 'hatch';
+      case 'ventilation':
+        return 'stores';
+      case 'batteryStorage':
+      case 'backupGenerator':
+        return 'power';
+      case 'structure':
+        return 'center';
+      default:
+        return 'center';
+    }
+  }
+  if (schedule.mealHours.includes(hour)) return 'table';
+  if (d.activity === 'rest' && hash(game.tick) % 3 === 0) return 'bed';
+  // Wander between spots every couple of hours.
+  return IDLE_SPOTS[hash(Math.floor(game.tick / 2)) % IDLE_SPOTS.length] ?? 'table';
 }
 
 export function liveShelterModel(
@@ -53,15 +110,18 @@ export function liveShelterModel(
   const r = resourceView(game, content);
   const h = game.human;
   const sh = game.shelter;
+  const hour = clockView(game, content).hourOfDay;
   const condition: OccupantCondition = h.health < 25 ? 'critical' : h.health < 55 ? 'poor' : 'good';
+  const away = game.expedition !== null && game.status === 'running';
+  const rainThreshold =
+    content.catalog.find((c) => c.id === 'rainCollector')?.params.rainBelowSunlight ?? 0;
   return {
     mode: 'live',
-    hourOfDay: clockView(game, content).hourOfDay,
+    hourOfDay: hour,
     items,
     levels: {
-      rawWater: clamp01(r.rawWaterL / Math.max(1, r.rawCapacityL)),
-      potable: clamp01(r.potableWaterL / Math.max(1, r.potableCapacityL)),
-      food: clamp01(r.foodKcal / content.scenario.baseShelter.foodKcal),
+      water: clamp01(r.potableWaterL / YEAR_WATER_L),
+      food: clamp01(r.foodKcal / YEAR_KCAL),
       battery: clamp01(r.batteryPercent / 100),
       medical: clamp01(r.medicalUnits / 12),
     },
@@ -69,7 +129,7 @@ export function liveShelterModel(
     airQuality: sh.airQuality,
     humidity: sh.humidity,
     structural: sh.structural,
-    leaking: sh.leakRateLph > 0,
+    raining: game.weather.sunlight < rainThreshold,
     generatorRunning: sh.generatorRunning,
     ventilating:
       sh.power.loads.ventilation > 0 &&
@@ -77,7 +137,13 @@ export function liveShelterModel(
       items.ventilation === 'ok',
     powered: sh.power.loads.essentials >= 1,
     solarOutput: sh.power.solarW,
-    occupant: { asleep: h.asleep, alive: h.alive, condition },
+    occupant: {
+      asleep: h.asleep,
+      alive: h.alive,
+      condition,
+      away,
+      spot: away ? 'hatch' : occupantSpot(game, content, hour),
+    },
   };
 }
 
@@ -94,9 +160,8 @@ export function previewShelterModel(
     hourOfDay: 12,
     items,
     levels: {
-      rawWater: clamp01(projection.storedWaterL / Math.max(1, projection.storedWaterL)),
-      potable: clamp01(base.potableWaterL / base.potableCapacityL),
-      food: 1,
+      water: clamp01(projection.drinkingWaterL / YEAR_WATER_L),
+      food: clamp01(projection.foodKcal / YEAR_KCAL),
       battery: base.batteryChargeFraction,
       medical: clamp01(projection.medicalUnits / 12),
     },
@@ -104,11 +169,11 @@ export function previewShelterModel(
     airQuality: base.airQuality,
     humidity: base.humidity,
     structural: 100,
-    leaking: false,
+    raining: false,
     generatorRunning: false,
     ventilating: purchased.includes('ventilation'),
     powered: true,
     solarOutput: purchased.includes('solarPanels') ? 1 : 0,
-    occupant: { asleep: false, alive: true, condition: 'good' },
+    occupant: { asleep: false, alive: true, condition: 'good', away: false, spot: 'table' },
   };
 }

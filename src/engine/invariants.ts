@@ -20,7 +20,6 @@ export function checkInvariants(state: SimulationState, content: SimulationConte
   const caps = getCapacities(state.shelter.equipment, content);
   range('food', r.foodKcal, 0, Number.MAX_VALUE);
   range('potable water', r.potableWaterL, 0, caps.potableWaterL);
-  range('raw water', r.rawWaterL, 0, caps.rawWaterL);
   range('battery', r.batteryWh, 0, caps.batteryWh);
   range('medical units', r.medicalUnits, 0, Number.MAX_VALUE);
   range('fuel', r.fuelL, 0, Number.MAX_VALUE);
@@ -41,6 +40,8 @@ export function checkInvariants(state: SimulationState, content: SimulationConte
   range('body reserve', h.bodyReserveKcal, 0, Number.MAX_VALUE);
   if (h.alive !== (state.status !== 'deceased'))
     issues.push('alive flag disagrees with game status');
+  if (state.expedition && state.status === 'running' && state.expedition.returnTick <= state.tick)
+    issues.push('expedition should have returned');
 
   const sh = state.shelter;
   range('temperature', sh.temperatureC, -20, 50);
