@@ -47,9 +47,15 @@ export interface ShelterViewModel {
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
-/** A year of supplies at a reduced ration, used to scale the stores in the drawing. */
-const YEAR_KCAL = 600_000;
-const YEAR_WATER_L = 900;
+/** Supplies for the whole scenario at the default rations: a full store in the drawing. */
+function fullStores(content: SimulationContent) {
+  const d = content.config.defaultDecisions;
+  const days = content.scenario.durationDays;
+  return {
+    kcal: days * d.foodRation * content.config.human.nutrition.fullRationKcalPerDay,
+    waterL: days * d.waterRationL,
+  };
+}
 
 function emptyItems(): Record<EquipmentId, ItemStatus> {
   return {
@@ -132,8 +138,8 @@ export function liveShelterModel(
     hourOfDay: hour,
     items,
     levels: {
-      water: clamp01(r.potableWaterL / YEAR_WATER_L),
-      food: clamp01(r.foodKcal / YEAR_KCAL),
+      water: clamp01(r.potableWaterL / fullStores(content).waterL),
+      food: clamp01(r.foodKcal / fullStores(content).kcal),
       battery: clamp01(r.batteryPercent / 100),
       medical: clamp01(r.medicalUnits / 12),
     },
@@ -176,8 +182,8 @@ export function previewShelterModel(
     hourOfDay: 12,
     items,
     levels: {
-      water: clamp01(projection.drinkingWaterL / YEAR_WATER_L),
-      food: clamp01(projection.foodKcal / YEAR_KCAL),
+      water: clamp01(projection.drinkingWaterL / fullStores(content).waterL),
+      food: clamp01(projection.foodKcal / fullStores(content).kcal),
       battery: base.batteryChargeFraction,
       medical: clamp01(projection.medicalUnits / 12),
     },

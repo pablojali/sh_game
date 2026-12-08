@@ -1,12 +1,12 @@
 {
   "id": "earthquake",
   "name": "Earthquake",
-  "description": "A major earthquake strikes at dawn. You reach the shelter as the ground shakes. The surface is uninhabitable for the next year.",
+  "description": "A major earthquake strikes at dawn. You reach the shelter as the ground shakes. The surface is uninhabitable for the next two months.",
   "disasterType": "earthquake",
   "startDate": "2027-10-15",
   "startHour": 6,
-  "durationDays": 365,
-  "defaultBudget": 20000,
+  "durationDays": 60,
+  "defaultBudget": 12000,
   "climate": {
     "outsideMeanC": 13,
     "outsideSeasonalAmplitudeC": 9,

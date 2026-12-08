@@ -2,7 +2,7 @@
  * Headless batch runner: plays many seeded games without the UI and reports outcomes and any
  * invariant violations.
  *
- *   npm run simulate -- --games 20 --days 365 --preset balanced --seed 1
+ *   npm run simulate -- --games 20 --days 60 --preset balanced --seed 1
  *
  * Presets are fixed shelter configurations and standing decisions. Unless --passive is given, a
  * simple caretaker bot also adjusts two decisions each morning: the maintenance target (most
@@ -30,17 +30,13 @@ interface Preset {
   listens?: boolean;
 }
 
+// Kits fit the earthquake budget (12,000 cr).
+const BALANCED_KIT: EquipmentId[] = ['solarPanels', 'medicalSupplies', 'foodLittle', 'waterLittle'];
+
 const PRESETS: Record<string, Preset> = {
   none: { purchased: [], decisions: {} },
   balanced: {
-    purchased: [
-      'solarPanels',
-      'batteryStorage',
-      'rainCollector',
-      'medicalSupplies',
-      'foodMedium',
-      'waterMedium',
-    ],
+    purchased: BALANCED_KIT,
     decisions: {
       foodRation: 0.75,
       waterRationL: 2,
@@ -50,30 +46,15 @@ const PRESETS: Record<string, Preset> = {
     },
   },
   stocked: {
-    purchased: ['ventilation', 'backupGenerator', 'medicalSupplies', 'foodLots', 'waterLots'],
+    purchased: ['ventilation', 'backupGenerator', 'medicalSupplies', 'foodMedium', 'waterLittle'],
     decisions: { foodRation: 0.75, waterRationL: 2, activity: 'light', ventilation: 'low' },
   },
   scavenger: {
-    purchased: [
-      'solarPanels',
-      'batteryStorage',
-      'ventilation',
-      'medicalSupplies',
-      'foodLittle',
-      'waterLittle',
-    ],
-    decisions: { foodRation: 0.75, waterRationL: 2, activity: 'light', ventilation: 'low' },
+    purchased: ['solarPanels', 'batteryStorage', 'medicalSupplies'],
+    decisions: { foodRation: 0.75, waterRationL: 2, activity: 'light', ventilation: 'off' },
   },
   listener: {
-    purchased: [
-      'solarPanels',
-      'batteryStorage',
-      'rainCollector',
-      'radio',
-      'medicalSupplies',
-      'foodMedium',
-      'waterMedium',
-    ],
+    purchased: [...BALANCED_KIT, 'radio'],
     decisions: {
       foodRation: 0.75,
       waterRationL: 2,
@@ -84,14 +65,7 @@ const PRESETS: Record<string, Preset> = {
     listens: true,
   },
   careless: {
-    purchased: [
-      'solarPanels',
-      'batteryStorage',
-      'rainCollector',
-      'medicalSupplies',
-      'foodMedium',
-      'waterMedium',
-    ],
+    purchased: BALANCED_KIT,
     decisions: {
       foodRation: 1,
       waterRationL: 3,
@@ -106,7 +80,7 @@ const PRESETS: Record<string, Preset> = {
 const { values } = parseArgs({
   options: {
     games: { type: 'string', default: '10' },
-    days: { type: 'string', default: '365' },
+    days: { type: 'string', default: '0' },
     seed: { type: 'string', default: '1' },
     preset: { type: 'string', default: 'balanced' },
     verbose: { type: 'boolean', default: false },
@@ -121,7 +95,7 @@ if (!selectedPreset) {
 }
 const preset: Preset = selectedPreset;
 const games = Number(values.games);
-const days = Number(values.days);
+const days = Number(values.days) || defaultContent.scenario.durationDays;
 const firstSeed = Number(values.seed);
 const content = defaultContent;
 

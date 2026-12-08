@@ -343,15 +343,15 @@
   "radio": {
     "broadcastHour": 20,
     "sweeps": {
-      "firstDay": 45,
-      "gapDays": [40, 70],
+      "firstDay": 18,
+      "gapDays": [15, 25],
       "lengthDays": 2,
       "noticeDays": 2,
       "rescueWeight": 18
     },
     "drops": {
-      "firstDay": 10,
-      "gapDays": [20, 40],
+      "firstDay": 6,
+      "gapDays": [10, 16],
       "lengthDays": 4,
       "findMultiplier": 2.5
     },

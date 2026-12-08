@@ -27,7 +27,7 @@ export function formatTemperature(c: number): string {
 
 export function formatDays(days: number): string {
   if (!Number.isFinite(days)) return '—';
-  if (days >= 365) return '365+ days';
+  if (days >= 1000) return '999+ days';
   return days < 1 ? `${Math.round(days * 24)} h` : `${Math.floor(days)} days`;
 }
 

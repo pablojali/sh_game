@@ -2,31 +2,41 @@
   {
     "id": "earthquake",
     "name": "Earthquake",
-    "tagline": "The ground gives way at dawn. Aftershocks follow for months.",
-    "available": true
+    "tagline": "The ground gives way at dawn. Aftershocks follow for weeks.",
+    "available": true,
+    "durationDays": 60,
+    "difficulty": 1
   },
   {
     "id": "flood",
     "name": "Flood",
     "tagline": "Rivers break their banks and the water keeps rising.",
-    "available": false
+    "available": false,
+    "durationDays": 120,
+    "difficulty": 2
   },
   {
     "id": "pandemic",
     "name": "Pandemic",
     "tagline": "An airborne outbreak empties the streets.",
-    "available": false
+    "available": false,
+    "durationDays": 180,
+    "difficulty": 3
   },
   {
     "id": "nuclear",
     "name": "Nuclear fallout",
     "tagline": "A distant flash. The air outside turns lethal.",
-    "available": false
+    "available": false,
+    "durationDays": 270,
+    "difficulty": 4
   },
   {
     "id": "volcano",
     "name": "Volcanic eruption",
     "tagline": "Ash blots out the sun for a year.",
-    "available": false
+    "available": false,
+    "durationDays": 365,
+    "difficulty": 5
   }
 ]

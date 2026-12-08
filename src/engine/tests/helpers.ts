@@ -1,4 +1,4 @@
-import { defaultContent } from '../../data/content.ts';
+import { defaultContent as earthquake } from '../../data/content.ts';
 import type { EarthquakeParameters } from '../../types/config.types.ts';
 import type { EquipmentId } from '../../types/shelter.types.ts';
 import type {
@@ -7,6 +7,21 @@ import type {
   SimulationState,
 } from '../../types/simulation.types.ts';
 import { advance, createGame, setDecisions } from '../SimulationEngine.ts';
+
+/**
+ * The earthquake stretched to a year with a generous budget: engine tests exercise long-run
+ * mechanics (seasons, wear, schedules) and a full kit, independent of the shipped difficulty.
+ */
+export const defaultContent: SimulationContent = (() => {
+  const c = structuredClone(earthquake);
+  c.scenario.durationDays = 365;
+  c.scenario.defaultBudget = 20000;
+  c.config.radio.sweeps.firstDay = 45;
+  c.config.radio.sweeps.gapDays = [40, 70];
+  c.config.radio.drops.firstDay = 10;
+  c.config.radio.drops.gapDays = [20, 40];
+  return c;
+})();
 
 export const FULL_KIT: EquipmentId[] = [
   'solarPanels',
@@ -63,5 +78,3 @@ export function runHourly(
   }
   return s;
 }
-
-export { defaultContent };

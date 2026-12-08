@@ -14,6 +14,10 @@ export interface ScenarioSummary {
   id: string;
   name: string;
   tagline: string;
+  /** Days to survive underground; longer disasters are harder. */
+  durationDays: number;
+  /** 1 (easiest) to 5 (hardest). */
+  difficulty: number;
   /** Only available scenarios have content and can be played. */
   available: boolean;
 }

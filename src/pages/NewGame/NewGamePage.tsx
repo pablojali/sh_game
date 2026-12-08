@@ -58,6 +58,18 @@ export function NewGamePage() {
                   <span className={styles.name}>{s.name}</span>
                 </span>
                 <span className={styles.tagline}>{s.tagline}</span>
+                <span className={styles.stats}>
+                  <span className={styles.days}>{s.durationDays} days</span>
+                  <span
+                    className={styles.pips}
+                    role="img"
+                    aria-label={`Difficulty ${s.difficulty} of 5`}
+                  >
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <span key={n} className={styles.pip} data-on={n <= s.difficulty} />
+                    ))}
+                  </span>
+                </span>
                 {!s.available && <span className={styles.soon}>Coming soon</span>}
               </span>
             </button>

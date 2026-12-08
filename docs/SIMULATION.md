@@ -8,7 +8,9 @@ scientifically or medically accurate**. Every number lives in `src/data`; the fo
 ## Time
 
 - One tick = **one simulated hour**. Tick 0 is the moment of the earthquake (06:00, 15 Oct 2027).
-- A survival day is 24 ticks and rolls over at 06:00. The game is won at tick `365 × 24`.
+- A survival day is 24 ticks and rolls over at 06:00. The game is won at tick `durationDays × 24`
+  (earthquake: 60 days; each disaster in `data/scenarios/index.json` has its own length and
+  difficulty, from 60 to 365 days).
 - Each hour is processed in a fixed order (see `SimulationEngine.ts`): day rollover (weather,
   structural decay); aftershocks; random events; leaving for a forced trip if food or water ran
   out; electricity; rain collection; the radio broadcast; meals and drinking; maintenance; indoor
@@ -119,9 +121,9 @@ Voluntary trips are recorded in the decision history so replays stay exact.
 
 The world outside runs on a schedule derived from the seed, whether or not you own a radio:
 
-- **Rescue sweeps** — a search team combs the district for 2 days, the first one from day 45 and
-  then every 40–70 days. A trip made during a sweep adds +18 to the _rescued_ weight.
-- **Supply drops** — aid is dropped for 4 days, the first from day 10 and then every 20–40 days.
+- **Rescue sweeps** — a search team combs the district for 2 days, the first one from day 18 and
+  then every 15–25 days. A trip made during a sweep adds +18 to the _rescued_ weight.
+- **Supply drops** — aid is dropped for 4 days, the first from day 6 and then every 10–16 days.
   Finds on trips during a drop are multiplied by 2.5.
 
 The radio (900 cr, needs power, wears and can break) only _tells_ you about them. Every evening at
@@ -130,9 +132,19 @@ drop on its first day, or — every 2 days — a weather forecast for tomorrow o
 Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
 same sweeps and drops happen; you just have to be lucky to be outside at the right time.
 
-With `npm run simulate -- --preset listener`, a bot that goes out on announced sweeps (and on drops
-when low on food) is rescued in ~78 % of games and dies in ~16 %, against ~41 % and ~36 % for the
-same kit without a radio.
+## Balance (earthquake, 60 days, 12,000 cr; `npm run simulate -- --games 100 --preset …`)
+
+| Preset    | Kit                                                        | Survived | Rescued | Died |
+| --------- | ---------------------------------------------------------- | -------- | ------- | ---- |
+| none      | nothing                                                    | 67       | 7       | 26   |
+| scavenger | solar, battery, medical — no food or water bought          | 54       | 19      | 27   |
+| balanced  | solar, medical, little food, little water                  | 100      | 0       | 0    |
+| stocked   | ventilation, generator, medical, medium food, little water | 100      | 0       | 0    |
+| careless  | balanced kit, full rations, heating on, little sleep       | 99       | 1       | 0    |
+| listener  | balanced kit + radio, goes out on announced sweeps/drops   | 46       | 45      | 9    |
+
+The earthquake is the easiest disaster (difficulty 1 of 5): a sensible kit is enough. Going
+outside is a gamble even when the radio says help is near.
 
 ## Earthquake (`EarthquakeEngine.ts`)
 
