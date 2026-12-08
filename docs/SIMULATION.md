@@ -45,7 +45,7 @@ All stats are 0–100 except body temperature.
 | Body temperature     | Drifts towards 37 °C, lower below 12 °C indoors, higher above 31 °C, plus fever.                                                                                                                                                                                                                                                                                                                                       |
 | Health               | Sum of capped hourly losses: dehydration (< 30), starvation (reserves < 5 % and hunger > 80), body temperature deviation > 1 °C, poor air (< 35), illness, injury, exhaustion (fatigue ≥ 90). **Total loss ≤ 1.5/h**, so decline is always progressive. Slow regeneration when no harm is present. A **new wound** also takes 0.8 health per injury point at once (`injure`), on top of the slow drain while it heals. |
 | Physical condition   | Slow (per day): −0.2 resting, +0.15 moderate, +0.3 intense (only if not hungry); −malnutrition when reserves < 40 %; −illness, −dehydration.                                                                                                                                                                                                                                                                           |
-| Medical care         | Automatic: one unit treats a new illness (halves its duration, reduces drain), one treats an injury > 10, one gives +5 health when health < 35 (max every 72 h).                                                                                                                                                                                                                                                       |
+| Medical care         | Automatic: one unit treats a new illness (halves its duration, reduces drain), one treats an injury > 10, one gives +5 health when health < 35 (max every 72 h). By hand ("Use medical unit" in the survivor panel), whenever something needs it: treats any untreated illness or wound and gives +8 health (`manualHealthGain`).                                                                                      |
 
 Death occurs only when health reaches 0; the cause is the largest contributor in that hour.
 
@@ -165,12 +165,15 @@ bridges, schools, fires, water, power), 8 reports per third of the scenario, spr
 once each in order (`radio.situation` in the script; a report pushed back by an announcement goes
 out the next evening). Otherwise, every 2 days, a weather forecast (30 %) or survivor chatter.
 News and army messages open a radio popup (radio icon, blinking "On air" light) with the
-speaker's portrait: the news anchor (Tomás Ferro) reads the situation reports; the army general
-(Inés Duarte) announces rescues, drops and the end of the lockdown (`speaker` on the log entry).
+speaker's portrait (`speaker` on the log entry). The army general (Inés Duarte) speaks for
+emergencies and damage: emergency bulletins (collapsed hospitals and bridges, fires, curfews),
+rescues, drops and the end of the lockdown. The news anchor (Tomás Ferro) reads the everyday and
+good news (water and power coming back, schools reopening) and the intro. Each situation report
+in the script names its speaker.
 Weather and chatter come up as small radio toasts that close on their own and don't pause play.
 Radio traffic is kept out of the event log; the radio panel shows the last message. Every other
-log entry without a story popup comes up as a small toast with an exclamation mark (bottom right,
-up to four, gone after 6 s). Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
+log entry without a story popup comes up as a small toast with an exclamation mark (top centre,
+over the shelter view, up to four, gone after 6 s). Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
 same sweeps and drops happen; you just have to be lucky to be outside at the right time.
 
 ## The end
@@ -225,5 +228,5 @@ Fairness: minimum day, per-event cooldown, at most 2 random events per day, and 
 - No psychology/morale, hygiene, sanitation or waste.
 - One room, well mixed; no per-room temperatures.
 - Food has no nutrients or expiry; spoilage is event-driven.
-- Medical care is automatic and generic.
+- Medical care is generic: automatic for illness, injury and low health, or by hand.
 - Balance has been checked with the batch runner (`npm run simulate`), not with player testing.

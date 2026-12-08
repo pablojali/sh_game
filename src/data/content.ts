@@ -5,7 +5,7 @@ import type {
   ScenarioSummary,
   SimulationConfig,
 } from '../types/config.types.ts';
-import type { SimulationContent } from '../types/simulation.types.ts';
+import type { RadioScript, SimulationContent } from '../types/simulation.types.ts';
 import type { IntroSlide } from '../types/story.types.ts';
 import scenarioIndex from './scenarios/index.json' with { type: 'json' };
 import earthquake from './scenarios/earthquake.json' with { type: 'json' };
@@ -25,7 +25,7 @@ export const earthquakeContent: SimulationContent = {
   catalog: catalog as EquipmentDefinition[],
   events: earthquakeEvents as EventDefinition[],
   config: simulationConfig as unknown as SimulationConfig,
-  radio: earthquakeRadio,
+  radio: earthquakeRadio as RadioScript,
 };
 
 export const defaultContent = earthquakeContent;

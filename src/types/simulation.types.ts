@@ -3,6 +3,7 @@ import type { EquipmentDefinition, EquipmentId, ShelterState } from './shelter.t
 import type { ResourceState } from './resource.types.ts';
 import type { EventDefinition, EventLogEntry } from './event.types.ts';
 import type { ScenarioDefinition, SimulationConfig } from './config.types.ts';
+import type { SpeakerId } from './story.types.ts';
 
 export type HeatingLevel = 'off' | 'low' | 'medium' | 'high';
 export type VentilationLevel = 'off' | 'low' | 'high';
@@ -26,6 +27,8 @@ export interface DecisionRecord {
   decisions: DailyDecisions;
   /** The player sent the survivor outside at this tick. */
   goOutside?: boolean;
+  /** Medical units the player used by hand at this tick. */
+  useMedical?: number;
 }
 
 /** `rescued` counts as a win: the survivor was evacuated before the year was over. */
@@ -120,14 +123,22 @@ export interface SimulationContent {
 }
 
 /** Radio texts for a scenario. `{from}`, `{to}` and `{place}` are filled in by the engine. */
+export interface SituationReport {
+  speaker: SpeakerId;
+  text: string;
+}
+
 export interface RadioScript {
   places: string[];
   sweepAnnounce: string[];
   sweepToday: string[];
   dropAnnounce: string[];
   chatter: string[];
-  /** News of the damage, read by the anchor; the three phases split the scenario in thirds. */
-  situation: { early: string[]; middle: string[]; late: string[] };
+  /**
+   * News of the situation; the three phases split the scenario in thirds. Damage and emergencies
+   * come from the general, everyday and good news from the anchor.
+   */
+  situation: { early: SituationReport[]; middle: SituationReport[]; late: SituationReport[] };
   /** Broadcast by the general the evening before the hatch may open. */
   lockdownLifted: string;
   forecastRain: string[];

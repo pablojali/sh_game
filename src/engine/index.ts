@@ -14,3 +14,4 @@ export {
 } from './TimeEngine.ts';
 export { inLockdown, lockdownDays } from './lockdown.ts';
 export { salvageOf } from './salvage.ts';
+export { medicalBlocker } from './HumanEngine.ts';

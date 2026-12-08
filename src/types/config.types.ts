@@ -236,6 +236,8 @@ export interface SimulationConfig {
       careIntervalHours: number;
       /** …restoring this much health. */
       careHealthGain: number;
+      /** Health restored when the player uses a unit by hand (it also treats what is untreated). */
+      manualHealthGain: number;
       treatedIllnessDurationFactor: number;
     };
   };

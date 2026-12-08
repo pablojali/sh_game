@@ -93,9 +93,10 @@ describe('Situation reports', () => {
   it('are each read once, in order, over the scenario', () => {
     const s = runTo(newGame([...KIT], {}, content, 7), 364, 21);
     const reports = s.events
-      .filter((e) => e.title === 'Radio: situation report')
-      .map((e) => e.message);
+      .filter((e) => /^Radio: (situation report|emergency bulletin)$/.test(e.title))
+      .map((e) => ({ speaker: e.speaker, text: e.message }));
     const { early, middle, late } = content.radio.situation;
     expect(reports).toEqual([...early, ...middle, ...late]);
+    expect(reports.slice(0, 3).every((r) => r.speaker === 'general')).toBe(true);
   });
 });
