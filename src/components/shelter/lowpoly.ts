@@ -90,12 +90,12 @@ function limb(p: Pt, q: Pt, w1: number, w2: number, col: string, seed: number): 
 
 export type Pose = 'stand' | 'reach' | 'carry';
 interface Joints {
-  hip: [Pt, Pt];
-  knee: [Pt, Pt];
-  ankle: [Pt, Pt];
-  sh: [Pt, Pt];
-  el: [Pt, Pt];
-  wr: [Pt, Pt];
+  hip: readonly [Pt, Pt];
+  knee: readonly [Pt, Pt];
+  ankle: readonly [Pt, Pt];
+  sh: readonly [Pt, Pt];
+  el: readonly [Pt, Pt];
+  wr: readonly [Pt, Pt];
 }
 const LEGS = {
   hip: [

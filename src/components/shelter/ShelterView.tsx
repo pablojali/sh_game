@@ -855,7 +855,8 @@ const SPOT_POSE: Record<OccupantSpot, Pose> = {
 const HATCH_TOP = { x: 196, y: GROUND_Y - 2 };
 const OFF_SCREEN = { x: -60, y: GROUND_Y - 2 };
 
-const OUTSIDE: Outfit = { ...SURVIVOR, hat: undefined, hood: '#3b3f47', pack: '#8a6a42' };
+const OUTSIDE: Outfit = { ...SURVIVOR, hood: '#3b3f47', pack: '#8a6a42' };
+delete OUTSIDE.hat;
 
 /**
  * The survivor. They walk between spots (CSS transition, legs swinging) and only take up the
