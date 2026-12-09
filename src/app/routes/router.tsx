@@ -27,6 +27,12 @@ export const router = createBrowserRouter([
       { path: ROUTES.newGame, element: <NewGamePage /> },
       { path: ROUTES.prepare, element: <PreparePage /> },
       { path: ROUTES.play, element: <GamePage /> },
+      {
+        path: ROUTES.account,
+        lazy: async () => ({
+          Component: (await import('@/pages/Account/AccountPage')).AccountPage,
+        }),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

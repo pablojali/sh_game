@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { defaultContent } from '@/data/content';
-import { createBrowserStorage } from '@/app/persistence/saveStorage';
-import { GameStore } from './GameStore';
+import { createPlayerServices } from '@/app/player/services';
+import { PlayerContext } from '@/app/player/playerContext';
 import { GameStoreContext } from './gameContext';
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [store] = useState(() => new GameStore(defaultContent, createBrowserStorage()));
+  const [services] = useState(createPlayerServices);
+  const store = services.game;
 
   useEffect(() => {
-    void store.init();
+    void services.start();
     const flush = () => {
       if (document.visibilityState === 'hidden') void store.save();
     };
@@ -18,7 +18,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', flush);
       window.removeEventListener('pagehide', flush);
     };
-  }, [store]);
+  }, [services, store]);
 
-  return <GameStoreContext value={store}>{children}</GameStoreContext>;
+  return (
+    <PlayerContext value={services}>
+      <GameStoreContext value={store}>{children}</GameStoreContext>
+    </PlayerContext>
+  );
 }

@@ -30,17 +30,11 @@
         "title": "Enjoying the shelter?",
         "text": "Tell a friend who would last 60 days underground.",
         "cta": "Share"
-      },
-      {
-        "title": "Your ad here",
-        "text": "This space can host a 320×100 banner during every trip outside.",
-        "cta": "Ad slot"
       }
     ]
   },
   "rewarded": {
-    "mode": "house",
-    "minMs": 6000,
+    "mode": "off",
     "videoUrl": "",
     "html": "",
     "claimLabel": "Claim the relief crate"

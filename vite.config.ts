@@ -1,4 +1,5 @@
-import { access, mkdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { access, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
@@ -89,6 +90,57 @@ function pagesRoutes(studio: boolean): Plugin {
   };
 }
 
+/**
+ * The public game's service worker (PWA): precaches the whole build, so the game installs and
+ * runs offline. Not in the studio build, which sits behind its key lock.
+ */
+function offlineShell(enabled: boolean): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'offline-shell',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    async closeBundle() {
+      if (!enabled) return;
+      const skip = new Set(['_headers', '_redirects', '_routes.json', 'sw.js']);
+      const files: string[] = [];
+      const hash = createHash('sha256');
+      const walk = async (dir: string, prefix: string) => {
+        for (const entry of (await readdir(dir, { withFileTypes: true })).sort((a, b) =>
+          a.name.localeCompare(b.name),
+        )) {
+          const rel = `${prefix}${entry.name}`;
+          if (entry.name.startsWith('.')) continue;
+          if (entry.isDirectory()) await walk(join(dir, entry.name), `${rel}/`);
+          else if (!skip.has(rel)) {
+            files.push(`/${rel}`);
+            hash.update(`${rel}:${String((await stat(join(dir, entry.name))).size)};`);
+          }
+        }
+      };
+      await walk(outDir, '');
+      hash.update(await readFile(join(outDir, 'index.html')));
+      const template = await readFile(
+        fileURLToPath(new URL('./scripts/sw-template.js', import.meta.url)),
+        'utf8',
+      );
+      const sw = template
+        .replace('__VERSION__', `${pkg.version}-${hash.digest('hex').slice(0, 12)}`)
+        .replace(
+          '__PRECACHE__',
+          JSON.stringify(
+            ['/', ...files.filter((f) => f !== '/index.html'), '/index.html'],
+            null,
+            2,
+          ),
+        );
+      await writeFile(join(outDir, 'sw.js'), sw);
+    },
+  };
+}
+
 /** Same rules as the studio site's function: a WebP picture, under 1.5 MB, into a known folder. */
 function checkUpload(dir: unknown, name: unknown, base64: unknown): Buffer {
   if (dir !== 'intro' && dir !== 'avatars') throw new Error('Unknown picture folder');
@@ -106,7 +158,7 @@ const DATA_PATH = /^[a-z0-9-]+\/[a-z0-9-]+\.json$/;
 
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => ({
-  plugins: [react(), studioSave(), pagesRoutes(mode === 'studio')],
+  plugins: [react(), studioSave(), pagesRoutes(mode === 'studio'), offlineShell(mode !== 'studio')],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     // The Studio is in the dev server and the private studio build only, never the public game.
@@ -122,5 +174,18 @@ export default defineConfig(({ command, mode }) => ({
     // Hashed bundles go to /bundle so they never mix with unhashed files in public/assets.
     assetsDir: 'bundle',
     sourcemap: false,
+    rolldownOptions: {
+      output: {
+        // React and the router change rarely: their own chunk stays cached across deploys.
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor',
+              test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
   },
 }));
