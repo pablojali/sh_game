@@ -156,7 +156,7 @@
   }
 
   .layout {
-    grid-template-columns: minmax(168px, 0.7fr) minmax(0, 1.8fr) minmax(200px, 0.95fr);
+    grid-template-columns: minmax(0, 1.7fr) minmax(210px, 1fr);
     gap: var(--space-2);
   }
 
@@ -215,11 +215,23 @@
     background: var(--color-accent);
   }
 
+  .status,
   .orders,
   .log {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+  }
+
+  .status {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+  }
+
+  .status > * {
+    flex: none;
   }
 
   /* The tab already names the panel. */
@@ -228,8 +240,9 @@
     display: none;
   }
 
-  .right[data-tab='orders'] .log,
-  .right[data-tab='log'] .orders {
+  .right:not([data-tab='status']) .status,
+  .right:not([data-tab='orders']) .orders,
+  .right:not([data-tab='log']) .log {
     display: none;
   }
 

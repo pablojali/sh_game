@@ -38,6 +38,8 @@ const C = {
 };
 
 const GROUND_Y = 110;
+/** How much of the sky the compact view trims (it keeps the skyline and anything on the surface). */
+const SKY_CROP = 34;
 const FLOOR = 398;
 const IN = { x: 50, y: 170, w: 860, h: FLOOR + 12 - 170 };
 /** Size of the survivor inside the shelter, relative to the 205-unit model. */
@@ -348,7 +350,16 @@ function Figure({
 
 /* -------------------------------------------------------------- view */
 
-export function ShelterView({ model, className }: { model: ShelterViewModel; className?: string }) {
+export function ShelterView({
+  model,
+  className,
+  cropSky = false,
+}: {
+  model: ShelterViewModel;
+  className?: string;
+  /** Trim the top of the sky so the shelter fills a short screen. */
+  cropSky?: boolean;
+}) {
   const m = model;
   const preview = m.mode === 'preview';
   const it = m.items;
@@ -366,7 +377,7 @@ export function ShelterView({ model, className }: { model: ShelterViewModel; cla
   const batteryColor = battery > 0.4 ? C.good : battery > 0.15 ? C.accent : C.danger;
   return (
     <svg
-      viewBox="0 0 960 440"
+      viewBox={cropSky ? `0 ${SKY_CROP} 960 ${440 - SKY_CROP}` : '0 0 960 440'}
       className={`${styles.view} ${className ?? ''}`}
       role="img"
       aria-label="Cross-section of the shelter"

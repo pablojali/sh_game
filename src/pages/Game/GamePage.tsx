@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { useGame, useGameStore } from '@/app/game/gameContext';
 import { ROUTES } from '@/app/routes/paths';
+import { PHONE_LANDSCAPE, useMediaQuery } from '@/app/useMediaQuery';
 import { Button } from '@/components/common/Button';
 import { DecisionPanel } from '@/components/game/DecisionPanel';
 import { EventLog } from '@/components/game/EventLog';
@@ -15,6 +16,8 @@ import { liveShelterModel } from '@/components/shelter/shelterViewModel';
 import { StoryLayer } from '@/components/story/StoryLayer';
 import styles from './GamePage.module.css';
 
+type Tab = 'status' | 'orders' | 'log';
+
 export function GamePage() {
   const snapshot = useGame();
   const store = useGameStore();
@@ -23,11 +26,12 @@ export function GamePage() {
   const content = store.content;
   const model = useMemo(() => (game ? liveShelterModel(game, content) : null), [game, content]);
   // Phones in landscape show orders or the log, one at a time; the log tab lights up on news.
-  const [tab, setTab] = useState<'orders' | 'log'>('orders');
+  const phone = useMediaQuery(PHONE_LANDSCAPE);
+  const [tab, setTab] = useState<Tab>('status');
   const logCount = game ? game.events.filter((e) => e.category !== 'radio').length : 0;
   const [seenLog, setSeenLog] = useState(logCount);
-  const unseen = tab === 'orders' && logCount > seenLog;
-  const showTab = (next: 'orders' | 'log') => {
+  const unseen = tab !== 'log' && logCount > seenLog;
+  const showTab = (next: Tab) => {
     setSeenLog(logCount);
     setTab(next);
   };
@@ -49,20 +53,24 @@ export function GamePage() {
       ? `Saved · day ${Math.min(Math.floor(snapshot.lastSavedTick / 24) + 1, content.scenario.durationDays)}`
       : 'Not saved yet';
 
+  const statusPanels = (
+    <>
+      <HumanPanel game={game} content={content} />
+      <ShelterPanel game={game} content={content} />
+      <RadioPanel game={game} content={content} />
+    </>
+  );
+
   return (
     <div className={styles.page}>
       <StatusBar snapshot={snapshot} />
 
       <div className={styles.layout}>
-        <div className={styles.left}>
-          <HumanPanel game={game} content={content} />
-          <ShelterPanel game={game} content={content} />
-          <RadioPanel game={game} content={content} />
-        </div>
+        {!phone && <div className={styles.left}>{statusPanels}</div>}
 
         <div className={styles.center}>
           <div className={styles.view}>
-            <ShelterView model={model} />
+            <ShelterView model={model} cropSky={phone} />
             {over && (
               <section className={styles.over} data-outcome={game.status} aria-live="assertive">
                 <h2>
@@ -87,8 +95,16 @@ export function GamePage() {
           <ResourcePanel game={game} content={content} />
         </div>
 
-        <div className={styles.right} data-tab={tab}>
+        <div className={styles.right} data-tab={phone ? tab : undefined}>
           <div className={styles.tabs} role="tablist" aria-label="Side panel">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'status'}
+              onClick={() => showTab('status')}
+            >
+              Status
+            </button>
             <button
               type="button"
               role="tab"
@@ -104,9 +120,10 @@ export function GamePage() {
               data-unseen={unseen ? 'yes' : undefined}
               onClick={() => showTab('log')}
             >
-              Event log
+              Log
             </button>
           </div>
+          {phone && <div className={styles.status}>{statusPanels}</div>}
           <div className={styles.orders}>
             <DecisionPanel game={game} content={content} />
           </div>
