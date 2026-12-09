@@ -1,13 +1,11 @@
 /**
  * Where "save" goes: the project files on the dev server, or a commit on GitHub from the private
- * studio site (a Cloudflare Pages Function behind Cloudflare Access). Without either, the Studio
+ * studio site (a Cloudflare Pages Function behind the studio key). Without either, the Studio
  * can only download files.
  */
 
 export type SaveTarget =
-  | { target: 'disk' }
-  | { target: 'github'; repo: string; branch: string; user?: string }
-  | { target: 'none' };
+  { target: 'disk' } | { target: 'github'; repo: string; branch: string } | { target: 'none' };
 
 export async function saveTarget(): Promise<SaveTarget> {
   try {

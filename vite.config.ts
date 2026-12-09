@@ -1,4 +1,5 @@
 import { access, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -7,7 +8,7 @@ import pkg from './package.json' with { type: 'json' };
 /**
  * Dev server only: the Studio's save endpoint, writing an edited data file back into src/data.
  * The page sends the file already formatted with Prettier; only existing JSON files under
- * src/data are writable. (The private deployed studio commits to GitHub instead: see
+ * src/data are writable. (The private studio site commits to GitHub instead: see
  * functions/api/studio.)
  */
 function studioSave(): Plugin {
@@ -54,11 +55,31 @@ function studioSave(): Plugin {
   };
 }
 
+/**
+ * Which requests run Cloudflare Pages Functions. The studio site runs its key lock on every
+ * request; the public game only routes the (404ing) studio API there, so its pages and assets
+ * never invoke a function.
+ */
+function pagesRoutes(studio: boolean): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'pages-routes',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    async closeBundle() {
+      const routes = { version: 1, include: studio ? ['/*'] : ['/api/studio/*'], exclude: [] };
+      await writeFile(join(outDir, '_routes.json'), `${JSON.stringify(routes, null, 2)}\n`);
+    },
+  };
+}
+
 const DATA_PATH = /^[a-z0-9-]+\/[a-z0-9-]+\.json$/;
 
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => ({
-  plugins: [react(), studioSave()],
+  plugins: [react(), studioSave(), pagesRoutes(mode === 'studio')],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     // The Studio is in the dev server and the private studio build only, never the public game.
