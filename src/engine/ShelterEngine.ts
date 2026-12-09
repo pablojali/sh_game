@@ -11,7 +11,7 @@ import type { TimeInfo } from './TimeEngine.ts';
 import { hashRandom } from './RandomGenerator.ts';
 import { clamp, clamp01, clampPercent } from './math.ts';
 import { efficiency, equipmentDefinition, isOperational } from './equipment.ts';
-import { lanternLit, salvageOf } from './salvage.ts';
+import { lanternLit, salvageSolarW } from './salvage.ts';
 import { deposit, getCapacities, withdraw } from './ResourceEngine.ts';
 
 /**
@@ -88,7 +88,8 @@ export function solarFactor(
 
 /**
  * Runs generation, load allocation and battery flow for one hour.
- * Loads are served in priority order: essentials → ventilation → heating.
+ * Loads are served in priority order: lights → other essentials → ventilation → heating, so the
+ * little power a small panel or a nearly flat battery gives goes to the lights first.
  * While the occupant is outside, only the essentials stay on (no heating); while they sleep or
  * are out, the lights are off (`lightsW` less).
  */
@@ -108,8 +109,10 @@ export function runPowerSystem(
 
   // Requested loads.
   const ventOn = isOperational(eq.ventilation);
+  const lightsW = Math.min(pcfg.lightsW, pcfg.essentialsW);
   const requests = {
-    essentials: pcfg.essentialsW - (lightsOn ? 0 : Math.min(pcfg.lightsW, pcfg.essentialsW)),
+    lights: lightsOn ? lightsW : 0,
+    essentials: pcfg.essentialsW - lightsW,
     ventilation: ventOn ? pcfg.ventilationW[draft.decisions.ventilation] : 0,
     heating: occupied ? config.shelter.thermal.heaterW[draft.decisions.heating] : 0,
   };
@@ -123,7 +126,7 @@ export function runPowerSystem(
     solarW = peak * sun * efficiency(eq.solarPanels, content);
   }
   // Folding panels found outside, set out at the hatch by day.
-  solarW += salvageOf(sh).solarW * sun;
+  solarW += salvageSolarW(sh, content) * sun;
 
   // Generator: automatic with hysteresis on battery state of charge.
   let generatorW = 0;
@@ -147,9 +150,9 @@ export function runPowerSystem(
   // Allocation.
   const supply = solarW + generatorW;
   let available = supply + res.batteryWh;
-  const fractions = { essentials: 1, ventilation: 1, heating: 1 };
+  const fractions = { lights: 1, essentials: 1, ventilation: 1, heating: 1 };
   let used = 0;
-  for (const key of ['essentials', 'ventilation', 'heating'] as const) {
+  for (const key of ['lights', 'essentials', 'ventilation', 'heating'] as const) {
     const req = requests[key];
     if (req <= 0) continue;
     const given = Math.min(req, available);
@@ -179,9 +182,13 @@ export function runPowerSystem(
     res.batteryWh - (res.batteryWh * pcfg.batterySelfDischargePerDay) / 24,
   );
 
-  const demand = requests.essentials + requests.ventilation + requests.heating;
+  const demand = requests.lights + requests.essentials + requests.ventilation + requests.heating;
   const status: PowerStatus =
-    fractions.essentials < 1 ? 'outage' : used + 1e-9 < demand ? 'limited' : 'normal';
+    fractions.lights < 1 || fractions.essentials < 1
+      ? 'outage'
+      : used + 1e-9 < demand
+        ? 'limited'
+        : 'normal';
 
   sh.power = {
     solarW,
@@ -233,7 +240,8 @@ export function updateEnvironment(
   const heatIn =
     (occupant === 'away' ? 0 : thermal.bodyHeatW[occupant]) +
     thermal.heaterW[draft.decisions.heating] * sh.power.loads.heating +
-    config.shelter.power.essentialsW * sh.power.loads.essentials +
+    (config.shelter.power.essentialsW - config.shelter.power.lightsW) * sh.power.loads.essentials +
+    config.shelter.power.lightsW * (sh.power.loads.lights ?? sh.power.loads.essentials) +
     (sh.generatorRunning ? thermal.generatorWasteHeatW : 0);
   const outside = outsideTemperature(draft.weather, time.hourOfDay, scenario);
   const heatOut =
@@ -324,7 +332,7 @@ export function workEfficiency(
   lantern = false,
 ): number {
   const lit =
-    shelter.power.loads.essentials >= 1 || lantern
+    (shelter.power.loads.lights ?? shelter.power.loads.essentials) >= 1 || lantern
       ? 1
       : content.config.shelter.equipment.darkRepairFactor;
   const body =

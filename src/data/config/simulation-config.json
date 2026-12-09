@@ -114,7 +114,7 @@
   },
   "playback": {
     "normal": 450,
-    "awake": 750
+    "awake": 1000
   },
   "schedule": {
     "bedtimeHour": 22,
@@ -391,7 +391,7 @@
           "name": "folding solar panel",
           "kg": 3,
           "weight": 10,
-          "solarW": 100
+          "solarW": 200
         },
         {
           "id": "powerStation",

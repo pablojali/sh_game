@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { ExpeditionOutcome, SalvageItem } from '../../types/config.types.ts';
 import type { SimulationContent, SimulationState } from '../../types/simulation.types.ts';
 import { getCapacities } from '../ResourceEngine.ts';
-import { lanternCharge, lanternLit, salvageOf } from '../salvage.ts';
+import { lanternCharge, lanternLit, salvageOf, salvageSolarW } from '../salvage.ts';
 import { workEfficiency } from '../ShelterEngine.ts';
+import { getTimeInfo, hoursUntilNextDay } from '../TimeEngine.ts';
 import {
   claimTripBonus,
   crankLantern,
@@ -39,11 +40,38 @@ describe('Equipment found outside', () => {
   it('a folding solar panel makes power by day without installed panels', () => {
     const content = finding(['foldingSolar']);
     const s = trip(start(content), content);
-    expect(salvageOf(s.shelter)).toMatchObject({ solarW: 100, found: ['folding solar panel'] });
+    expect(salvageOf(s.shelter)).toMatchObject({ solarW: 200, found: ['folding solar panel'] });
     expect(s.events.at(-1)?.message).toContain('folding solar panel');
     // Around noon the next day it feeds the shelter.
     const noon = run(s, 24 - (s.tick % 24) + 6, content);
     expect(noon.shelter.power.solarW).toBeGreaterThan(0);
+  });
+
+  it('with a power station, the noon surplus keeps the lights on into the evening', () => {
+    const content = finding(['foldingSolar', 'powerStation']);
+    let s = trip(start(content), content);
+    s = trip({ ...s, trips: { ...s.trips, nextAllowedTick: 0 } }, content);
+    expect(salvageOf(s.shelter).found).toHaveLength(2);
+    s = run(s, hoursUntilNextDay(s.tick), content); // Midnight,
+    s = { ...s, resources: { ...s.resources, batteryWh: 0 } }; // with a flat battery.
+    let charged = 0;
+    let litAfterDark = 0;
+    for (let h = 0; h < 24; h++) {
+      s = run(s, 1, content);
+      charged = Math.max(charged, s.resources.batteryWh);
+      const { hourOfDay } = getTimeInfo(s.tick, content.scenario);
+      if (hourOfDay >= 18 && !s.human.asleep && (s.shelter.power.loads.lights ?? 0) >= 1)
+        litAfterDark++;
+    }
+    expect(charged).toBeGreaterThan(0);
+    expect(litAfterDark).toBeGreaterThan(0);
+  });
+
+  it('a panel found in an older save gets the current rating', () => {
+    const content = finding(['foldingSolar']);
+    const s = trip(start(content), content);
+    const old = { ...s.shelter, salvage: { ...salvageOf(s.shelter), solarW: 100 } };
+    expect(salvageSolarW(old, content)).toBe(200);
   });
 
   it('takes its weight out of the pack and adds battery storage', () => {
@@ -78,7 +106,7 @@ describe('Equipment found outside', () => {
     expect(lanternLitC(s)).toBe(true); // Lit as it comes in.
     const blackout = {
       ...s.shelter,
-      power: { ...s.shelter.power, loads: { ...s.shelter.power.loads, essentials: 0 } },
+      power: { ...s.shelter.power, loads: { ...s.shelter.power.loads, lights: 0, essentials: 0 } },
     };
     const work = { physicalCondition: 100, fatigue: 0, injury: 0 };
     expect(workEfficiency(work, blackout, content, lanternLitC(s))).toBe(1);

@@ -11,6 +11,18 @@ import type { LogDraft } from './log.ts';
  * that would help right now are picked up.
  */
 
+/**
+ * Peak watts of the folding panels found so far, at today's config rating (so a save from before
+ * the panel was re-rated gets the new value). Falls back to the stored total for unknown names.
+ */
+export function salvageSolarW(shelter: ShelterState, content: SimulationContent): number {
+  const s = salvageOf(shelter);
+  const rated = content.config.expedition.salvage.items.filter((i) => i.solarW);
+  let total = 0;
+  for (const name of s.found) total += rated.find((i) => i.name === name)?.solarW ?? 0;
+  return total > 0 ? total : s.solarW;
+}
+
 export const NO_SALVAGE: SalvageState = { solarW: 0, batteryWh: 0, lantern: false, found: [] };
 
 export function salvageOf(shelter: ShelterState): SalvageState {
