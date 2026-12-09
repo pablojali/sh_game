@@ -6,7 +6,7 @@ import { SessionSaves } from '../persistence/gameSaves.ts';
 import { PlayerRepository } from '../persistence/PlayerRepository.ts';
 import { manualConnectivity } from './connectivity.ts';
 import { SyncService } from './SyncService.ts';
-import { followRemoteChanges } from '../player/services.ts';
+import { followRemoteChanges, isAuthCallback } from '../player/services.ts';
 import { FakeCloud } from './testing/fakeCloud.ts';
 
 const services: SyncService[] = [];
@@ -301,5 +301,45 @@ describe('Failures', () => {
     const [s] = await a.repo.listSessions();
     expect(s).toMatchObject({ ownerId: null, syncStatus: 'local' });
     expect(a.sync.getSnapshot().state).toBe('signed-out');
+  });
+});
+
+describe('Confirmation link opened on another device', () => {
+  it('recognises the address Supabase sends back', () => {
+    expect(
+      isAuthCallback({ hash: '#access_token=x&refresh_token=y&type=signup', search: '' }),
+    ).toBe(true);
+    expect(isAuthCallback({ hash: '', search: '?code=abc' })).toBe(true);
+    expect(isAuthCallback({ hash: '#error_description=Email+link+is+invalid', search: '' })).toBe(
+      true,
+    );
+    expect(isAuthCallback({ hash: '', search: '' })).toBe(false);
+    expect(isAuthCallback({ hash: '#log', search: '?scenario=earthquake' })).toBe(false);
+  });
+
+  it('signs in from the link and backs up that device’s games', async () => {
+    const cloud = new FakeCloud();
+    const pc = device(cloud);
+    await pc.sync.start();
+    await pc.sync.signUp('p@example.com', 'correct horse battery');
+    // The phone opens the email link: the client now holds that user's session.
+    const phone = device(cloud);
+    await phone.game.init();
+    await phone.sync.start();
+    phone.game.startNewGame(2, []);
+    await play(phone.game, 2);
+    phone.backend.signedIn = cloud.users.get('p@example.com')!.user;
+    const user = await phone.sync.completeEmailLink();
+    expect(user?.email).toBe('p@example.com');
+    await settle(phone.sync);
+    expect(cloud.saves.size).toBe(1);
+    expect((await phone.repo.getPlayer()).accountId).toBe(user?.id);
+  });
+
+  it('does nothing with an invalid or expired link', async () => {
+    const phone = device(new FakeCloud());
+    await phone.sync.start();
+    expect(await phone.sync.completeEmailLink()).toBeNull();
+    expect((await phone.repo.getPlayer()).accountId).toBeNull();
   });
 });

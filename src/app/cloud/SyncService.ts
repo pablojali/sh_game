@@ -338,6 +338,19 @@ export class SyncService {
     return user;
   }
 
+  /**
+   * The player opened a link from an account email (sign-up confirmation) on this device. The
+   * cloud client picks the session up from the address; the player confirmed the account, so
+   * this device's games join it, as with signing in. Returns the user, if the link was valid.
+   */
+  async completeEmailLink(): Promise<CloudUser | null> {
+    if (!this.enabled) return null;
+    const backend = await this.#backendNow();
+    const user = await backend.getUser();
+    if (user) await this.#linked(user);
+    return user;
+  }
+
   async #linked(user: CloudUser): Promise<void> {
     await this.#o.repo.linkAccount(user.id, user.email);
     this.#failures = 0;

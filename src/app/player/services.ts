@@ -26,6 +26,21 @@ export interface PlayerServices {
   openSession(sessionId: string): Promise<void>;
 }
 
+/** Supabase sends the session back in the address after an email link. */
+export function isAuthCallback(location: { hash: string; search: string }): boolean {
+  return (
+    /(^|[#&?])(access_token|refresh_token|error_description)=/.test(
+      `${location.hash}&${location.search}`,
+    ) || /[?&]code=/.test(location.search)
+  );
+}
+
+/** Opens the account page without reloading (the router follows history changes). */
+function showAccountPage(): void {
+  window.history.replaceState(null, '', '/account?confirmed=1');
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
 async function readLegacySave(kind: string): Promise<string | null> {
   try {
     if (kind === 'indexeddb') return await readLegacyIndexedDbSave();
@@ -81,7 +96,12 @@ export function createPlayerServices(): PlayerServices {
         await game.init();
         // Ask the browser not to evict the saves under storage pressure (best effort).
         void navigator.storage?.persist?.().catch(() => false);
-        void sync.start();
+        await sync.start();
+        // Back from an account email (confirmation link): finish signing in on this device.
+        if (isAuthCallback(window.location)) {
+          const user = await sync.completeEmailLink().catch(() => null);
+          if (user) showAccountPage();
+        }
       })();
       return started;
     },

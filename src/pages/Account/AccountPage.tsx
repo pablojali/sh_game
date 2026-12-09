@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { ACCOUNT_PITCH, syncLabel } from '@/app/cloud/syncLabel';
 import { useGame } from '@/app/game/gameContext';
 import { usePlayer, useOnline, useSync } from '@/app/player/playerContext';
@@ -46,6 +46,7 @@ export function AccountPage() {
   const online = useOnline();
   const { ready } = useGame();
   const navigate = useNavigate();
+  const location = useLocation();
   const [player, setPlayer] = useState<PlayerProfile | null>(null);
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [stats, setStats] = useState<PlayerStatistics | null>(null);
@@ -76,6 +77,7 @@ export function AccountPage() {
   }, [ready, repo, sync]);
 
   const status = syncLabel(online, syncState);
+  const confirmed = new URLSearchParams(location.search).has('confirmed');
   const user = syncState.user;
 
   return (
@@ -88,6 +90,12 @@ export function AccountPage() {
         <p className={styles.lead}>
           Your progress is saved on this device and the game works fully offline. No account needed.
         </p>
+        {confirmed && syncState.user && (
+          <p className={styles.note}>
+            Email confirmed: you are signed in, and this device’s games are being backed up. Sign in
+            on your other devices to back up their games too.
+          </p>
+        )}
         <p className={styles.status} data-tone={status.tone}>
           ● {status.text}
           {player && (
