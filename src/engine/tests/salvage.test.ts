@@ -3,6 +3,7 @@ import type { ExpeditionOutcome, SalvageItem } from '../../types/config.types.ts
 import type { SimulationContent, SimulationState } from '../../types/simulation.types.ts';
 import { getCapacities } from '../ResourceEngine.ts';
 import { salvageOf } from '../salvage.ts';
+import { claimTripBonus, tripBonusBlocker } from '../SimulationEngine.ts';
 import { newGame, quietContent, run } from './helpers.ts';
 
 /** Quiet content where every trip finds a cache and always brings back one of `ids`. */
@@ -73,5 +74,40 @@ describe('Equipment found outside', () => {
     const radio = finding(['crankRadio']);
     const r = trip(start(radio), radio);
     expect(r.shelter.equipment.radio).toMatchObject({ installed: true, failed: false });
+  });
+});
+
+describe('Relief crate (reward of the optional video)', () => {
+  const crateContent = () => {
+    const content = finding(['lantern', 'crankRadio']);
+    content.config.expedition.salvage.chance = { cache: 0, supplies: 0, scraps: 0 };
+    return content;
+  };
+
+  it('brings back one sure find on top of the pack, recorded for replays', () => {
+    const content = crateContent();
+    let s = start(content);
+    s = run({ ...s, resources: { ...s.resources, potableWaterL: 0 } }, 2, content);
+    expect(s.expedition).not.toBeNull();
+    expect(tripBonusBlocker(s)).toBeNull();
+    s = claimTripBonus(s);
+    expect(tripBonusBlocker(s)).not.toBeNull();
+    const back = run(s, content.config.expedition.durationHours, content);
+    expect(back.expedition).toBeNull();
+    const message = back.events.filter((e) => e.category === 'expedition').at(-1)?.message ?? '';
+    expect(message).toContain('relief crate');
+    const gotTool = salvageOf(back.shelter).lantern || back.shelter.equipment.radio.installed;
+    const gotRations = message.includes('field rations');
+    expect(gotTool || gotRations).toBe(true);
+
+    // Recorded for replays.
+    expect(back.decisionHistory.some((r) => r.tripBonus)).toBe(true);
+  });
+
+  it('cannot be claimed when nobody is outside', () => {
+    const content = crateContent();
+    const s = start(content);
+    expect(tripBonusBlocker(s)).not.toBeNull();
+    expect(claimTripBonus(s)).toBe(s);
   });
 });

@@ -355,6 +355,13 @@ export interface SimulationConfig {
       chance: { cache: number; supplies: number; scraps: number };
       items: SalvageItem[];
     };
+    /**
+     * The reward of the optional video during a trip: a relief crate with one sure find, picked
+     * among the salvage that would help right now or a box of rations.
+     */
+    reliefCrate: {
+      rations: { name: string; kcal: number; waterL: number; weight: number };
+    };
   };
   thresholds: {
     lowWaterDays: number;

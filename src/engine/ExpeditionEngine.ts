@@ -10,7 +10,7 @@ import type { LogDraft } from './log.ts';
 import type { RandomGenerator } from './RandomGenerator.ts';
 import { dropOnDay, sweepOnDay } from './RadioEngine.ts';
 import { deposit, getCapacities } from './ResourceEngine.ts';
-import { findSalvage } from './salvage.ts';
+import { findSalvage, openReliefCrate } from './salvage.ts';
 
 /**
  * Forced trips outside.
@@ -206,75 +206,83 @@ export function maybeReturn(
 
   // An empty-handed survivor needs time to recover before trying again.
   draft.trips.nextAllowedTick = draft.tick + 1;
-  switch (outcome) {
-    case 'cache':
-      return [
-        entry(
-          'A sealed storeroom!',
-          `Under a collapsed supermarket you found an intact storeroom, more than you can carry. You fill your pack: ${find('cache', true, true)}.`,
-          true,
-        ),
-      ];
-    case 'supplies':
-      return [
-        entry(
-          'Supplies found',
-          `Abandoned homes still had something to give. You bring back ${find('supplies', true, true)}.`,
-          true,
-        ),
-      ];
-    case 'scraps': {
-      const food = trip.reason !== 'water';
-      const water = trip.reason !== 'food';
-      // (A voluntary trip brings back a bit of both.)
-      return [
-        entry(
-          'A few scraps',
-          `Hours of searching for a little: ${find('scraps', food, water)}. It will not last long.`,
-          true,
-        ),
-      ];
+  const logs = ((): LogDraft[] => {
+    switch (outcome) {
+      case 'cache':
+        return [
+          entry(
+            'A sealed storeroom!',
+            `Under a collapsed supermarket you found an intact storeroom, more than you can carry. You fill your pack: ${find('cache', true, true)}.`,
+            true,
+          ),
+        ];
+      case 'supplies':
+        return [
+          entry(
+            'Supplies found',
+            `Abandoned homes still had something to give. You bring back ${find('supplies', true, true)}.`,
+            true,
+          ),
+        ];
+      case 'scraps': {
+        const food = trip.reason !== 'water';
+        const water = trip.reason !== 'food';
+        // (A voluntary trip brings back a bit of both.)
+        return [
+          entry(
+            'A few scraps',
+            `Hours of searching for a little: ${find('scraps', food, water)}. It will not last long.`,
+            true,
+          ),
+        ];
+      }
+      case 'nothing':
+        draft.trips.nextAllowedTick = draft.tick + cfg.retryAfterHours;
+        return [
+          entry(
+            'Empty-handed',
+            'Everything nearby has been looted or buried. You come back with nothing and must rest before trying again.',
+            false,
+          ),
+        ];
+      case 'injured': {
+        const amount = rng.range(cfg.injury[0], cfg.injury[1]);
+        const lost = injure(draft.human, amount, content.config);
+        draft.trips.nextAllowedTick = draft.tick + cfg.retryAfterHours;
+        return [
+          entry(
+            'Hurt in the ruins',
+            `Rubble gave way under your feet. You limp back injured and empty-handed. Health −${String(lost)}.`,
+            false,
+          ),
+        ];
+      }
+      case 'rescued':
+        draft.status = 'rescued';
+        return [
+          entry(
+            'Rescued!',
+            'A rescue convoy spotted your signal fire. You are evacuated to a camp beyond the quake zone. You made it.',
+            true,
+          ),
+        ];
+      case 'killed':
+        draft.human.health = 0;
+        draft.human.alive = false;
+        draft.human.causeOfDeath = 'an accident outside the shelter';
+        return [
+          entry(
+            'Lost in the ruins',
+            'An aftershock brought a wall down while you searched. You never made it back.',
+            false,
+          ),
+        ];
     }
-    case 'nothing':
-      draft.trips.nextAllowedTick = draft.tick + cfg.retryAfterHours;
-      return [
-        entry(
-          'Empty-handed',
-          'Everything nearby has been looted or buried. You come back with nothing and must rest before trying again.',
-          false,
-        ),
-      ];
-    case 'injured': {
-      const amount = rng.range(cfg.injury[0], cfg.injury[1]);
-      const lost = injure(draft.human, amount, content.config);
-      draft.trips.nextAllowedTick = draft.tick + cfg.retryAfterHours;
-      return [
-        entry(
-          'Hurt in the ruins',
-          `Rubble gave way under your feet. You limp back injured and empty-handed. Health −${String(lost)}.`,
-          false,
-        ),
-      ];
-    }
-    case 'rescued':
-      draft.status = 'rescued';
-      return [
-        entry(
-          'Rescued!',
-          'A rescue convoy spotted your signal fire. You are evacuated to a camp beyond the quake zone. You made it.',
-          true,
-        ),
-      ];
-    case 'killed':
-      draft.human.health = 0;
-      draft.human.alive = false;
-      draft.human.causeOfDeath = 'an accident outside the shelter';
-      return [
-        entry(
-          'Lost in the ruins',
-          'An aftershock brought a wall down while you searched. You never made it back.',
-          false,
-        ),
-      ];
+  })();
+  // The reward of the optional video: a relief crate on the way back (unless the trip ended it all).
+  const first = logs[0];
+  if (trip.bonus && first && outcome !== 'rescued' && outcome !== 'killed') {
+    first.message = `${first.message} ${openReliefCrate(draft, content, trip.departedTick, caps.potableWaterL)}`;
   }
+  return logs;
 }

@@ -1,7 +1,8 @@
 import type { SalvageItem } from '../types/config.types.ts';
 import type { EquipmentId, SalvageState, ShelterState } from '../types/shelter.types.ts';
 import type { SimulationContent, SimulationState } from '../types/simulation.types.ts';
-import type { RandomGenerator } from './RandomGenerator.ts';
+import { hashRandom, type RandomGenerator } from './RandomGenerator.ts';
+import { deposit } from './ResourceEngine.ts';
 
 /**
  * Equipment found on trips outside: a first-aid kit, a crank lantern or radio, tools, a folding
@@ -117,4 +118,36 @@ export function findSalvage(
     kg: item.kg,
     text: `You also found ${article} ${item.name} (${String(item.kg)} kg): ${effect}.`,
   };
+}
+
+/**
+ * The relief crate of a trip with the video watched: one sure find, among the salvage that would
+ * help right now (any weight: the crate is carried apart from the pack) or a box of rations.
+ * Picked by hash so the rest of the game's random stream is untouched. Mutates the draft.
+ */
+export function openReliefCrate(
+  draft: SimulationState,
+  content: SimulationContent,
+  departedTick: number,
+  waterCapacityL: number,
+): string {
+  const rations = content.config.expedition.reliefCrate.rations;
+  const pool: { weight: number; item: SalvageItem | null }[] = [
+    ...content.config.expedition.salvage.items
+      .filter((i) => useful(i, draft, content))
+      .map((item) => ({ weight: item.weight, item })),
+    { weight: rations.weight, item: null },
+  ];
+  const total = pool.reduce((sum, p) => sum + p.weight, 0);
+  let left = hashRandom(draft.seed, 'relief-crate', departedTick) * total;
+  const pick = pool.find((p) => (left -= p.weight) < 0) ?? pool.at(-1);
+  const lead = 'On the way back you spot a relief crate marked with a red cross';
+  if (!pick?.item) {
+    draft.resources.foodKcal += rations.kcal;
+    const liters = deposit(draft.resources, 'potableWaterL', rations.waterL, waterCapacityL);
+    return `${lead}: a ${rations.name} (${rations.kcal.toLocaleString('en-US')} kcal${liters > 0 ? `, ${liters.toFixed(1)} L` : ''}).`;
+  }
+  const effect = apply(pick.item, draft, content);
+  const article = /^[aeiou]/i.test(pick.item.name) ? 'an' : 'a';
+  return `${lead}: ${article} ${pick.item.name}, ${effect}.`;
 }

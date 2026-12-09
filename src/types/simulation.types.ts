@@ -29,6 +29,8 @@ export interface DecisionRecord {
   goOutside?: boolean;
   /** Medical units the player used by hand at this tick. */
   useMedical?: number;
+  /** The player watched the optional video during a trip: a relief crate on the way back. */
+  tripBonus?: boolean;
 }
 
 /** `rescued` counts as a win: the survivor was evacuated before the year was over. */
@@ -57,6 +59,8 @@ export interface ExpeditionState {
   reason: 'food' | 'water' | 'both' | 'voluntary';
   departedTick: number;
   returnTick: number;
+  /** A relief crate waits on the way back (the reward of the optional video). */
+  bonus?: boolean;
 }
 
 export interface WeatherState {
