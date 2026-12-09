@@ -1,14 +1,20 @@
 [
   {
     "id": "anchor",
-    "name": "Tomás Ferro",
+    "name": "James Walker",
     "role": "Emergency Broadcast Network",
     "avatar": "anchor"
   },
   {
     "id": "general",
-    "name": "Gen. Inés Duarte",
+    "name": "Gen. Victoria Hayes",
     "role": "Army Rescue Command",
     "avatar": "general"
+  },
+  {
+    "id": "rescue",
+    "name": "Daniel Taylor",
+    "role": "Rescue Team",
+    "avatar": "firefighter"
   }
 ]
