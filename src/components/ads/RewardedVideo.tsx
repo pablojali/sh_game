@@ -4,7 +4,8 @@ import { ADS, REWARD_MESSAGE, rewardedSource, type AdsConfig } from './ads';
 import styles from './Ads.module.css';
 
 /**
- * A rewarded video. The reward is granted only when the ad itself confirms it was watched:
+ * A rewarded video. The reward is granted only once it was watched:
+ * - house: our own clip, after it has played for `minMs`;
  * - video: the file played to its end;
  * - html: the snippet posted `shelter:reward` (e.g. from the ad network's reward callback).
  * Closing early, a video that fails to load or a snippet that never confirms gives nothing,
@@ -25,6 +26,22 @@ export function RewardedVideo({
   const [progress, setProgress] = useState(0);
   const [failed, setFailed] = useState(source === null);
   const frame = useRef<HTMLIFrameElement>(null);
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    if (source !== 'house') return;
+    const started = performance.now();
+    const id = setInterval(() => {
+      const t = performance.now() - started;
+      setElapsed(t);
+      setProgress(Math.min(1, t / r.minMs));
+      if (t >= r.minMs) {
+        setEarned(true);
+        clearInterval(id);
+      }
+    }, 100);
+    return () => clearInterval(id);
+  }, [source, r.minMs]);
 
   useEffect(() => {
     if (source !== 'html') return;
@@ -51,6 +68,11 @@ export function RewardedVideo({
           <>
             <p className={styles.videoTitle}>The video could not be loaded</p>
             <p className={styles.videoText}>No reward this time. Your trip goes on as usual.</p>
+          </>
+        ) : source === 'house' ? (
+          <>
+            <p className={styles.videoTitle}>{r.houseTitle}</p>
+            <p className={styles.videoText}>{r.houseText}</p>
           </>
         ) : source === 'video' ? (
           <video
@@ -79,7 +101,7 @@ export function RewardedVideo({
             allow="autoplay"
           />
         )}
-        {source === 'video' && !failed && (
+        {(source === 'video' || source === 'house') && !failed && (
           <div className={styles.videoBar}>
             <div style={{ width: `${String(progress * 100)}%` }} />
           </div>
@@ -91,9 +113,16 @@ export function RewardedVideo({
             {r.claimLabel}
           </Button>
         ) : (
-          <Button variant="ghost" onClick={onClose}>
-            {failed ? 'Close' : 'Close (no reward)'}
-          </Button>
+          <>
+            {source === 'house' && !failed && (
+              <span className={styles.videoLeft}>
+                Reward in {Math.max(0, Math.ceil((r.minMs - elapsed) / 1000))} s
+              </span>
+            )}
+            <Button variant="ghost" onClick={onClose}>
+              {failed ? 'Close' : 'Close (no reward)'}
+            </Button>
+          </>
         )}
       </div>
     </div>

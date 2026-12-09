@@ -199,6 +199,7 @@ export function sanitizeDecisions(
     heating: pick('heating', requested.heating, current.heating),
     ventilation: pick('ventilation', requested.ventilation, current.ventilation),
     maintenanceTarget: validTarget ? target : current.maintenanceTarget,
+    lantern: typeof requested.lantern === 'boolean' ? requested.lantern : current.lantern !== false,
   };
 }
 

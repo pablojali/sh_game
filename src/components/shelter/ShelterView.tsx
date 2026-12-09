@@ -334,6 +334,11 @@ export function ShelterView({
           <stop offset="0" stopColor={sky.top} />
           <stop offset="1" stopColor={sky.bottom} />
         </linearGradient>
+        <radialGradient id="sv-lantern">
+          <stop offset="0" stopColor={C.lamp} stopOpacity="0.7" />
+          <stop offset="0.4" stopColor={C.lamp} stopOpacity="0.25" />
+          <stop offset="1" stopColor={C.lamp} stopOpacity="0" />
+        </radialGradient>
         <clipPath id="sv-in">
           <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} />
         </clipPath>
@@ -522,6 +527,18 @@ export function ShelterView({
               )}
             </g>
           ))}
+
+          {/* Crank lantern hung above the bunk, once found on a trip */}
+          {m.lantern !== 'none' && (
+            <g>
+              <title>{m.lantern === 'lit' ? 'Crank lantern: lit' : 'Crank lantern: out'}</title>
+              <path d="M150 185v13" stroke="#6c7076" strokeWidth="2" />
+              <path d="M143 206q7 -12 14 0" fill="none" stroke="#8c9196" strokeWidth="2" />
+              <Tris tris={box(141, 204, 18, 4, '#3e4144')} />
+              <Tris tris={box(143, 208, 14, 17, m.lantern === 'lit' ? '#ffe2a0' : '#4f5256')} />
+              <Tris tris={box(141, 225, 18, 5, '#3e4144')} />
+            </g>
+          )}
 
           {/* Radio on the desk */}
           <Item status={it.radio} preview={preview} label="Radio" failX={300} failY={FLOOR - 96}>
@@ -743,7 +760,16 @@ export function ShelterView({
               width={IN.w}
               height={IN.h}
               fill="#000"
-              opacity="0.3"
+              opacity={m.lantern === 'lit' ? 0.18 : 0.3}
+              pointerEvents="none"
+            />
+          )}
+          {m.lantern === 'lit' && (
+            <circle
+              cx="150"
+              cy="216"
+              r={m.powered ? 80 : 170}
+              fill="url(#sv-lantern)"
               pointerEvents="none"
             />
           )}

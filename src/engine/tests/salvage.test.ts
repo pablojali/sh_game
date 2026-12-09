@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { ExpeditionOutcome, SalvageItem } from '../../types/config.types.ts';
 import type { SimulationContent, SimulationState } from '../../types/simulation.types.ts';
 import { getCapacities } from '../ResourceEngine.ts';
-import { salvageOf } from '../salvage.ts';
-import { claimTripBonus, tripBonusBlocker } from '../SimulationEngine.ts';
+import { lanternLit, salvageOf } from '../salvage.ts';
+import { workEfficiency } from '../ShelterEngine.ts';
+import { claimTripBonus, replay, setDecisions, tripBonusBlocker } from '../SimulationEngine.ts';
 import { newGame, quietContent, run } from './helpers.ts';
 
 /** Quiet content where every trip finds a cache and always brings back one of `ids`. */
@@ -61,6 +62,40 @@ describe('Equipment found outside', () => {
     s = trip({ ...s, trips: { ...s.trips, nextAllowedTick: 0 } }, content);
     expect(salvageOf(s.shelter).found).toEqual(['crank lantern']);
     expect(s.resources.fuelL).toBe(0);
+  });
+
+  it('a found lantern is lit from Orders, lights work in a blackout, and replays', () => {
+    const content = finding(['lantern']);
+    let s = start(content);
+    expect(lanternLit(s)).toBe(false); // Nothing found yet.
+    s = trip(s, content);
+    expect(lanternLit(s)).toBe(true); // Lit as it comes in.
+    const blackout = {
+      ...s.shelter,
+      power: { ...s.shelter.power, loads: { ...s.shelter.power.loads, essentials: 0 } },
+    };
+    const work = { physicalCondition: 100, fatigue: 0, injury: 0 };
+    expect(workEfficiency(work, blackout, content, lanternLit(s))).toBe(1);
+
+    const out = setDecisions(s, { lantern: false }, content);
+    expect(lanternLit(out)).toBe(false);
+    expect(workEfficiency(work, blackout, content, lanternLit(out))).toBe(
+      content.config.shelter.equipment.darkRepairFactor,
+    );
+    // Other orders leave it as it is; older saves without the order count it as lit.
+    expect(lanternLit(setDecisions(out, { heating: 'low' }, content))).toBe(false);
+    const older = { ...s.decisions };
+    delete older.lantern;
+    expect(lanternLit({ ...s, decisions: older })).toBe(true);
+
+    const later = run(out, 5, content);
+    const again = replay(
+      { seed: 42, purchased: ['foodLittle'] },
+      later.decisionHistory,
+      later.tick,
+      content,
+    );
+    expect(lanternLit(again)).toBe(false);
   });
 
   it('tools repair the most worn equipment; a radio replaces a broken one', () => {

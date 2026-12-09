@@ -20,6 +20,11 @@ export interface DailyDecisions {
   heating: HeatingLevel;
   ventilation: VentilationLevel;
   maintenanceTarget: MaintenanceTarget;
+  /**
+   * The crank lantern, once one was found on a trip: lit or put out. Lit, it lights the shelter
+   * without power (absent in older saves: lit).
+   */
+  lantern?: boolean;
 }
 
 export interface DecisionRecord {

@@ -7,7 +7,8 @@
     "sleep": "normal",
     "heating": "off",
     "ventilation": "low",
-    "maintenanceTarget": "none"
+    "maintenanceTarget": "none",
+    "lantern": true
   },
   "decisionOptions": {
     "foodRation": [

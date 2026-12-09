@@ -122,9 +122,10 @@ never used by the game.
 
 ## Ads and connectivity
 
-Ads are separate from the engine (`components/ads`). No ad is shown offline; nothing is simulated
-(the rewarded video ships `off` until a real one is configured); a reward is granted only when the
-ad confirms it (a video played to the end, or the ad snippet posting `shelter:reward`); an ad that
+Ads are separate from the engine (`components/ads`). No ad is shown offline. Until an ad network
+is set up, the rewarded video is our own clip (`house`: its text plays for `minMs`, then the
+reward); with a real one, the reward is granted only when the ad confirms it (a video played to
+the end, or the ad snippet posting `shelter:reward`). Closing early gives nothing, and an ad that
 fails or is closed never holds up a trip. The privacy choice for personalised ads is stored on the
 device and is not needed to play.
 
