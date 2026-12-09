@@ -289,6 +289,7 @@
     },
     "power": {
       "essentialsW": 40,
+      "lightsW": 15,
       "ventilationW": {
         "off": 0,
         "low": 35,
@@ -328,6 +329,7 @@
     "waterTriggerL": 0.3,
     "durationHours": 10,
     "latestDepartureHour": 12,
+    "lateRiskMultiplier": 1.5,
     "retryAfterHours": 16,
     "weights": {
       "cache": 10,

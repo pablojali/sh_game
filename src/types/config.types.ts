@@ -271,6 +271,8 @@ export interface SimulationConfig {
     };
     power: {
       essentialsW: number;
+      /** The lights, part of the essentials: off while the survivor sleeps or is out. */
+      lightsW: number;
       ventilationW: Record<VentilationLevel, number>;
       batteryChargeEfficiency: number;
       batterySelfDischargePerDay: number;
@@ -342,8 +344,10 @@ export interface SimulationConfig {
     /** …or drinking water falls below this many litres. */
     waterTriggerL: number;
     durationHours: number;
-    /** The latest hour of the day to leave on a trip (inclusive): later, it waits for morning. */
+    /** The latest safe hour of the day to leave on a trip (inclusive). */
     latestDepartureHour: number;
+    /** Leaving later: getting hurt or killed is this many times as likely. */
+    lateRiskMultiplier: number;
     /** After an empty-handed trip, wait this long before going out again. */
     retryAfterHours: number;
     /** Outcome weights before adjustments (see ExpeditionEngine). */

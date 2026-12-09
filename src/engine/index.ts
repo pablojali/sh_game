@@ -15,3 +15,4 @@ export {
 export { inLockdown, lockdownDays } from './lockdown.ts';
 export { crankBlocker, lanternCharge, lanternLit, lanternOn, salvageOf } from './salvage.ts';
 export { medicalBlocker } from './HumanEngine.ts';
+export { lateDeparture } from './ExpeditionEngine.ts';

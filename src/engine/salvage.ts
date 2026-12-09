@@ -29,12 +29,20 @@ export function lanternOn(state: Pick<SimulationState, 'shelter' | 'decisions'>)
   return salvageOf(state.shelter).lantern && state.decisions.lantern !== false;
 }
 
-/** Whether the crank lantern is giving light now: found, lit and not run down. */
+/**
+ * Whether the crank lantern is giving light now: found, lit and not run down, and the survivor
+ * is up and at home: it is put out for the night, and while they are outside.
+ */
 export function lanternLit(
-  state: Pick<SimulationState, 'shelter' | 'decisions'>,
+  state: Pick<SimulationState, 'shelter' | 'decisions' | 'human' | 'expedition'>,
   content: SimulationContent,
 ): boolean {
-  return lanternOn(state) && lanternCharge(state.shelter, content) > 0;
+  return (
+    lanternOn(state) &&
+    !state.human.asleep &&
+    !state.expedition &&
+    lanternCharge(state.shelter, content) > 0
+  );
 }
 
 /** Why the lantern cannot be cranked now, or null if it can. */

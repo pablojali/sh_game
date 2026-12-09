@@ -515,10 +515,12 @@ export function ShelterView({
           {/* Lamps */}
           {LAMPS.map((x) => (
             <g key={x}>
-              <title>{m.powered ? 'Lights on' : 'No power for lights'}</title>
+              <title>
+                {m.lightsOn ? 'Lights on' : m.powered ? 'Lights off' : 'No power for lights'}
+              </title>
               <path d={`M${x} 185v14`} stroke="#6c7076" strokeWidth="2.5" />
-              <Tris tris={box(x - 10, 199, 20, 10, m.powered ? C.lamp : '#55575a')} />
-              {m.powered && (
+              <Tris tris={box(x - 10, 199, 20, 10, m.lightsOn ? C.lamp : '#55575a')} />
+              {m.lightsOn && (
                 <polygon
                   points={`${x - 10},209 ${x + 10},209 ${x + 90},${FLOOR} ${x - 90},${FLOOR}`}
                   fill={C.lamp}
@@ -759,7 +761,7 @@ export function ShelterView({
             {`BATTERY ${Math.round(battery * 100)}%`}
           </Label>
 
-          {!m.powered && !preview && (
+          {!m.lightsOn && !preview && (
             <rect
               x={IN.x}
               y={IN.y}
@@ -774,7 +776,7 @@ export function ShelterView({
             <circle
               cx="150"
               cy="216"
-              r={m.powered ? 80 : 170}
+              r={m.lightsOn ? 80 : 170}
               fill="url(#sv-lantern)"
               pointerEvents="none"
             />

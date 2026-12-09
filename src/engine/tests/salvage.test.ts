@@ -71,8 +71,7 @@ describe('Equipment found outside', () => {
 
   it('a found lantern is lit from Orders and lights work in a blackout', () => {
     const content = finding(['lantern']);
-    const lanternLitC = (x: Pick<SimulationState, 'shelter' | 'decisions'>) =>
-      lanternLit(x, content);
+    const lanternLitC = (x: SimulationState) => lanternLit(x, content);
     let s = start(content);
     expect(lanternLitC(s)).toBe(false); // Nothing found yet.
     s = trip(s, content);
@@ -107,7 +106,13 @@ describe('Equipment found outside', () => {
     const left = lanternCharge(s.shelter, content);
     expect(left).toBeGreaterThan(0);
     expect(left).toBeLessThanOrEqual(full);
-    s = run(s, left, content);
+    // It burns only while the survivor is up: run until it is out.
+    for (let h = 0; h < 72 && lanternCharge(s.shelter, content) > 0; h++) {
+      const before = lanternCharge(s.shelter, content);
+      const next = run(s, 1, content);
+      if (next.human.asleep) expect(lanternCharge(next.shelter, content)).toBe(before);
+      s = next;
+    }
     expect(lanternCharge(s.shelter, content)).toBe(0);
     expect(lanternLit(s, content)).toBe(false);
     expect(s.events.some((e) => e.eventId === 'lantern-dark')).toBe(true);

@@ -39,6 +39,8 @@ export interface ShelterViewModel {
   generatorRunning: boolean;
   ventilating: boolean;
   powered: boolean;
+  /** The ceiling lights are on: powered, and the survivor is up and at home. */
+  lightsOn: boolean;
   /** The crank lantern found on a trip: none yet, put out, lit, or lit but run down. */
   lantern: 'none' | 'out' | 'lit' | 'dark';
   solarOutput: number;
@@ -184,6 +186,7 @@ export function liveShelterModel(
       game.decisions.ventilation !== 'off' &&
       items.ventilation === 'ok',
     powered: sh.power.loads.essentials >= 1,
+    lightsOn: sh.power.loads.essentials >= 1 && h.alive && !h.asleep && !away,
     lantern: lanternLit(game, content)
       ? 'lit'
       : !salvageOf(sh).lantern
@@ -233,6 +236,7 @@ export function previewShelterModel(
     generatorRunning: false,
     ventilating: purchased.includes('ventilation'),
     powered: true,
+    lightsOn: true,
     lantern: 'none',
     solarOutput: purchased.includes('solarPanels') ? 1 : 0,
     occupant: {

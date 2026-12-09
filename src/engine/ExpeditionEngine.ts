@@ -49,14 +49,15 @@ export function isAway(draft: SimulationState): boolean {
 }
 
 /** Why the survivor cannot choose to go out right now, or null if they can. */
-/** Past the latest hour to leave today (trips wait for the next morning). */
-function tooLate(tick: number, content: SimulationContent): boolean {
+/**
+ * Past the safe hour to leave today: the trip runs into the dark, and getting hurt or killed is
+ * more likely (`lateRiskMultiplier`).
+ */
+export function lateDeparture(tick: number, content: SimulationContent): boolean {
   return (
     getTimeInfo(tick, content.scenario).hourOfDay > content.config.expedition.latestDepartureHour
   );
 }
-
-const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`;
 
 export function voluntaryTripBlocker(
   state: SimulationState,
@@ -68,8 +69,6 @@ export function voluntaryTripBlocker(
   if (inLockdown(state.tick, content))
     return `The hatch stays sealed until day ${String(lockdownDays(content) + 1)}.`;
   if (asleepNow) return 'It is the middle of the night.';
-  if (tooLate(state.tick, content))
-    return `Too late to go out today: leave by ${hourLabel(content.config.expedition.latestDepartureHour)} to be back before dark.`;
   if (state.tick < state.trips.nextAllowedTick) return 'Too exhausted from the last trip.';
   if (state.human.energy < content.config.human.energy.minForMaintenance)
     return 'Too weak to go out.';
@@ -83,6 +82,7 @@ export function departVoluntarily(draft: SimulationState, content: SimulationCon
     reason: 'voluntary',
     departedTick: draft.tick,
     returnTick: draft.tick + hours,
+    ...(lateDeparture(draft.tick, content) ? { late: true } : {}),
   };
   draft.trips.count += 1;
   return [
@@ -104,11 +104,16 @@ export function maybeDepart(
   awake: boolean,
 ): LogDraft[] {
   if (draft.expedition || !awake || draft.tick < draft.trips.nextAllowedTick) return [];
-  if (inLockdown(draft.tick, content) || tooLate(draft.tick, content)) return [];
+  if (inLockdown(draft.tick, content)) return [];
   const reason = supplyShortage(draft, content);
   if (!reason) return [];
   const hours = content.config.expedition.durationHours;
-  draft.expedition = { reason, departedTick: draft.tick, returnTick: draft.tick + hours };
+  draft.expedition = {
+    reason,
+    departedTick: draft.tick,
+    returnTick: draft.tick + hours,
+    ...(lateDeparture(draft.tick, content) ? { late: true } : {}),
+  };
   draft.trips.count += 1;
   const what = reason === 'both' ? 'food and water' : reason;
   return [
@@ -146,6 +151,16 @@ export function outcomeWeights(
     const m = content.config.radio.drops.findMultiplier;
     w.cache *= m;
     w.supplies *= m;
+  }
+  // Out after the safe hour: injury or death become `lateRiskMultiplier` times as likely.
+  if (draft.expedition?.late) {
+    const total = OUTCOMES.reduce((sum, o) => sum + w[o], 0);
+    const danger = w.injured + w.killed;
+    const target = Math.min(0.95, (cfg.lateRiskMultiplier * danger) / total);
+    // Scale the dangers so their share of the total becomes `target`.
+    const k = danger > 0 ? (target * (total - danger)) / ((1 - target) * danger) : 1;
+    w.injured *= k;
+    w.killed *= k;
   }
   return w;
 }

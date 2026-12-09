@@ -4,6 +4,7 @@ import { lockdownDays } from '../lockdown.ts';
 import { rescueSweeps, supplyDrops } from '../RadioEngine.ts';
 import { goOutside, goOutsideBlocker } from '../SimulationEngine.ts';
 import { getTimeInfo } from '../TimeEngine.ts';
+import { lateDeparture, outcomeWeights } from '../ExpeditionEngine.ts';
 import { newGame, quietContent, run } from './helpers.ts';
 
 /** The shipped earthquake (60 days), without random events. */
@@ -42,15 +43,25 @@ describe('Lockdown', () => {
     expect(later.events.some((e) => e.eventId === 'lockdown-over')).toBe(true);
   });
 
-  it('lets the survivor leave only until noon', () => {
+  it('warns after noon, and a late trip is more dangerous', () => {
     const hour = (t: number) => getTimeInfo(t, content.scenario).hourOfDay;
     let s = run(newGame(['radio', 'foodLittle', 'waterLittle'], {}, content, 4), 21 * 24, content);
-    while (hour(s.tick) !== 14) s = run(s, 1, content);
-    expect(goOutsideBlocker(s, content)).toMatch(/Too late to go out today: leave by 12:00/);
-    while (hour(s.tick) !== 10) s = run(s, 1, content);
-    expect(goOutsideBlocker(s, content)).toBeNull();
     while (hour(s.tick) !== 12) s = run(s, 1, content);
+    expect(lateDeparture(s.tick, content)).toBe(false);
+    while (hour(s.tick) !== 14) s = run(s, 1, content);
+    expect(lateDeparture(s.tick, content)).toBe(true);
+    // Still allowed, at a cost.
     expect(goOutsideBlocker(s, content)).toBeNull();
+    const out = goOutside(s, content);
+    expect(out.expedition?.late).toBe(true);
+
+    const share = (w: Record<string, number>) =>
+      (w.injured! + w.killed!) / Object.values(w).reduce((a, b) => a + b, 0);
+    const safe = share(
+      outcomeWeights({ ...out, expedition: { ...out.expedition!, late: false } }, content),
+    );
+    const late = share(outcomeWeights(out, content));
+    expect(late).toBeCloseTo(safe * content.config.expedition.lateRiskMultiplier, 6);
   });
 
   it('forces a trip as soon as the lockdown ends if supplies are gone', () => {

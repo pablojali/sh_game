@@ -127,23 +127,24 @@ A good trip may also turn up **equipment** (`expedition.salvage`): 60 % of cache
 12 % of scraps. Its weight goes in the pack first and leaves less room for food and water, and
 only what would help right now is picked up:
 
-| Item                   | kg  | Effect                                                                                                                                                                                                             |
-| ---------------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| first-aid kit          | 1   | +2 medical units                                                                                                                                                                                                   |
-| crank lantern          | 0.5 | light without power, lit or put out from Orders; it runs down while lit (`shelter.lantern.chargeHours`) and is cranked back by hand (a little fatigue). Lit, repairs keep their pace in a blackout. No heat (once) |
-| crank radio            | 1   | installs a radio, or replaces a broken or worn one                                                                                                                                                                 |
-| tools and spare parts  | 2   | +40 condition to the most worn equipment (below 75 %)                                                                                                                                                              |
-| folding solar panel    | 3   | +100 W peak solar, even without installed panels                                                                                                                                                                   |
-| portable power station | 3.5 | +500 Wh battery capacity                                                                                                                                                                                           |
-| jerrycan of diesel     | 4.5 | +5 L fuel (only with a generator)                                                                                                                                                                                  |
+| Item                   | kg  | Effect                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------- | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| first-aid kit          | 1   | +2 medical units                                                                                                                                                                                                                                                                                                                                     |
+| crank lantern          | 0.5 | light without power, lit or put out from Orders; it runs down while lit (`shelter.lantern.chargeHours`) and is cranked back by hand (a little fatigue). It is put out while the survivor sleeps or is outside, like the ceiling lights (`shelter.power.lightsW`, part of the essentials). Lit, repairs keep their pace in a blackout. No heat (once) |
+| crank radio            | 1   | installs a radio, or replaces a broken or worn one                                                                                                                                                                                                                                                                                                   |
+| tools and spare parts  | 2   | +40 condition to the most worn equipment (below 75 %)                                                                                                                                                                                                                                                                                                |
+| folding solar panel    | 3   | +100 W peak solar, even without installed panels                                                                                                                                                                                                                                                                                                     |
+| portable power station | 3.5 | +500 Wh battery capacity                                                                                                                                                                                                                                                                                                                             |
+| jerrycan of diesel     | 4.5 | +5 L fuel (only with a generator)                                                                                                                                                                                                                                                                                                                    |
 
 Lasting finds (lantern, panels, power stations) are kept in `shelter.salvage` and shown in the
 shelter panel.
 
 Adjustments: finds shrink 6 % per previous trip (areas get picked over); rescue gains +0.015 per
 survival day; death gains +0.1 per missing health point; injury gains with existing injuries and
-low physical condition. No trip leaves after `expedition.latestDepartureHour` (12:00): a forced
-one waits for the next morning. Departure and return pause playback and open a popup with an
+low physical condition. Leaving after `expedition.latestDepartureHour` (12:00) is allowed with a
+warning: the trip runs into the dark and the share of injury and death outcomes is multiplied by
+`expedition.lateRiskMultiplier` (1.5). Departure and return pause playback and open a popup with an
 illustration of what happened.
 
 The player can also **go outside by choice** after the lockdown (daytime, awake, not hurt, at most

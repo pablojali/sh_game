@@ -366,7 +366,7 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
     canWork(human, config);
 
   // 4–5. Electricity and rain.
-  runPowerSystem(draft, content, time, !away);
+  runPowerSystem(draft, content, time, !away, !away && !asleep);
   collectRain(draft, content);
   logs.push(...stepRadio(draft, content, time));
 
