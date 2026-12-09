@@ -1,0 +1,124 @@
+import type { DataFileId } from '@/data/files';
+import type { JsonPath } from './json';
+
+export interface Section {
+  id: string;
+  group: string;
+  label: string;
+  file: DataFileId;
+  /** Parts of the file shown (the whole file when absent). */
+  focus?: JsonPath[];
+  help: string;
+  extra?: 'crateOdds' | 'adsPreview';
+}
+
+export const SECTIONS: Section[] = [
+  {
+    id: 'intro',
+    group: 'Texts',
+    label: 'Intro',
+    file: 'earthquakeIntro',
+    help: 'The narrated opening of a new game: one slide per entry. Scene is the illustration, speaker the portrait.',
+  },
+  {
+    id: 'radio',
+    group: 'Texts',
+    label: 'Radio',
+    file: 'earthquakeRadio',
+    help: 'Broadcasts, survivor chatter and family messages. Chatter and family lines are dealt from a shuffled deck, so a game only uses some of them.',
+  },
+  {
+    id: 'events',
+    group: 'Texts',
+    label: 'Random events',
+    file: 'earthquakeEvents',
+    help: 'Things that can happen in the shelter: their texts, odds and effects.',
+  },
+  {
+    id: 'trip',
+    group: 'Texts',
+    label: 'Trip screen',
+    file: 'ads',
+    focus: [['tripScreen']],
+    help: 'The waiting screen while the survivor is outside. The lines advance as the search goes on.',
+  },
+  {
+    id: 'equipment',
+    group: 'Shelter',
+    label: 'Equipment',
+    file: 'catalog',
+    help: 'Everything that can be bought before the disaster: names, descriptions, prices and parameters. Ids must stay as they are.',
+  },
+  {
+    id: 'scenario',
+    group: 'Shelter',
+    label: 'Earthquake scenario',
+    file: 'earthquake',
+    help: 'Length, budget, climate, the starting shelter and the damage of the main shock.',
+  },
+  {
+    id: 'scenarios',
+    group: 'Shelter',
+    label: 'Scenario list',
+    file: 'scenarioIndex',
+    help: 'The cards on the new-game screen. Only available ones can be played.',
+  },
+  {
+    id: 'rewards',
+    group: 'Rewards',
+    label: 'Finds & relief crate',
+    file: 'simulationConfig',
+    focus: [
+      ['expedition', 'salvage'],
+      ['expedition', 'reliefCrate'],
+    ],
+    help: 'What can be found outside (weight = how often, kg = room it takes in the pack) and the rations in the video relief crate. The crate picks among the finds that would help right now, or the rations.',
+    extra: 'crateOdds',
+  },
+  {
+    id: 'ads',
+    group: 'Ads',
+    label: 'Banner & video',
+    file: 'ads',
+    focus: [['waitMs'], ['banner'], ['rewarded'], ['admob']],
+    help: 'Wait is how long the trip screen holds the game. Banner mode: house (our promos) or html (any code, run in a sandboxed frame). Video mode: house (stand-in), video (a file URL: the reward comes when it ends) or html (code that posts "shelter:reward" to its parent, or the reward comes after min ms). AdMob ids are for the mobile app later.',
+    extra: 'adsPreview',
+  },
+  {
+    id: 'balance',
+    group: 'Balance',
+    label: 'Simulation config',
+    file: 'simulationConfig',
+    help: 'Every tuning number of the simulation: body, power, weather, trips, radio. Small changes have big effects.',
+  },
+];
+
+/** Fixed choices for some fields, by key name (and parent key where it matters). */
+export function choicesFor(path: JsonPath): string[] | undefined {
+  const key = path.at(-1);
+  const parent = path.at(-2);
+  if (key === 'scene')
+    return [
+      'dawn',
+      'quake',
+      'ruins',
+      'hatch',
+      'radio',
+      'outside',
+      'cache',
+      'supplies',
+      'scraps',
+      'nothing',
+      'injured',
+      'rescued',
+      'extraction',
+      'killed',
+    ];
+  if (key === 'speaker') return ['anchor', 'general'];
+  if (key === 'mode' && parent === 'banner') return ['house', 'html'];
+  if (key === 'mode' && parent === 'rewarded') return ['house', 'video', 'html'];
+  return undefined;
+}
+
+/** Fields holding code. */
+export const isCode = (path: JsonPath) => path.at(-1) === 'html';

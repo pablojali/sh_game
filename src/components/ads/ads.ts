@@ -1,16 +1,15 @@
+import { dataValues } from '@/data/files';
+
 /**
- * Advertising during trips outside. Only the house provider exists for now: our own banner and a
- * stand-in video, so the flow can be played and tuned. A real network plugs in here later
- * (AdMob through Capacitor in the app, Google's H5 games ads or a portal SDK on the web): the
- * screen only asks for a banner and for a rewarded video that resolves to whether it was watched.
+ * The trip waiting screen and its advertising, configured in `data/ads/ads.json` (editable in the Studio).
+ *
+ * - Banner: our own rotating promos (`house`), or any HTML/JS snippet (`html`) run in a sandboxed
+ *   frame, for a direct deal or an ad tag.
+ * - Rewarded video: the stand-in countdown (`house`), a video file (`video`: the reward comes when
+ *   it ends), or an HTML/JS snippet (`html`) that grants the reward by posting
+ *   `{ type: 'shelter:reward' }` to its parent (or after `minMs`).
+ * - AdMob ids are kept for the native app (Capacitor), not used on the web.
  */
-export const ADS = {
-  provider: 'house' as const,
-  /** How long the trip screen holds the game, so the banner is actually seen. */
-  waitMs: 9000,
-  /** Length of the stand-in rewarded video. */
-  rewardedMs: 6000,
-};
 
 export interface HousePromo {
   title: string;
@@ -18,21 +17,23 @@ export interface HousePromo {
   cta: string;
 }
 
-/** Our own promos, shown in the banner slot until a network is connected. */
-export const HOUSE_PROMOS: HousePromo[] = [
-  {
-    title: 'Tsunami',
-    text: 'A new scenario is on its way. Higher ground or deeper shelter?',
-    cta: 'Coming soon',
-  },
-  {
-    title: 'Enjoying the shelter?',
-    text: 'Tell a friend who would last 60 days underground.',
-    cta: 'Share',
-  },
-  {
-    title: 'Your ad here',
-    text: 'This space can host a 320×100 banner during every trip outside.',
-    cta: 'Ad slot',
-  },
-];
+export interface AdsConfig {
+  waitMs: number;
+  tripScreen: {
+    title: string;
+    lines: string[];
+    returningTitle: string;
+    returningText: string;
+    videoButton: string;
+    rewardText: string;
+    claimedText: string;
+  };
+  banner: { mode: string; rotateMs: number; html: string; promos: HousePromo[] };
+  rewarded: { mode: string; minMs: number; videoUrl: string; html: string; claimLabel: string };
+  admob: { appId: string; bannerUnitId: string; rewardedUnitId: string };
+}
+
+export const ADS: AdsConfig = dataValues().ads;
+
+/** The message a rewarded-video snippet posts to say the reward was earned. */
+export const REWARD_MESSAGE = 'shelter:reward';

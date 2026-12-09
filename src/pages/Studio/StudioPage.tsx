@@ -1,0 +1,620 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import { ROUTES } from '@/app/routes/paths';
+import { AdBanner } from '@/components/ads/AdBanner';
+import type { AdsConfig } from '@/components/ads/ads';
+import { RewardedVideo } from '@/components/ads/RewardedVideo';
+import { Button } from '@/components/common/Button';
+import { assembleContent } from '@/data/content';
+import {
+  DATA_FILE_IDS,
+  DATA_FILES,
+  dataValues,
+  type DataFileId,
+  type DataValues,
+} from '@/data/files';
+import { writeOverride } from '@/data/overrides';
+import { advance, createGame, EQUIPMENT_IDS } from '@/engine';
+import { Field } from './JsonForm';
+import { getIn, humanize, same, setIn, stringLeaves, type Json, type JsonPath } from './json';
+import { SECTIONS, type Section } from './sections';
+import styles from './StudioPage.module.css';
+
+type Values = Record<DataFileId, Json>;
+
+const DRAFTS_KEY = 'shelter.studio.drafts.v1';
+const toValues = (v: DataValues) => v as unknown as Values;
+
+function loadDrafts(applied: Values): Values {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DRAFTS_KEY) ?? '{}') as Partial<Values>;
+    return Object.fromEntries(
+      DATA_FILE_IDS.map((id) => [id, saved[id] !== undefined ? saved[id] : applied[id]]),
+    ) as Values;
+  } catch {
+    return applied;
+  }
+}
+
+/**
+ * Checks a set of files the way the game would use them: the engine's content checks, then a
+ * two-week run with a fully equipped shelter, so a broken edit shows up here and not mid-game.
+ */
+function check(values: Values): string[] {
+  const errors: string[] = [];
+  try {
+    const { earthquake } = assembleContent(values as unknown as DataValues);
+    // Everything, with the biggest of each exclusive supply tier.
+    const purchased = EQUIPMENT_IDS.filter((id) => !/^(food|water)(Little|Medium)$/.test(id));
+    const game = createGame({ seed: 7, purchased, budget: 1e9 }, earthquake);
+    advance(game, 14 * 24, earthquake);
+  } catch (e) {
+    errors.push(e instanceof Error ? e.message : String(e));
+  }
+  const ads = values.ads as unknown as AdsConfig;
+  if (!(ads.waitMs >= 0)) errors.push('ads: wait ms must be 0 or more');
+  if (ads.tripScreen.lines.length === 0) errors.push('trip screen: needs at least one line');
+  return errors;
+}
+
+type Status = { kind: 'ok' | 'error'; text: string } | null;
+
+export function StudioPage() {
+  const shipped = useMemo(
+    () =>
+      Object.fromEntries(
+        DATA_FILE_IDS.map((id) => [id, DATA_FILES[id].value]),
+      ) as unknown as Values,
+    [],
+  );
+  const [applied, setApplied] = useState<Values>(() => toValues(dataValues()));
+  const [drafts, setDrafts] = useState<Values>(() => loadDrafts(toValues(dataValues())));
+  const [sectionId, setSectionId] = useState(() => location.hash.slice(1) || 'intro');
+  const [filter, setFilter] = useState('');
+  const [view, setView] = useState<'form' | 'json'>('form');
+  const [status, setStatus] = useState<Status>(null);
+  const [preview, setPreview] = useState(false);
+  /** Bumped when a file is reset, so the JSON view reloads its text. */
+  const [rev, setRev] = useState(0);
+
+  // Follow the address bar (back/forward, pasted links to a section).
+  useEffect(() => {
+    const onHash = () => {
+      setSectionId(location.hash.slice(1) || 'intro');
+      setFilter('');
+      setStatus(null);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const section = SECTIONS.find((s) => s.id === sectionId);
+  const file = section?.file;
+
+  // Keep unapplied edits across reloads (the dev server reloads the page when a file is saved).
+  useEffect(() => {
+    const pending = Object.fromEntries(
+      DATA_FILE_IDS.filter((id) => !same(drafts[id], applied[id])).map((id) => [id, drafts[id]]),
+    );
+    if (Object.keys(pending).length === 0) localStorage.removeItem(DRAFTS_KEY);
+    else localStorage.setItem(DRAFTS_KEY, JSON.stringify(pending));
+  }, [drafts, applied]);
+
+  const edit = useCallback(
+    (id: DataFileId, path: JsonPath, value: Json) =>
+      setDrafts((d) => ({ ...d, [id]: setIn(d[id], path, value) })),
+    [],
+  );
+  const go = (id: string) => {
+    setSectionId(id);
+    setFilter('');
+    setStatus(null);
+    history.pushState(null, '', `#${id}`);
+  };
+
+  const fileState = (id: DataFileId) =>
+    !same(drafts[id], applied[id])
+      ? 'edited'
+      : !same(applied[id], shipped[id])
+        ? 'applied'
+        : 'clean';
+
+  const apply = (id: DataFileId) => {
+    const errors = check(drafts);
+    if (errors.length > 0) {
+      setStatus({ kind: 'error', text: errors.join('\n') });
+      return;
+    }
+    writeOverride(id, same(drafts[id], shipped[id]) ? undefined : drafts[id]);
+    setApplied((a) => ({ ...a, [id]: drafts[id] }));
+    setStatus({
+      kind: 'ok',
+      text: 'Applied in this browser. Start a new game (or reload) to play with it.',
+    });
+  };
+
+  const saveToProject = async (id: DataFileId) => {
+    const errors = check(drafts);
+    if (errors.length > 0) {
+      setStatus({ kind: 'error', text: errors.join('\n') });
+      return;
+    }
+    try {
+      const res = await fetch('/__studio/save', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: DATA_FILES[id].path, data: drafts[id] }),
+      });
+      const body = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(body.error ?? res.statusText);
+      writeOverride(id, undefined);
+      setApplied((a) => ({ ...a, [id]: drafts[id] }));
+      setStatus({
+        kind: 'ok',
+        text: `Saved to src/data/${DATA_FILES[id].path}. Commit it to keep it.`,
+      });
+    } catch (e) {
+      setStatus({
+        kind: 'error',
+        text: `Could not save: ${e instanceof Error ? e.message : String(e)}`,
+      });
+    }
+  };
+
+  const download = (id: DataFileId) => {
+    const blob = new Blob([`${JSON.stringify(drafts[id], null, 2)}\n`], {
+      type: 'application/json',
+    });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = DATA_FILES[id].path.split('/').at(-1) ?? 'data.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const revert = (id: DataFileId) => {
+    if (!window.confirm('Drop every change to this file and go back to the project version?'))
+      return;
+    writeOverride(id, undefined);
+    setDrafts((d) => ({ ...d, [id]: shipped[id] }));
+    setApplied((a) => ({ ...a, [id]: shipped[id] }));
+    setRev((r) => r + 1);
+    setStatus({ kind: 'ok', text: 'Back to the project version.' });
+  };
+
+  const groups = [...new Set(SECTIONS.map((s) => s.group))];
+  const changed = DATA_FILE_IDS.filter((id) => fileState(id) !== 'clean');
+
+  return (
+    <div className={styles.page}>
+      <aside className={styles.side}>
+        <div className={styles.brand}>
+          <strong>Studio</strong>
+          <span>Content &amp; ads</span>
+        </div>
+        <nav>
+          {groups.map((g) => (
+            <div key={g} className={styles.navGroup}>
+              <span className={styles.navTitle}>{g}</span>
+              {SECTIONS.filter((s) => s.group === g).map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={s.id === sectionId ? styles.navActive : undefined}
+                  onClick={() => go(s.id)}
+                >
+                  {s.label}
+                  {fileState(s.file) !== 'clean' && (
+                    <span className={styles.dot} data-state={fileState(s.file)} />
+                  )}
+                </button>
+              ))}
+            </div>
+          ))}
+          <div className={styles.navGroup}>
+            <span className={styles.navTitle}>Tools</span>
+            <button
+              type="button"
+              className={sectionId === 'search' ? styles.navActive : undefined}
+              onClick={() => go('search')}
+            >
+              Search all texts
+            </button>
+            <button
+              type="button"
+              className={sectionId === 'changes' ? styles.navActive : undefined}
+              onClick={() => go('changes')}
+            >
+              Changes
+              {changed.length > 0 && <span className={styles.count}>{changed.length}</span>}
+            </button>
+          </div>
+        </nav>
+        <div className={styles.sideFoot}>
+          <a href={ROUTES.newGame} target="_blank" rel="noreferrer">
+            Play-test ↗
+          </a>
+          <Link to={ROUTES.home}>← Back to the game</Link>
+        </div>
+      </aside>
+
+      <main className={styles.main}>
+        {section && file ? (
+          <>
+            <header className={styles.head}>
+              <div>
+                <p className={styles.kicker}>
+                  {section.group} · src/data/{DATA_FILES[file].path}
+                </p>
+                <h1>{section.label}</h1>
+                <p className={styles.help}>{section.help}</p>
+              </div>
+              <div className={styles.actions}>
+                <span className={styles.badge} data-state={fileState(file)}>
+                  {
+                    {
+                      edited: 'Unapplied edits',
+                      applied: 'Applied in this browser',
+                      clean: 'Same as project',
+                    }[fileState(file)]
+                  }
+                </span>
+                <Button onClick={() => apply(file)} disabled={fileState(file) !== 'edited'}>
+                  Apply to game
+                </Button>
+                {import.meta.env.DEV && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => void saveToProject(file)}
+                    disabled={same(drafts[file], shipped[file])}
+                  >
+                    Save to project
+                  </Button>
+                )}
+                <Button variant="ghost" onClick={() => download(file)}>
+                  Download JSON
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => revert(file)}
+                  disabled={fileState(file) === 'clean'}
+                >
+                  Revert
+                </Button>
+              </div>
+            </header>
+            {status && (
+              <pre className={styles.status} data-kind={status.kind}>
+                {status.text}
+              </pre>
+            )}
+            <div className={styles.toolbar}>
+              <input
+                type="search"
+                placeholder="Filter items…"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+              <div className={styles.tabs}>
+                <button
+                  type="button"
+                  aria-pressed={view === 'form'}
+                  onClick={() => setView('form')}
+                >
+                  Form
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === 'json'}
+                  onClick={() => setView('json')}
+                >
+                  JSON
+                </button>
+              </div>
+            </div>
+
+            {section.extra === 'crateOdds' && <CrateOdds config={drafts.simulationConfig} />}
+            {section.extra === 'adsPreview' && (
+              <AdsPreview
+                ads={drafts.ads as unknown as AdsConfig}
+                onVideo={() => setPreview(true)}
+              />
+            )}
+
+            {view === 'form' ? (
+              <SectionForm
+                section={section}
+                value={drafts[file]}
+                filter={filter}
+                onChange={(path, v) => edit(file, path, v)}
+              />
+            ) : (
+              <JsonEditor
+                key={`${section.id}-${String(rev)}`}
+                section={section}
+                value={drafts[file]}
+                onChange={(path, v) => edit(file, path, v)}
+              />
+            )}
+          </>
+        ) : sectionId === 'search' ? (
+          <SearchAll drafts={drafts} onChange={edit} onOpen={go} />
+        ) : (
+          <Changes
+            changed={changed}
+            state={fileState}
+            onApplyAll={() => changed.forEach((id) => fileState(id) === 'edited' && apply(id))}
+          />
+        )}
+      </main>
+
+      {preview && (
+        <RewardedVideo
+          config={drafts.ads as unknown as AdsConfig}
+          onReward={() => {
+            setPreview(false);
+            setStatus({ kind: 'ok', text: 'Video test: the reward was granted.' });
+          }}
+          onClose={() => {
+            setPreview(false);
+            setStatus({ kind: 'ok', text: 'Video test: closed early, no reward.' });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function SectionForm({
+  section,
+  value,
+  filter,
+  onChange,
+}: {
+  section: Section;
+  value: Json;
+  filter: string;
+  onChange: (path: JsonPath, value: Json) => void;
+}) {
+  const parts = section.focus ?? [[]];
+  return (
+    <div className={styles.form}>
+      {parts.map((path) => {
+        const v = getIn(value, path);
+        if (v === undefined) return null;
+        const leaf = v === null || typeof v !== 'object';
+        return (
+          <section key={path.join('.')} className={styles.part}>
+            {path.length > 0 && !leaf && <h2>{humanize(path.at(-1) ?? '')}</h2>}
+            <Field value={v} path={path} onChange={onChange} filter={filter} depth={leaf ? 1 : 0} />
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Raw JSON of the section, for pasting or bulk edits. Applied to the draft when it parses. */
+function JsonEditor({
+  section,
+  value,
+  onChange,
+}: {
+  section: Section;
+  value: Json;
+  onChange: (path: JsonPath, value: Json) => void;
+}) {
+  const path = section.focus?.length === 1 ? (section.focus[0] ?? []) : [];
+  const [text, setText] = useState(() => JSON.stringify(getIn(value, path), null, 2));
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className={styles.jsonView}>
+      {section.focus && section.focus.length > 1 && (
+        <p className={styles.muted}>Showing the whole file.</p>
+      )}
+      <textarea
+        className={styles.code}
+        spellCheck={false}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          try {
+            onChange(path, JSON.parse(e.target.value) as Json);
+            setError(null);
+          } catch (err) {
+            setError(err instanceof Error ? err.message : String(err));
+          }
+        }}
+      />
+      {error && <p className={styles.error}>Not valid JSON yet: {error}</p>}
+    </div>
+  );
+}
+
+function CrateOdds({ config }: { config: Json }) {
+  const exp = getIn(config, ['expedition']) as unknown as {
+    salvage: {
+      chance: Record<string, number>;
+      items: { name: string; weight: number; kg: number }[];
+    };
+    reliefCrate: { rations: { name: string; weight: number } };
+  };
+  const pool = [
+    ...exp.salvage.items.map((i) => ({ name: i.name, weight: i.weight, kg: i.kg })),
+    { name: exp.reliefCrate.rations.name, weight: exp.reliefCrate.rations.weight, kg: null },
+  ];
+  const total = pool.reduce((s, p) => s + p.weight, 0) || 1;
+  return (
+    <div className={styles.extra}>
+      <h2>Relief crate odds</h2>
+      <p className={styles.muted}>
+        When every find would help. Finds that would not help right now (a second lantern, a full
+        medkit) drop out and the rest share their chance.
+      </p>
+      <table className={styles.table}>
+        <tbody>
+          {pool.map((p) => (
+            <tr key={p.name}>
+              <td>{p.name}</td>
+              <td>{p.kg === null ? 'crate' : `${String(p.kg)} kg`}</td>
+              <td>
+                <span
+                  className={styles.bar}
+                  style={{ width: `${String((p.weight / total) * 100)}%` }}
+                />
+              </td>
+              <td>{((p.weight / total) * 100).toFixed(0)}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className={styles.muted}>
+        Chance of an extra find in the pack:{' '}
+        {Object.entries(exp.salvage.chance)
+          .map(([k, v]) => `${k} ${(v * 100).toFixed(0)}%`)
+          .join(' · ')}
+      </p>
+    </div>
+  );
+}
+
+function AdsPreview({ ads, onVideo }: { ads: AdsConfig; onVideo: () => void }) {
+  return (
+    <div className={styles.extra}>
+      <h2>Preview</h2>
+      <div className={styles.preview}>
+        <AdBanner seed={0} config={ads} />
+      </div>
+      <Button variant="ghost" onClick={onVideo}>
+        ▶ Test the rewarded video
+      </Button>
+      <p className={styles.muted}>
+        HTML code runs in a sandboxed frame (scripts and pop-ups allowed, no access to the game). A
+        video snippet grants the reward with{' '}
+        <code>parent.postMessage({`{ type: 'shelter:reward' }`}, '*')</code>. Ad networks that need
+        their own SDK (AdMob, Google H5 games ads) are wired in code; their ids live here.
+      </p>
+    </div>
+  );
+}
+
+function SearchAll({
+  drafts,
+  onChange,
+  onOpen,
+}: {
+  drafts: Values;
+  onChange: (id: DataFileId, path: JsonPath, value: Json) => void;
+  onOpen: (section: string) => void;
+}) {
+  const [q, setQ] = useState('');
+  const query = q.trim().toLowerCase();
+  const hits = useMemo(() => {
+    if (query.length < 2) return [];
+    return DATA_FILE_IDS.flatMap((id) =>
+      stringLeaves(drafts[id])
+        .filter((l) => l.text.toLowerCase().includes(query))
+        .map((l) => ({ id, ...l })),
+    ).slice(0, 200);
+  }, [drafts, query]);
+  const sectionOf = (id: DataFileId, path: JsonPath) =>
+    SECTIONS.find(
+      (s) => s.file === id && (!s.focus || s.focus.some((f) => f.every((k, i) => path[i] === k))),
+    );
+  return (
+    <>
+      <header className={styles.head}>
+        <div>
+          <p className={styles.kicker}>Tools</p>
+          <h1>Search all texts</h1>
+          <p className={styles.help}>
+            Every text in every file. Edit in place; then apply or save from the file&apos;s section
+            (or Changes).
+          </p>
+        </div>
+      </header>
+      <div className={styles.toolbar}>
+        <input
+          type="search"
+          autoFocus
+          placeholder="Search texts (2+ letters)…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <span className={styles.muted}>
+          {query.length >= 2 ? `${String(hits.length)}${hits.length === 200 ? '+' : ''} found` : ''}
+        </span>
+      </div>
+      <div className={styles.list}>
+        {hits.map((h) => {
+          const s = sectionOf(h.id, h.path);
+          return (
+            <div key={`${h.id}:${h.path.join('.')}`} className={styles.hit}>
+              <div className={styles.hitHead}>
+                <button type="button" onClick={() => s && onOpen(s.id)} disabled={!s}>
+                  {s?.label ?? h.id}
+                </button>
+                <span className={styles.muted}>{h.path.map(humanize).join(' › ')}</span>
+              </div>
+              <textarea
+                rows={Math.min(6, Math.ceil(h.text.length / 100) + 1)}
+                value={h.text}
+                onChange={(e) => onChange(h.id, h.path, e.target.value)}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function Changes({
+  changed,
+  state,
+  onApplyAll,
+}: {
+  changed: DataFileId[];
+  state: (id: DataFileId) => string;
+  onApplyAll: () => void;
+}) {
+  return (
+    <>
+      <header className={styles.head}>
+        <div>
+          <p className={styles.kicker}>Tools</p>
+          <h1>Changes</h1>
+          <p className={styles.help}>
+            Edits live in this browser until saved to the project files
+            {import.meta.env.DEV ? '' : ' (run the dev server, or download the JSON and commit it)'}
+            . A saved game in progress keeps running on the content it started with only until the
+            page reloads, so start a new game to test changes.
+          </p>
+        </div>
+        <div className={styles.actions}>
+          <Button onClick={onApplyAll} disabled={!changed.some((id) => state(id) === 'edited')}>
+            Apply all edits
+          </Button>
+        </div>
+      </header>
+      {changed.length === 0 ? (
+        <p className={styles.muted}>Everything matches the project files.</p>
+      ) : (
+        <table className={styles.table}>
+          <tbody>
+            {changed.map((id) => (
+              <tr key={id}>
+                <td>src/data/{DATA_FILES[id].path}</td>
+                <td>
+                  <span className={styles.badge} data-state={state(id)}>
+                    {state(id) === 'edited' ? 'Unapplied edits' : 'Applied in this browser'}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}

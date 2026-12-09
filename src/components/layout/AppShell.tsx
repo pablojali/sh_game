@@ -1,4 +1,4 @@
-import { Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { APP_CONFIG } from '@/app/config';
 import { ROUTES } from '@/app/routes/paths';
 import { Icon } from '@/components/icons/Icon';
@@ -29,6 +29,10 @@ export function AppShell() {
           <span>v{APP_CONFIG.version}</span>
           <span aria-hidden="true">·</span>
           <span>Pre-alpha</span>
+          <span aria-hidden="true">·</span>
+          <Link to={ROUTES.studio} className={styles.footerLink}>
+            Studio
+          </Link>
         </footer>
       )}
     </div>

@@ -1,20 +1,33 @@
 import { useEffect, useState } from 'react';
-import { HOUSE_PROMOS } from './ads';
+import { ADS, type AdsConfig } from './ads';
 import styles from './Ads.module.css';
 
-/** The banner slot of the trip screen. House promos for now; a network banner later. */
-export function AdBanner({ seed }: { seed: number }) {
-  const [i, setI] = useState(seed % HOUSE_PROMOS.length);
+/** The banner slot of the trip screen: house promos, or an HTML snippet in a sandboxed frame. */
+export function AdBanner({ seed, config = ADS }: { seed: number; config?: AdsConfig }) {
+  const { promos, rotateMs, mode, html } = config.banner;
+  const [i, setI] = useState(seed);
   useEffect(() => {
-    const id = setInterval(() => setI((n) => (n + 1) % HOUSE_PROMOS.length), 4500);
+    if (mode === 'html' || promos.length < 2) return;
+    const id = setInterval(() => setI((n) => n + 1), Math.max(1000, rotateMs));
     return () => clearInterval(id);
-  }, []);
-  const promo = HOUSE_PROMOS[i] ?? HOUSE_PROMOS[0];
+  }, [mode, promos.length, rotateMs]);
+  if (mode === 'html' && html.trim()) {
+    return (
+      <aside className={styles.htmlBanner} aria-label="Advertisement">
+        <iframe
+          title="Advertisement"
+          srcDoc={html}
+          sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+        />
+      </aside>
+    );
+  }
+  const promo = promos.length > 0 ? promos[i % promos.length] : undefined;
   if (!promo) return null;
   return (
     <aside className={styles.banner} aria-label="Advertisement">
       <span className={styles.adTag}>Ad</span>
-      <div key={i} className={styles.promo}>
+      <div key={i % promos.length} className={styles.promo}>
         <strong>{promo.title}</strong>
         <span>{promo.text}</span>
       </div>

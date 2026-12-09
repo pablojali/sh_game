@@ -171,59 +171,48 @@
 }
 
 /* Quakes: the shelter shakes and dust falls from the ceiling. */
-.quakeA {
-  animation: quakeA 1.6s ease-out;
+/* At least four seconds: long enough to feel it. */
+.quake {
+  animation: quake 4.2s ease-out;
 }
 
-.quakeB {
-  animation: quakeB 1.6s ease-out;
-}
-
-@keyframes quakeA {
+@keyframes quake {
   0%,
   100% {
     transform: none;
   }
-  10%,
-  30%,
-  50%,
-  70% {
-    transform: translate(-6px, 2px) rotate(-0.3deg);
-  }
-  20%,
-  40%,
-  60% {
-    transform: translate(6px, -2px) rotate(0.3deg);
-  }
-  85% {
-    transform: translate(-2px, 1px);
-  }
-}
-
-@keyframes quakeB {
-  0%,
-  100% {
-    transform: none;
+  5%,
+  15%,
+  25%,
+  35%,
+  45%,
+  55% {
+    transform: translate(-7px, 2px) rotate(-0.35deg);
   }
   10%,
-  30%,
-  50%,
-  70% {
-    transform: translate(-6px, 2px) rotate(-0.3deg);
-  }
   20%,
+  30%,
   40%,
+  50%,
   60% {
-    transform: translate(6px, -2px) rotate(0.3deg);
+    transform: translate(7px, -2px) rotate(0.35deg);
   }
-  85% {
-    transform: translate(-2px, 1px);
+  67%,
+  77% {
+    transform: translate(-4px, 1px) rotate(-0.15deg);
+  }
+  72%,
+  82% {
+    transform: translate(4px, -1px) rotate(0.15deg);
+  }
+  90% {
+    transform: translate(-1px, 0);
   }
 }
 
 .dust rect {
   opacity: 0;
-  animation: dust 1.8s ease-in forwards;
+  animation: dust 1.8s ease-in 2 forwards;
 }
 
 @keyframes dust {
@@ -257,8 +246,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .quakeA,
-  .quakeB,
+  .quake,
   .dust rect,
   .puff {
     animation: none;

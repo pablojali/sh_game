@@ -9,15 +9,6 @@ import type { SimulationState } from '@/types/simulation.types';
 import { Scene } from './Scene';
 import styles from './TripScreen.module.css';
 
-const LINES = [
-  'Climbing out through the hatch…',
-  'Checking the pharmacy on the corner…',
-  'Crossing a street split open by the quake…',
-  'Digging through a flattened kiosk…',
-  'Listening for aftershocks before going in…',
-  'Marking the way back with chalk…',
-];
-
 /**
  * While the survivor is outside: the game holds for a few seconds on a "searching the ruins"
  * screen with a banner, and offers an optional video whose reward is a relief crate on the way
@@ -52,7 +43,8 @@ export function TripScreen({ game }: { game: SimulationState }) {
   }, [waiting, video, store]);
 
   const progress = Math.min(1, elapsed / ADS.waitMs);
-  const line = LINES[Math.min(LINES.length - 1, Math.floor(progress * LINES.length))] ?? '';
+  const t = ADS.tripScreen;
+  const line = t.lines[Math.min(t.lines.length - 1, Math.floor(progress * t.lines.length))] ?? '';
   const reason =
     trip?.reason === 'voluntary'
       ? 'You chose to search the ruins.'
@@ -71,11 +63,9 @@ export function TripScreen({ game }: { game: SimulationState }) {
         </div>
         <div className={styles.body}>
           <p className={styles.kicker}>Outside · {reason}</p>
-          <h2 className={styles.title}>
-            {waiting ? 'Searching the ruins' : 'Heading back to the shelter'}
-          </h2>
+          <h2 className={styles.title}>{waiting ? t.title : t.returningTitle}</h2>
           <p key={line} className={styles.line} aria-live="polite">
-            {waiting ? line : 'The trip plays out: what you found comes up when you are back.'}
+            {waiting ? line : t.returningText}
           </p>
           <div className={styles.track} aria-hidden="true">
             <div style={{ width: `${String(progress * 100)}%` }} />
@@ -84,17 +74,14 @@ export function TripScreen({ game }: { game: SimulationState }) {
           <div className={styles.reward}>
             {claimed ? (
               <p className={styles.claimed}>
-                <Icon name="check" size={16} /> A relief crate is marked on your way back.
+                <Icon name="check" size={16} /> {t.claimedText}
               </p>
             ) : (
               <>
                 <Button onClick={() => setVideo(true)} disabled={!trip}>
-                  ▶ Watch a video: relief crate
+                  {t.videoButton}
                 </Button>
-                <p className={styles.rewardText}>
-                  One sure find on the way back, on top of your pack: a lantern, a crank radio,
-                  batteries, tools, a solar panel or rations, whatever helps you most.
-                </p>
+                <p className={styles.rewardText}>{t.rewardText}</p>
               </>
             )}
           </div>
