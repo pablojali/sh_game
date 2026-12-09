@@ -107,7 +107,7 @@ describe('TimeEngine', () => {
     // The rescue team comes to the hatch to take the survivor out.
     const last = s.events.at(-1);
     expect(last?.eventId).toBe('survived');
-    expect(last?.speaker).toBe('general');
+    expect(last?.speaker).toBe(content.radio.voices.rescue);
     expect(last?.message).toContain('3 days');
   });
 });

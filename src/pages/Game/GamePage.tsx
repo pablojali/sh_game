@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
-import { ACCOUNT_PITCH } from '@/app/cloud/syncLabel';
-import { useSync } from '@/app/player/playerContext';
+import { ACCOUNT_PITCH, syncLabel } from '@/app/cloud/syncLabel';
+import { useOnline, useSync } from '@/app/player/playerContext';
 import { useGame, useGameStore } from '@/app/game/gameContext';
 import { ROUTES } from '@/app/routes/paths';
 import { PHONE_LANDSCAPE, useMediaQuery } from '@/app/useMediaQuery';
@@ -26,7 +26,9 @@ export function GamePage() {
   const navigate = useNavigate();
   // After a game ends, anonymous players get one quiet line about backups (if the build has a
   // cloud). Never during play.
-  const offerAccount = useSync().state === 'signed-out';
+  const sync = useSync();
+  const offerAccount = sync.state === 'signed-out';
+  const syncStatus = syncLabel(useOnline(), sync);
   const { game } = snapshot;
   const content = store.content;
   const model = useMemo(() => (game ? liveShelterModel(game, content) : null), [game, content]);
@@ -40,6 +42,8 @@ export function GamePage() {
     setSeenLog(logCount);
     setTab(next);
   };
+  // Leaving the game screen (menu, saves, back button) pauses and saves; the game stays current.
+  useEffect(() => () => store.setSpeed('paused'), [store]);
 
   if (!snapshot.ready)
     return (
@@ -153,9 +157,16 @@ export function GamePage() {
       <footer className={styles.footer}>
         <span>Seed {game.seed}</span>
         <span>{saveLabel}</span>
+        {sync.user && (
+          <span className={styles.sync} data-tone={syncStatus.tone} title={syncStatus.text}>
+            ● {syncStatus.text}
+          </span>
+        )}
         <button type="button" onClick={() => void store.save()}>
           Save now
         </button>
+        <Link to={ROUTES.account}>Saves &amp; account</Link>
+        <Link to={ROUTES.home}>Menu</Link>
         {!over && (
           <button type="button" onClick={() => void newGame()}>
             Abandon
