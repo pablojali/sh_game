@@ -304,6 +304,9 @@ export function ShelterView({
   cropSky?: boolean;
 }) {
   const m = model;
+  // Shake only for shocks that hit while the view is up, not for the last one of a loaded game.
+  const [quietSeq] = useState(m.quakeSeq);
+  const quake = m.quakeSeq !== quietSeq ? m.quakeSeq : 0;
   const preview = m.mode === 'preview';
   const it = m.items;
   const phase = phaseOf(m.hourOfDay);
@@ -355,9 +358,9 @@ export function ShelterView({
           opacity={phase === 'day' ? 0.65 : 0.45}
         />
       )}
-      {/* Everything on and under the ground shakes when a quake hits (the class alternates so each
-          new shock restarts the animation). */}
-      <g className={m.quakeSeq > 0 ? (m.quakeSeq % 2 ? styles.quakeA : styles.quakeB) : undefined}>
+      {/* Everything on and under the ground shakes when a quake hits (keyed, so each new shock
+          replays the animation). */}
+      <g key={quake} className={quake > 0 ? styles.quake : undefined}>
         <Tris tris={RUINS_BY_PHASE[phase]} />
         <Tris tris={EARTH} />
 
@@ -769,8 +772,8 @@ export function ShelterView({
         </g>
 
         <Occupant model={m} />
-        {m.quakeSeq > 0 && (
-          <g key={m.quakeSeq} className={styles.dust} fill="#b9b2a4">
+        {quake > 0 && (
+          <g className={styles.dust} fill="#b9b2a4">
             <title>Aftershock</title>
             {Array.from({ length: 26 }, (_, i) => (
               <rect

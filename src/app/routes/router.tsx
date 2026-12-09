@@ -8,6 +8,18 @@ import { NotFoundPage } from '@/pages/NotFound/NotFoundPage';
 import { ROUTES } from '@/app/routes/paths';
 
 export const router = createBrowserRouter([
+  // The content studio, with its own full-screen layout. Only in the dev server and the private
+  // studio build: in the public game this branch is compiled away, Studio code included.
+  ...(__STUDIO__
+    ? [
+        {
+          path: ROUTES.studio,
+          lazy: async () => ({
+            Component: (await import('@/pages/Studio/StudioPage')).StudioPage,
+          }),
+        },
+      ]
+    : []),
   {
     element: <AppShell />,
     children: [
