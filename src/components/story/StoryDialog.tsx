@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { SceneId, SpeakerId } from '@/types/story.types';
 import { Icon } from '@/components/icons/Icon';
-import { CHARACTERS } from './characters';
+import { characterFor } from './characters';
 import { Scene } from './Scene';
 import styles from './StoryDialog.module.css';
 
@@ -43,7 +43,7 @@ export function StoryDialog({
   onAdvance,
   footer,
 }: StoryDialogProps) {
-  const character = speaker ? CHARACTERS[speaker] : null;
+  const character = speaker ? characterFor(speaker) : null;
   // Portrait picture on the right; the speaker then stands under their words, not in a column.
   const tall = Boolean(image) && imageLayout === 'tall';
   const actionsRef = useRef<HTMLDivElement>(null);

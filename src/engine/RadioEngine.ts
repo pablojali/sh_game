@@ -167,7 +167,14 @@ export function stepRadio(
 
   // The evening before the hatch may open, the army lifts the lockdown.
   if (day === lockdownDays(content) - 1)
-    return [broadcast('Radio: lockdown lifted', script.lockdownLifted, true, 'general')];
+    return [
+      broadcast(
+        'Radio: lockdown lifted',
+        script.lockdownLifted,
+        true,
+        script.voices.lockdownLifted,
+      ),
+    ];
 
   const announced = rescueSweeps(seed, content).find(
     (w) => w.fromDay - day > 0 && w.fromDay - day <= cfg.sweeps.noticeDays,
@@ -178,7 +185,7 @@ export function stepRadio(
     const text = pickText(script.sweepAnnounce, seed, 'sweep-text', announced.fromDay)
       .replace('{from}', dateLabel(announced.fromDay, content))
       .replace('{to}', dateLabel(announced.toDay, content));
-    return [broadcast('Radio: rescue team coming', text, true, 'general')];
+    return [broadcast('Radio: rescue team coming', text, true, script.voices.sweepAnnounce)];
   }
 
   const sweep = sweepOnDay(seed, day, content);
@@ -190,7 +197,7 @@ export function stepRadio(
         'Radio: rescue team in your district',
         pickText(script.sweepToday, seed, 'sweep-today', day),
         true,
-        'general',
+        script.voices.sweepToday,
       ),
     ];
   }
@@ -200,15 +207,13 @@ export function stepRadio(
     draft.radio.knownDrops.push(drop);
     const place = pickText(script.places, seed, 'drop-place', day);
     const text = pickText(script.dropAnnounce, seed, 'drop-text', day).replace('{place}', place);
-    return [broadcast('Radio: supply drop', text, true, 'general')];
+    return [broadcast('Radio: supply drop', text, true, script.voices.dropAnnounce)];
   }
 
   const report = dueReport(day, draft.radio.reportsHeard ?? 0, content);
   if (report) {
     draft.radio.reportsHeard = (draft.radio.reportsHeard ?? 0) + 1;
-    // The general reads damage and emergency bulletins; the anchor, everyday news.
-    const title =
-      report.speaker === 'general' ? 'Radio: emergency bulletin' : 'Radio: situation report';
+    const title = report.bulletin ? 'Radio: emergency bulletin' : 'Radio: situation report';
     return [broadcast(title, report.text, false, report.speaker)];
   }
   if (day % cfg.chatterEveryDays !== 0) return [];
@@ -226,7 +231,7 @@ export function stepRadio(
         'Radio: weather',
         pickText(rain ? script.forecastRain : script.forecastDry, seed, 'forecast-text', day),
         false,
-        'anchor',
+        script.voices.forecast,
       ),
     ];
   }
@@ -236,7 +241,12 @@ export function stepRadio(
   ];
   if (!card) return [];
   return [
-    broadcast(card.personal ? 'Radio: looking for someone' : 'Radio', card.text, false, 'anchor'),
+    broadcast(
+      card.personal ? 'Radio: looking for someone' : 'Radio',
+      card.text,
+      false,
+      card.personal ? script.voices.personal : script.voices.chatter,
+    ),
   ];
 }
 

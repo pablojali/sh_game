@@ -61,4 +61,18 @@ describe('Lockdown', () => {
     expect(lifted?.speaker).toBe('general');
     expect(s.events.filter((e) => e.category === 'radio').every((e) => e.speaker)).toBe(true);
   });
+
+  it('lets the radio script choose who reads each message', () => {
+    const custom = {
+      ...content,
+      radio: { ...content.radio, voices: { ...content.radio.voices, lockdownLifted: 'mayor' } },
+    };
+    const s = run(
+      newGame(['radio', 'foodLittle', 'waterLittle'], {}, custom, 4),
+      19 * 24 + 15,
+      custom,
+    );
+    const lifted = s.events.find((e) => e.title === 'Radio: lockdown lifted');
+    expect(lifted?.speaker).toBe('mayor');
+  });
 });

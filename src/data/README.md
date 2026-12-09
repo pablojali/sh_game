@@ -26,7 +26,9 @@ in that browser for play-testing. **Save to project** writes the JSON file on th
 private site, **Commit to main** commits it to GitHub. **Download JSON** works everywhere.
 
 Pictures: each intro slide shows its speaker's avatar, its story picture and its drawn scene, and
-each can be changed from the slide. **Characters** changes a speaker's name, role and avatar.
+each can be changed from the slide. **Characters** changes a speaker's name, role and avatar, and **+ Add item** creates a new one
+(id, name, role, avatar). Intro slides and radio situation reports pick their speaker; the radio's
+`voices` pick who reads every other kind of broadcast and who knocks at the hatch at the end.
 **Pictures** uploads new story pictures (`src/assets/intro`, cropped to 560×1003) and avatars
 (`src/assets/avatars`, 480×460) as WebP; files in those folders are picked up automatically. On the
 private site an upload is a commit; until the redeploy lands the picture shows from that browser.

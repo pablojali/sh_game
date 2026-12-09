@@ -421,7 +421,7 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
       severity: 'info',
       category: 'milestone',
       origin: 'consequence',
-      speaker: 'general',
+      speaker: content.radio.voices.rescue,
     });
   }
 

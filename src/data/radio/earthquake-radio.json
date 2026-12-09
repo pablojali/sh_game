@@ -47,102 +47,126 @@
     "early": [
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "The central hospital has lost its east wing; patients are being treated in the car park under floodlights. Do not try to reach it on foot."
       },
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "The Ninth Avenue bridge and the rail viaduct have collapsed. The river now splits the city in two."
       },
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "Fire crews report more than forty fires burning in the old town, fed by broken gas mains. The smoke will drift north tonight."
       },
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "Three schools in the western districts have collapsed. The day had not started; most of the buildings were empty."
       },
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "The water treatment plant is offline. Tap water, where it still runs, is not safe to drink. Do not drink it."
       },
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "The power grid is down across the whole metropolitan area. Engineers say weeks, not days."
       },
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "Official figures: more than twelve thousand buildings damaged, four thousand destroyed. These numbers will rise."
       },
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "The airport runway is cracked along its length. Relief flights are being diverted to the military base in the hills."
       }
     ],
     "middle": [
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "Field hospitals are open at the stadium and at the university sports hall. They are full."
       },
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "Engineers have closed the northern ring road: three overpasses are unsafe. Convoys are using the coast road."
       },
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "The fires in the old town are out. Nineteen blocks are gone. Teams are searching the rubble by hand."
       },
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "Looting has been reported in the shopping district. The army has set a curfew from sunset to dawn."
       },
       {
         "speaker": "anchor",
+        "bulletin": false,
         "text": "The water company has restored one reservoir. Distribution points will open in the eastern districts first."
       },
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "Aftershock activity is falling, but damaged buildings are still coming down. Keep away from anything with cracks."
       },
       {
         "speaker": "anchor",
+        "bulletin": false,
         "text": "The children's hospital has been evacuated by helicopter to the coast. All patients are safe."
       },
       {
         "speaker": "anchor",
+        "bulletin": false,
         "text": "The rubble crews have reached the central station. They report survivors in the underground platforms."
       }
     ],
     "late": [
       {
         "speaker": "anchor",
+        "bulletin": false,
         "text": "Power is back in the hospital district and along the main avenue. Other areas will follow."
       },
       {
         "speaker": "anchor",
+        "bulletin": false,
         "text": "The first temporary bridge across the river opened this morning. Rescue convoys can now reach the southern districts."
       },
       {
         "speaker": "anchor",
+        "bulletin": false,
         "text": "Two schools in the east have reopened as shelters, with hot meals twice a day."
       },
       {
         "speaker": "anchor",
+        "bulletin": false,
         "text": "The water company says tap water in the eastern districts is safe again. Boil it if you can."
       },
       {
         "speaker": "general",
+        "bulletin": true,
         "text": "Rescue teams have now searched most of the city. If you are still underground, listen for the sweeps and be ready."
       },
       {
         "speaker": "anchor",
+        "bulletin": false,
         "text": "Officials are preparing the return. Buildings are being marked: green to enter, yellow with care, red to be demolished."
       },
       {
         "speaker": "anchor",
+        "bulletin": false,
         "text": "The city has held a minute of silence for the victims. The names are being read on this frequency each morning."
       },
       {
         "speaker": "anchor",
+        "bulletin": false,
         "text": "The last aftershocks are weak. Seismologists say the worst is over."
       }
     ]
@@ -162,5 +186,15 @@
     "…if anyone has seen an old man with a blue cap and a walking stick near the market, that's my father. Please call on this frequency.",
     "Family messages. No news yet of the night shift at the textile factory. Families are gathering at the school playground.",
     "…this is Luka, twelve years old. I'm with the neighbours. Mum, I fed the cat like you said. Please come."
-  ]
+  ],
+  "voices": {
+    "lockdownLifted": "general",
+    "sweepAnnounce": "general",
+    "sweepToday": "general",
+    "dropAnnounce": "general",
+    "forecast": "anchor",
+    "chatter": "anchor",
+    "personal": "anchor",
+    "rescue": "general"
+  }
 }

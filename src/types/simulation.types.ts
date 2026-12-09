@@ -129,7 +129,22 @@ export interface SimulationContent {
 /** Radio texts for a scenario. `{from}`, `{to}` and `{place}` are filled in by the engine. */
 export interface SituationReport {
   speaker: SpeakerId;
+  /** An emergency bulletin rather than an everyday situation report (only the title changes). */
+  bulletin: boolean;
   text: string;
+}
+
+/** Who reads each kind of scripted message: character ids. */
+export interface RadioVoices {
+  lockdownLifted: SpeakerId;
+  sweepAnnounce: SpeakerId;
+  sweepToday: SpeakerId;
+  dropAnnounce: SpeakerId;
+  forecast: SpeakerId;
+  chatter: SpeakerId;
+  personal: SpeakerId;
+  /** The soldier at the hatch when the scenario ends. */
+  rescue: SpeakerId;
 }
 
 export interface RadioScript {
@@ -141,14 +156,15 @@ export interface RadioScript {
   /** Missing people and family messages, mixed in with the chatter. */
   personal: string[];
   /**
-   * News of the situation; the three phases split the scenario in thirds. Damage and emergencies
-   * come from the general, everyday and good news from the anchor.
+   * News of the situation; the three phases split the scenario in thirds. Each report names who
+   * reads it.
    */
   situation: { early: SituationReport[]; middle: SituationReport[]; late: SituationReport[] };
-  /** Broadcast by the general the evening before the hatch may open. */
+  /** Broadcast the evening before the hatch may open. */
   lockdownLifted: string;
   forecastRain: string[];
   forecastDry: string[];
+  voices: RadioVoices;
 }
 
 /** Result of advancing the simulation. */

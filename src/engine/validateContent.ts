@@ -2,6 +2,17 @@ import type { SimulationContent } from '../types/simulation.types.ts';
 import { EQUIPMENT_IDS } from './equipment.ts';
 
 /** Sanity checks on the JSON content. Throws with every problem found. */
+const RADIO_VOICES = [
+  'lockdownLifted',
+  'sweepAnnounce',
+  'sweepToday',
+  'dropAnnounce',
+  'forecast',
+  'chatter',
+  'personal',
+  'rescue',
+] as const;
+
 export function validateContent(content: SimulationContent): void {
   const errors: string[] = [];
   const ids = content.catalog.map((item) => item.id);
@@ -24,5 +35,13 @@ export function validateContent(content: SimulationContent): void {
     }
   }
   if (content.scenario.durationDays <= 0) errors.push('scenario: durationDays must be positive');
+  const voices = content.radio.voices as unknown as Partial<Record<string, unknown>> | undefined;
+  for (const kind of RADIO_VOICES)
+    if (typeof voices?.[kind] !== 'string' || !voices[kind])
+      errors.push(`radio: voices needs a speaker for "${kind}"`);
+  for (const [phase, list] of Object.entries(content.radio.situation))
+    list.forEach((r, i) => {
+      if (!r.speaker) errors.push(`radio: situation ${phase} ${String(i + 1)} needs a speaker`);
+    });
   if (errors.length > 0) throw new Error(`Invalid simulation content:\n- ${errors.join('\n- ')}`);
 }
