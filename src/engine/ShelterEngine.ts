@@ -11,7 +11,7 @@ import type { TimeInfo } from './TimeEngine.ts';
 import { hashRandom } from './RandomGenerator.ts';
 import { clamp, clamp01, clampPercent } from './math.ts';
 import { efficiency, equipmentDefinition, isOperational } from './equipment.ts';
-import { salvageOf } from './salvage.ts';
+import { lanternLit, salvageOf } from './salvage.ts';
 import { deposit, getCapacities, withdraw } from './ResourceEngine.ts';
 
 /**
@@ -314,14 +314,15 @@ export interface WorkConditions {
   injury: number;
 }
 
-/** Work efficiency (0.2–1) from the occupant's condition and lighting. */
+/** Work efficiency (0.2–1) from the occupant's condition and lighting (power or the lantern). */
 export function workEfficiency(
   work: WorkConditions,
   shelter: ShelterState,
   content: SimulationContent,
+  lantern = false,
 ): number {
   const lit =
-    shelter.power.loads.essentials >= 1 || salvageOf(shelter).lantern
+    shelter.power.loads.essentials >= 1 || lantern
       ? 1
       : content.config.shelter.equipment.darkRepairFactor;
   const body =
@@ -340,7 +341,7 @@ export function performMaintenance(
   const target = draft.decisions.maintenanceTarget;
   const ecfg = content.config.shelter.equipment;
   const sh = draft.shelter;
-  const eff = workEfficiency(work, sh, content);
+  const eff = workEfficiency(work, sh, content, lanternLit(draft));
   const logs: LogDraft[] = [];
 
   if (target === 'none') return logs;

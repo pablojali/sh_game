@@ -9,6 +9,7 @@ import {
 } from '@/components/illustrations/media';
 import { Scene } from '@/components/story/Scene';
 import type { SceneId } from '@/types/story.types';
+import { removePlainBackground } from './background';
 import type { Json } from './json';
 import { MediaContext, SCENE_IDS } from './mediaContext';
 import { uploadPicture, type SaveTarget } from './save';
@@ -191,6 +192,11 @@ async function toWebp(file: File, folder: MediaFolder): Promise<{ blob: Blob; ur
   const dw = bmp.width * scale;
   const dh = bmp.height * scale;
   ctx.drawImage(bmp, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  // Avatars sit on the game's backgrounds: a plain background (white, usually) is removed.
+  if (folder === 'avatars') {
+    const pixels = ctx.getImageData(0, 0, w, h);
+    if (removePlainBackground(pixels.data, w, h)) ctx.putImageData(pixels, 0, 0);
+  }
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', 0.86));
   if (!blob || blob.type !== 'image/webp')
     throw new Error('This browser cannot make WebP pictures: use Chrome, Edge or Firefox.');

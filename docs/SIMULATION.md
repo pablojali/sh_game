@@ -126,15 +126,15 @@ A good trip may also turn up **equipment** (`expedition.salvage`): 60 % of cache
 12 % of scraps. Its weight goes in the pack first and leaves less room for food and water, and
 only what would help right now is picked up:
 
-| Item                   | kg  | Effect                                                            |
-| ---------------------- | --- | ----------------------------------------------------------------- |
-| first-aid kit          | 1   | +2 medical units                                                  |
-| crank lantern          | 0.5 | light without power: repairs keep their pace in a blackout (once) |
-| crank radio            | 1   | installs a radio, or replaces a broken or worn one                |
-| tools and spare parts  | 2   | +40 condition to the most worn equipment (below 75 %)             |
-| folding solar panel    | 3   | +100 W peak solar, even without installed panels                  |
-| portable power station | 3.5 | +500 Wh battery capacity                                          |
-| jerrycan of diesel     | 4.5 | +5 L fuel (only with a generator)                                 |
+| Item                   | kg  | Effect                                                                                        |
+| ---------------------- | --- | --------------------------------------------------------------------------------------------- |
+| first-aid kit          | 1   | +2 medical units                                                                              |
+| crank lantern          | 0.5 | light without power, lit or put out from Orders: repairs keep their pace in a blackout (once) |
+| crank radio            | 1   | installs a radio, or replaces a broken or worn one                                            |
+| tools and spare parts  | 2   | +40 condition to the most worn equipment (below 75 %)                                         |
+| folding solar panel    | 3   | +100 W peak solar, even without installed panels                                              |
+| portable power station | 3.5 | +500 Wh battery capacity                                                                      |
+| jerrycan of diesel     | 4.5 | +5 L fuel (only with a generator)                                                             |
 
 Lasting finds (lantern, panels, power stations) are kept in `shelter.salvage` and shown in the
 shelter panel.

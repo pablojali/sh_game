@@ -16,6 +16,11 @@ export function salvageOf(shelter: ShelterState): SalvageState {
   return shelter.salvage ?? NO_SALVAGE;
 }
 
+/** Whether the shelter has a crank lantern and the player keeps it lit. */
+export function lanternLit(state: Pick<SimulationState, 'shelter' | 'decisions'>): boolean {
+  return salvageOf(state.shelter).lantern && state.decisions.lantern !== false;
+}
+
 /** The installed piece of equipment most in need of repair, if any is worn below 75 %. */
 function mostWorn(draft: SimulationState, content: SimulationContent) {
   let worst: { id: EquipmentId; score: number } | null = null;
@@ -53,7 +58,8 @@ function apply(item: SalvageItem, draft: SimulationState, content: SimulationCon
   } else if (item.lantern) {
     s.lantern = true;
     s.found.push(item.name);
-    effect = 'light that needs no power, so repairs keep their pace in a blackout';
+    effect =
+      'light that needs no power (lit from Orders), so repairs keep their pace in a blackout';
   } else if (item.radio) {
     const radio = sh.equipment.radio;
     const replaced = radio.installed;

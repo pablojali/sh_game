@@ -1,4 +1,4 @@
-import { maintenanceSuggestions } from '@/engine';
+import { maintenanceSuggestions, salvageOf } from '@/engine';
 import type {
   DailyDecisions,
   MaintenanceTarget,
@@ -88,6 +88,19 @@ export function DecisionPanel({
           onChange={(ventilation) => set({ ventilation })}
           disabled={disabled || !game.shelter.equipment.ventilation.installed}
         />
+        {salvageOf(game.shelter).lantern && (
+          <Segmented
+            label="Lantern"
+            icon="power"
+            value={d.lantern === false ? 'off' : 'on'}
+            options={[
+              { value: 'on', label: 'Lit' },
+              { value: 'off', label: 'Out' },
+            ]}
+            onChange={(v) => set({ lantern: v === 'on' })}
+            disabled={disabled}
+          />
+        )}
       </div>
       <label className={styles.label} title="2 hours each morning">
         <span>

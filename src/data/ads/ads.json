@@ -34,7 +34,10 @@
     ]
   },
   "rewarded": {
-    "mode": "off",
+    "mode": "house",
+    "minMs": 8000,
+    "houseTitle": "Relief Network",
+    "houseText": "Supplies are dropped where survivors are. Stay on the line while the crate is marked on your route.",
     "videoUrl": "",
     "html": "",
     "claimLabel": "Claim the relief crate"
