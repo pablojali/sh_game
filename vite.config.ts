@@ -5,6 +5,7 @@ import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import pkg from './package.json' with { type: 'json' };
+import { readFiles } from './functions/api/studio/[[route]]';
 
 /**
  * Dev server only: the Studio's save endpoint, writing an edited data file back into src/data.
@@ -51,15 +52,19 @@ function studioSave(): Plugin {
                 });
                 return;
               }
-              const { path, text } = JSON.parse(body) as { path?: unknown; text?: unknown };
-              if (typeof path !== 'string' || !DATA_PATH.test(path))
-                throw new Error('Not a data file path');
-              if (typeof text !== 'string') throw new Error('No file text');
-              JSON.parse(text);
-              const file = fileURLToPath(new URL(`./src/data/${path}`, import.meta.url));
-              await access(file);
-              await writeFile(file, text);
-              reply(200, { ok: true, message: `Saved to src/data/${path}. Commit it to keep it.` });
+              // Every file is checked before any is written: all of them are saved, or none.
+              const files = readFiles(JSON.parse(body));
+              const targets = files.map((f) => ({
+                text: f.text,
+                file: fileURLToPath(new URL(`./src/data/${f.path}`, import.meta.url)),
+              }));
+              for (const { file } of targets) await access(file);
+              for (const { file, text } of targets) await writeFile(file, text);
+              const what =
+                files.length === 1
+                  ? `src/data/${files[0]?.path ?? ''}`
+                  : `${String(files.length)} files`;
+              reply(200, { ok: true, message: `Saved ${what}. Commit to keep the changes.` });
             } catch (e) {
               reply(400, { error: e instanceof Error ? e.message : String(e) });
             }
@@ -153,8 +158,6 @@ function checkUpload(dir: unknown, name: unknown, base64: unknown): Buffer {
     throw new Error('Not a WebP picture');
   return bytes;
 }
-
-const DATA_PATH = /^[a-z0-9-]+\/[a-z0-9-]+\.json$/;
 
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => ({

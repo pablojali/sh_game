@@ -2,7 +2,7 @@ import { signedIn } from '../../../studio-server/auth';
 
 /**
  * Cloudflare Pages Function for the private studio site: `GET /api/studio/info` and
- * `POST /api/studio/save`, which commits an edited data file to GitHub.
+ * `POST /api/studio/save`, which commits the edited data files to GitHub, all in one commit.
  *
  * Both sites deploy this repository, so this function exists on the public game too. It answers
  * 404 there: it only runs where the studio project's secrets are set, and only for a signed-in
@@ -69,46 +69,118 @@ export async function onRequest({ request, env, params }: Context): Promise<Resp
   if (route === 'upload' && request.method === 'POST') return upload(request, gh, repo, branch);
   if (route !== 'save' || request.method !== 'POST') return json(404, { error: 'Not found' });
 
-  let path: unknown;
-  let text: unknown;
+  let files: { path: string; text: string }[];
   try {
-    ({ path, text } = (await request.json()) as { path?: unknown; text?: unknown });
-  } catch {
-    return json(400, { error: 'Bad request' });
+    files = readFiles(await request.json());
+  } catch (e) {
+    return json(400, { error: e instanceof Error ? e.message : 'Bad request' });
   }
-  if (typeof path !== 'string' || !DATA_PATH.test(path))
-    return json(400, { error: 'Not a data file path' });
-  if (typeof text !== 'string' || text.length > MAX_BYTES)
-    return json(400, { error: 'No file text, or too large' });
-  try {
-    JSON.parse(text);
-  } catch {
-    return json(400, { error: 'The file is not valid JSON' });
+  return commitFiles(gh, repo, branch, files);
+}
+
+const MAX_FILES = 50;
+
+/**
+ * The files to save: `{ files: [{ path, text }] }`, or one `{ path, text }`. Every one must be
+ * an existing-style JSON data path with valid JSON, or nothing is saved.
+ */
+export function readFiles(body: unknown): { path: string; text: string }[] {
+  const b = (body ?? {}) as { files?: unknown; path?: unknown; text?: unknown };
+  const list = Array.isArray(b.files) ? (b.files as unknown[]) : [b];
+  if (list.length === 0 || list.length > MAX_FILES) throw new Error('No files, or too many');
+  const seen = new Set<string>();
+  return list.map((f) => {
+    const { path, text } = (f ?? {}) as { path?: unknown; text?: unknown };
+    if (typeof path !== 'string' || !DATA_PATH.test(path)) throw new Error('Not a data file path');
+    if (seen.has(path)) throw new Error(`${path} is listed twice`);
+    seen.add(path);
+    if (typeof text !== 'string' || text.length > MAX_BYTES)
+      throw new Error('No file text, or too large');
+    try {
+      JSON.parse(text);
+    } catch {
+      throw new Error(`${path} is not valid JSON`);
+    }
+    return { path, text };
+  });
+}
+
+/**
+ * Commits every file in one commit on the branch (all or nothing), through the Git Data API:
+ * blobs in a new tree on top of the branch's tree, a commit, then a fast-forward of the branch.
+ * If the branch moved meanwhile, it starts again on top of it.
+ */
+async function commitFiles(
+  gh: ReturnType<typeof github>,
+  repo: string,
+  branch: string,
+  files: { path: string; text: string }[],
+): Promise<Response> {
+  const api = `https://api.github.com/repos/${repo}`;
+  const paths = files.map((f) => `src/data/${f.path}`);
+  // Only existing data files can be written.
+  for (const file of paths) {
+    const res = await gh(`${api}/contents/${file}?ref=${encodeURIComponent(branch)}`);
+    if (!res.ok) return json(502, { error: `GitHub, reading ${file}: ${await describe(res)}` });
   }
+  const message =
+    paths.length === 1
+      ? `Studio: update ${paths[0]}\n\nEdited in the content studio.`
+      : `Studio: update ${String(paths.length)} data files\n\nEdited in the content studio:\n${paths.map((p) => `- ${p}`).join('\n')}`;
 
-  const file = `src/data/${path}`;
-  const api = `https://api.github.com/repos/${repo}/contents/${file}`;
-  // Only existing data files can be written; their current sha is needed to update them.
-  const current = await gh(`${api}?ref=${encodeURIComponent(branch)}`);
-  if (!current.ok)
-    return json(502, { error: `GitHub, reading ${file}: ${await describe(current)}` });
-  const { sha } = (await current.json()) as { sha: string };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const ref = await gh(`${api}/git/ref/heads/${encodeURIComponent(branch)}`);
+    if (!ref.ok) return json(502, { error: `GitHub, reading ${branch}: ${await describe(ref)}` });
+    const head = ((await ref.json()) as { object: { sha: string } }).object.sha;
+    const parent = await gh(`${api}/git/commits/${head}`);
+    if (!parent.ok)
+      return json(502, { error: `GitHub, reading ${branch}: ${await describe(parent)}` });
+    const baseTree = ((await parent.json()) as { tree: { sha: string } }).tree.sha;
 
-  const put = await gh(api, {
-    method: 'PUT',
-    body: JSON.stringify({
-      message: `Studio: update ${file}\n\nEdited in the content studio.`,
-      content: toBase64(text),
-      sha,
-      branch,
-    }),
-  });
-  if (!put.ok) return json(502, { error: `GitHub refused the commit: ${await describe(put)}` });
-  const { commit } = (await put.json()) as { commit: { sha: string } };
-  return json(200, {
-    ok: true,
-    message: `Committed ${file} to ${branch} (${commit.sha.slice(0, 7)}). Both sites redeploy in a minute or two.`,
-  });
+    const tree = await gh(`${api}/git/trees`, {
+      method: 'POST',
+      body: JSON.stringify({
+        base_tree: baseTree,
+        tree: files.map((f, i) => ({
+          path: paths[i],
+          mode: '100644',
+          type: 'blob',
+          content: f.text,
+        })),
+      }),
+    });
+    if (!tree.ok) return json(502, { error: `GitHub refused the files: ${await describe(tree)}` });
+    const treeSha = ((await tree.json()) as { sha: string }).sha;
+    if (treeSha === baseTree)
+      return json(200, {
+        ok: true,
+        message: `Nothing to commit: ${branch} already has these files.`,
+      });
+
+    const commit = await gh(`${api}/git/commits`, {
+      method: 'POST',
+      body: JSON.stringify({ message, tree: treeSha, parents: [head] }),
+    });
+    if (!commit.ok)
+      return json(502, { error: `GitHub refused the commit: ${await describe(commit)}` });
+    const sha = ((await commit.json()) as { sha: string }).sha;
+
+    const move = await gh(`${api}/git/refs/heads/${encodeURIComponent(branch)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ sha, force: false }),
+    });
+    if (move.ok) {
+      const what = paths.length === 1 ? paths[0] : `${String(paths.length)} files`;
+      return json(200, {
+        ok: true,
+        message: `Committed ${what} to ${branch} (${sha.slice(0, 7)}). Both sites redeploy in a minute or two.`,
+      });
+    }
+    // 422: the branch moved since it was read (another commit landed): try again on top of it.
+    if (move.status !== 422)
+      return json(502, { error: `GitHub refused to update ${branch}: ${await describe(move)}` });
+  }
+  return json(502, { error: `${branch} kept changing; try again in a moment.` });
 }
 
 /** Adds or replaces a picture: src/assets/<intro|avatars>/<name>.webp. */
@@ -219,12 +291,4 @@ async function describe(res: Response): Promise<string> {
           ? ' (GitHub or the connection to it failed; try again in a minute)'
           : '';
   return `${String(res.status)}${message ? ` ${message.replace(/\s+/g, ' ').trim()}` : ''}${hint}`;
-}
-
-function toBase64(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000)
-    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
 }
