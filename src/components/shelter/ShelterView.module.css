@@ -169,3 +169,98 @@
     transform: translate(560px, 40px);
   }
 }
+
+/* Quakes: the shelter shakes and dust falls from the ceiling. */
+.quakeA {
+  animation: quakeA 1.6s ease-out;
+}
+
+.quakeB {
+  animation: quakeB 1.6s ease-out;
+}
+
+@keyframes quakeA {
+  0%,
+  100% {
+    transform: none;
+  }
+  10%,
+  30%,
+  50%,
+  70% {
+    transform: translate(-6px, 2px) rotate(-0.3deg);
+  }
+  20%,
+  40%,
+  60% {
+    transform: translate(6px, -2px) rotate(0.3deg);
+  }
+  85% {
+    transform: translate(-2px, 1px);
+  }
+}
+
+@keyframes quakeB {
+  0%,
+  100% {
+    transform: none;
+  }
+  10%,
+  30%,
+  50%,
+  70% {
+    transform: translate(-6px, 2px) rotate(-0.3deg);
+  }
+  20%,
+  40%,
+  60% {
+    transform: translate(6px, -2px) rotate(0.3deg);
+  }
+  85% {
+    transform: translate(-2px, 1px);
+  }
+}
+
+.dust rect {
+  opacity: 0;
+  animation: dust 1.8s ease-in forwards;
+}
+
+@keyframes dust {
+  0% {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(230px);
+  }
+}
+
+/* Smoke from broken equipment. */
+.puff {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: puff 2.4s ease-out infinite;
+}
+
+@keyframes puff {
+  0% {
+    opacity: 0.75;
+    transform: translateY(0) scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(1.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quakeA,
+  .quakeB,
+  .dust rect,
+  .puff {
+    animation: none;
+  }
+}
