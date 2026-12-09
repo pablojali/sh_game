@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { useGame, useGameStore } from '@/app/game/gameContext';
 import { ROUTES } from '@/app/routes/paths';
@@ -22,6 +22,15 @@ export function GamePage() {
   const { game } = snapshot;
   const content = store.content;
   const model = useMemo(() => (game ? liveShelterModel(game, content) : null), [game, content]);
+  // Phones in landscape show orders or the log, one at a time; the log tab lights up on news.
+  const [tab, setTab] = useState<'orders' | 'log'>('orders');
+  const logCount = game ? game.events.filter((e) => e.category !== 'radio').length : 0;
+  const [seenLog, setSeenLog] = useState(logCount);
+  const unseen = tab === 'orders' && logCount > seenLog;
+  const showTab = (next: 'orders' | 'log') => {
+    setSeenLog(logCount);
+    setTab(next);
+  };
 
   if (!snapshot.ready) return <p className={styles.loading}>Loading shelter…</p>;
   if (!game || !model) return <Navigate to={ROUTES.home} replace />;
@@ -78,9 +87,32 @@ export function GamePage() {
           <ResourcePanel game={game} content={content} />
         </div>
 
-        <div className={styles.right}>
-          <EventLog events={game.events} content={content} />
-          <DecisionPanel game={game} content={content} />
+        <div className={styles.right} data-tab={tab}>
+          <div className={styles.tabs} role="tablist" aria-label="Side panel">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'orders'}
+              onClick={() => showTab('orders')}
+            >
+              Orders
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'log'}
+              data-unseen={unseen ? 'yes' : undefined}
+              onClick={() => showTab('log')}
+            >
+              Event log
+            </button>
+          </div>
+          <div className={styles.orders}>
+            <DecisionPanel game={game} content={content} />
+          </div>
+          <div className={styles.log}>
+            <EventLog events={game.events} content={content} />
+          </div>
         </div>
       </div>
 
