@@ -3,6 +3,7 @@ import type { EquipmentId, SalvageState, ShelterState } from '../types/shelter.t
 import type { SimulationContent, SimulationState } from '../types/simulation.types.ts';
 import { hashRandom, type RandomGenerator } from './RandomGenerator.ts';
 import { deposit } from './ResourceEngine.ts';
+import type { LogDraft } from './log.ts';
 
 /**
  * Equipment found on trips outside: a first-aid kit, a crank lantern or radio, tools, a folding
@@ -16,9 +17,60 @@ export function salvageOf(shelter: ShelterState): SalvageState {
   return shelter.salvage ?? NO_SALVAGE;
 }
 
-/** Whether the shelter has a crank lantern and the player keeps it lit. */
-export function lanternLit(state: Pick<SimulationState, 'shelter' | 'decisions'>): boolean {
+/** Hours of light left in the crank lantern (0 without one). */
+export function lanternCharge(shelter: ShelterState, content: SimulationContent): number {
+  const s = salvageOf(shelter);
+  if (!s.lantern) return 0;
+  return s.lanternChargeH ?? content.config.shelter.lantern.chargeHours;
+}
+
+/** Whether the player keeps the crank lantern lit (it gives light only while it has charge). */
+export function lanternOn(state: Pick<SimulationState, 'shelter' | 'decisions'>): boolean {
   return salvageOf(state.shelter).lantern && state.decisions.lantern !== false;
+}
+
+/** Whether the crank lantern is giving light now: found, lit and not run down. */
+export function lanternLit(
+  state: Pick<SimulationState, 'shelter' | 'decisions'>,
+  content: SimulationContent,
+): boolean {
+  return lanternOn(state) && lanternCharge(state.shelter, content) > 0;
+}
+
+/** Why the lantern cannot be cranked now, or null if it can. */
+export function crankBlocker(state: SimulationState, content: SimulationContent): string | null {
+  if (state.status !== 'running' || !state.human.alive) return 'The game is over.';
+  if (!salvageOf(state.shelter).lantern) return 'No lantern yet.';
+  if (state.expedition) return 'You are outside.';
+  if (state.human.asleep) return 'You are asleep.';
+  if (lanternCharge(state.shelter, content) >= content.config.shelter.lantern.chargeHours)
+    return 'The lantern is fully cranked.';
+  return null;
+}
+
+/** Cranks the lantern back to full: a little tiring. Mutates the draft; check `crankBlocker`. */
+export function crank(draft: SimulationState, content: SimulationContent): void {
+  const cfg = content.config.shelter.lantern;
+  draft.shelter.salvage = { ...salvageOf(draft.shelter), lanternChargeH: cfg.chargeHours };
+  draft.human.fatigue = Math.min(100, draft.human.fatigue + cfg.crankFatigue);
+}
+
+/** One hour with the lantern lit: it runs down, and says so when it goes dark. */
+export function drainLantern(draft: SimulationState, content: SimulationContent): LogDraft[] {
+  if (!lanternLit(draft, content)) return [];
+  const left = Math.max(0, lanternCharge(draft.shelter, content) - 1);
+  draft.shelter.salvage = { ...salvageOf(draft.shelter), lanternChargeH: left };
+  if (left > 0) return [];
+  return [
+    {
+      eventId: 'lantern-dark',
+      title: 'The lantern went dark',
+      message: 'The crank lantern has run down. Crank it (Orders) to light it again.',
+      severity: 'info',
+      category: 'equipment',
+      origin: 'consequence',
+    },
+  ];
 }
 
 /** The installed piece of equipment most in need of repair, if any is worn below 75 %. */
@@ -57,6 +109,7 @@ function apply(item: SalvageItem, draft: SimulationState, content: SimulationCon
     effect = `+${String(item.medicalUnits)} medical units`;
   } else if (item.lantern) {
     s.lantern = true;
+    s.lanternChargeH = content.config.shelter.lantern.chargeHours;
     s.found.push(item.name);
     effect =
       'light that needs no power (lit from Orders), so repairs keep their pace in a blackout';

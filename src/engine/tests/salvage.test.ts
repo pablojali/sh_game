@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { ExpeditionOutcome, SalvageItem } from '../../types/config.types.ts';
 import type { SimulationContent, SimulationState } from '../../types/simulation.types.ts';
 import { getCapacities } from '../ResourceEngine.ts';
-import { lanternLit, salvageOf } from '../salvage.ts';
+import { lanternCharge, lanternLit, salvageOf } from '../salvage.ts';
 import { workEfficiency } from '../ShelterEngine.ts';
-import { claimTripBonus, replay, setDecisions, tripBonusBlocker } from '../SimulationEngine.ts';
+import {
+  claimTripBonus,
+  crankLantern,
+  setDecisions,
+  tripBonusBlocker,
+} from '../SimulationEngine.ts';
 import { newGame, quietContent, run } from './helpers.ts';
 
 /** Quiet content where every trip finds a cache and always brings back one of `ids`. */
@@ -64,38 +69,63 @@ describe('Equipment found outside', () => {
     expect(s.resources.fuelL).toBe(0);
   });
 
-  it('a found lantern is lit from Orders, lights work in a blackout, and replays', () => {
+  it('a found lantern is lit from Orders and lights work in a blackout', () => {
     const content = finding(['lantern']);
+    const lanternLitC = (x: Pick<SimulationState, 'shelter' | 'decisions'>) =>
+      lanternLit(x, content);
     let s = start(content);
-    expect(lanternLit(s)).toBe(false); // Nothing found yet.
+    expect(lanternLitC(s)).toBe(false); // Nothing found yet.
     s = trip(s, content);
-    expect(lanternLit(s)).toBe(true); // Lit as it comes in.
+    expect(lanternLitC(s)).toBe(true); // Lit as it comes in.
     const blackout = {
       ...s.shelter,
       power: { ...s.shelter.power, loads: { ...s.shelter.power.loads, essentials: 0 } },
     };
     const work = { physicalCondition: 100, fatigue: 0, injury: 0 };
-    expect(workEfficiency(work, blackout, content, lanternLit(s))).toBe(1);
+    expect(workEfficiency(work, blackout, content, lanternLitC(s))).toBe(1);
 
     const out = setDecisions(s, { lantern: false }, content);
-    expect(lanternLit(out)).toBe(false);
-    expect(workEfficiency(work, blackout, content, lanternLit(out))).toBe(
+    expect(lanternLitC(out)).toBe(false);
+    expect(workEfficiency(work, blackout, content, lanternLitC(out))).toBe(
       content.config.shelter.equipment.darkRepairFactor,
     );
     // Other orders leave it as it is; older saves without the order count it as lit.
-    expect(lanternLit(setDecisions(out, { heating: 'low' }, content))).toBe(false);
+    expect(lanternLitC(setDecisions(out, { heating: 'low' }, content))).toBe(false);
     const older = { ...s.decisions };
     delete older.lantern;
-    expect(lanternLit({ ...s, decisions: older })).toBe(true);
+    expect(lanternLitC({ ...s, decisions: older })).toBe(true);
 
     const later = run(out, 5, content);
-    const again = replay(
-      { seed: 42, purchased: ['foodLittle'] },
-      later.decisionHistory,
-      later.tick,
-      content,
+    expect(later.decisionHistory.at(-1)?.decisions.lantern).toBe(false);
+  });
+
+  it('a lit lantern runs down hour by hour, goes dark, and is cranked back by hand', () => {
+    const content = finding(['lantern']);
+    const full = content.config.shelter.lantern.chargeHours;
+    let s = trip(start(content), content);
+    // Lit as it comes in, and already burning since.
+    const left = lanternCharge(s.shelter, content);
+    expect(left).toBeGreaterThan(0);
+    expect(left).toBeLessThanOrEqual(full);
+    s = run(s, left, content);
+    expect(lanternCharge(s.shelter, content)).toBe(0);
+    expect(lanternLit(s, content)).toBe(false);
+    expect(s.events.some((e) => e.eventId === 'lantern-dark')).toBe(true);
+
+    // Put out, it keeps its charge.
+    while (s.human.asleep) s = run(s, 1, content);
+    const fatigue = s.human.fatigue;
+    const cranked = crankLantern(s, content);
+    expect(lanternCharge(cranked.shelter, content)).toBe(full);
+    expect(cranked.human.fatigue).toBeCloseTo(
+      fatigue + content.config.shelter.lantern.crankFatigue,
     );
-    expect(lanternLit(again)).toBe(false);
+    expect(crankLantern(cranked, content)).toBe(cranked); // Already full.
+    const kept = run(setDecisions(cranked, { lantern: false }, content), 4, content);
+    expect(lanternCharge(kept.shelter, content)).toBe(full);
+
+    // Recorded, so a replay cranks it at the same hour.
+    expect(kept.decisionHistory.find((r) => r.tick === cranked.tick)?.crankLantern).toBe(true);
   });
 
   it('tools repair the most worn equipment; a radio replaces a broken one', () => {

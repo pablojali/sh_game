@@ -99,6 +99,8 @@ export interface SalvageState {
   /** Battery capacity added by power stations found outside. */
   batteryWh: number;
   lantern: boolean;
+  /** Hours of light left in the crank lantern (absent in older saves: fully cranked). */
+  lanternChargeH?: number;
   /** Names of the lasting items found, in order. */
   found: string[];
 }

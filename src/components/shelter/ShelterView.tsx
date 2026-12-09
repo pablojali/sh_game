@@ -531,7 +531,13 @@ export function ShelterView({
           {/* Crank lantern hung above the bunk, once found on a trip */}
           {m.lantern !== 'none' && (
             <g>
-              <title>{m.lantern === 'lit' ? 'Crank lantern: lit' : 'Crank lantern: out'}</title>
+              <title>
+                {m.lantern === 'lit'
+                  ? 'Crank lantern: lit'
+                  : m.lantern === 'dark'
+                    ? 'Crank lantern: run down, crank it'
+                    : 'Crank lantern: out'}
+              </title>
               <path d="M150 185v13" stroke="#6c7076" strokeWidth="2" />
               <path d="M143 206q7 -12 14 0" fill="none" stroke="#8c9196" strokeWidth="2" />
               <Tris tris={box(141, 204, 18, 4, '#3e4144')} />

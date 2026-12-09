@@ -113,7 +113,8 @@
     ]
   },
   "playback": {
-    "normal": 450
+    "normal": 450,
+    "awake": 750
   },
   "schedule": {
     "bedtimeHour": 22,
@@ -307,6 +308,10 @@
       "structureRepairCap": 85,
       "returnToServiceCondition": 20,
       "darkRepairFactor": 0.5
+    },
+    "lantern": {
+      "chargeHours": 6,
+      "crankFatigue": 3
     }
   },
   "structure": {
@@ -322,6 +327,7 @@
     "foodTriggerKcal": 300,
     "waterTriggerL": 0.3,
     "durationHours": 10,
+    "latestDepartureHour": 12,
     "retryAfterHours": 16,
     "weights": {
       "cache": 10,

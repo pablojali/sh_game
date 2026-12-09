@@ -13,5 +13,5 @@ export {
   type PlaybackState,
 } from './TimeEngine.ts';
 export { inLockdown, lockdownDays } from './lockdown.ts';
-export { lanternLit, salvageOf } from './salvage.ts';
+export { crankBlocker, lanternCharge, lanternLit, lanternOn, salvageOf } from './salvage.ts';
 export { medicalBlocker } from './HumanEngine.ts';

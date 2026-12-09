@@ -123,8 +123,11 @@ export interface SimulationConfig {
     heating: { value: HeatingLevel; label: string }[];
     ventilation: { value: VentilationLevel; label: string }[];
   };
-  /** Real milliseconds per simulated hour for each playback speed (UI pacing). */
-  playback: Record<'normal', number>;
+  /**
+   * Real milliseconds per simulated hour (UI pacing): `normal` while asleep or outside, `awake`
+   * while the survivor is awake in the shelter (slower, so the day can be followed).
+   */
+  playback: { normal: number; awake: number };
   schedule: {
     bedtimeHour: number;
     sleepHours: Record<SleepPriority, number>;
@@ -289,6 +292,13 @@ export interface SimulationConfig {
       /** Repair efficiency when there is no light (essentials unpowered). */
       darkRepairFactor: number;
     };
+    /** The crank lantern found on trips: it runs down while lit and is cranked by hand. */
+    lantern: {
+      /** Hours of light from a full crank. */
+      chargeHours: number;
+      /** Fatigue points cranking it costs. */
+      crankFatigue: number;
+    };
   };
   structure: {
     /** Below this integrity, damaged structure keeps deteriorating slowly. */
@@ -332,6 +342,8 @@ export interface SimulationConfig {
     /** …or drinking water falls below this many litres. */
     waterTriggerL: number;
     durationHours: number;
+    /** The latest hour of the day to leave on a trip (inclusive): later, it waits for morning. */
+    latestDepartureHour: number;
     /** After an empty-handed trip, wait this long before going out again. */
     retryAfterHours: number;
     /** Outcome weights before adjustments (see ExpeditionEngine). */

@@ -3,6 +3,7 @@ import { defaultContent as earthquake } from '../../data/content.ts';
 import { lockdownDays } from '../lockdown.ts';
 import { rescueSweeps, supplyDrops } from '../RadioEngine.ts';
 import { goOutside, goOutsideBlocker } from '../SimulationEngine.ts';
+import { getTimeInfo } from '../TimeEngine.ts';
 import { newGame, quietContent, run } from './helpers.ts';
 
 /** The shipped earthquake (60 days), without random events. */
@@ -39,6 +40,17 @@ describe('Lockdown', () => {
     );
     expect(goOutsideBlocker(later, content)).toBeNull();
     expect(later.events.some((e) => e.eventId === 'lockdown-over')).toBe(true);
+  });
+
+  it('lets the survivor leave only until noon', () => {
+    const hour = (t: number) => getTimeInfo(t, content.scenario).hourOfDay;
+    let s = run(newGame(['radio', 'foodLittle', 'waterLittle'], {}, content, 4), 21 * 24, content);
+    while (hour(s.tick) !== 14) s = run(s, 1, content);
+    expect(goOutsideBlocker(s, content)).toMatch(/Too late to go out today: leave by 12:00/);
+    while (hour(s.tick) !== 10) s = run(s, 1, content);
+    expect(goOutsideBlocker(s, content)).toBeNull();
+    while (hour(s.tick) !== 12) s = run(s, 1, content);
+    expect(goOutsideBlocker(s, content)).toBeNull();
   });
 
   it('forces a trip as soon as the lockdown ends if supplies are gone', () => {

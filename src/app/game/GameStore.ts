@@ -10,6 +10,7 @@ import {
   serializeGame,
   setDecisions,
   takeMedicalUnit,
+  crankLantern,
   ticksForElapsed,
   type PlaybackSpeed,
   type PlaybackState,
@@ -259,6 +260,14 @@ export class GameStore {
     void this.save();
   }
 
+  /** Cranks the lantern back to full now, if it can be. */
+  crankLantern(): void {
+    const game = this.#snapshot.game;
+    if (!game) return;
+    this.#set({ game: crankLantern(game, this.#content) });
+    void this.save();
+  }
+
   stepHour(): void {
     this.#resumeSpeed = null;
     this.#applyAdvance((g) => advanceHour(g, this.#content, { stopOnCritical: true }));
@@ -330,10 +339,14 @@ export class GameStore {
       this.#frame = null;
       const elapsed = now - this.#lastFrameTime;
       this.#lastFrameTime = now;
+      const game = this.#snapshot.game;
+      const awake = Boolean(game && game.human.alive && !game.human.asleep && !game.expedition);
       const { ticks, playback } = ticksForElapsed(
         this.#snapshot.playback,
         elapsed,
         this.#content.config,
+        48,
+        awake,
       );
       if (playback.speed === 'paused') return;
       this.#snapshot = { ...this.#snapshot, playback };

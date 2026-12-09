@@ -1,6 +1,7 @@
 import type { ExpeditionOutcome } from '../types/config.types.ts';
 import { injure } from './HumanEngine.ts';
 import { inLockdown, lockdownDays } from './lockdown.ts';
+import { getTimeInfo } from './TimeEngine.ts';
 import type {
   ExpeditionState,
   SimulationContent,
@@ -48,6 +49,15 @@ export function isAway(draft: SimulationState): boolean {
 }
 
 /** Why the survivor cannot choose to go out right now, or null if they can. */
+/** Past the latest hour to leave today (trips wait for the next morning). */
+function tooLate(tick: number, content: SimulationContent): boolean {
+  return (
+    getTimeInfo(tick, content.scenario).hourOfDay > content.config.expedition.latestDepartureHour
+  );
+}
+
+const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`;
+
 export function voluntaryTripBlocker(
   state: SimulationState,
   content: SimulationContent,
@@ -58,6 +68,8 @@ export function voluntaryTripBlocker(
   if (inLockdown(state.tick, content))
     return `The hatch stays sealed until day ${String(lockdownDays(content) + 1)}.`;
   if (asleepNow) return 'It is the middle of the night.';
+  if (tooLate(state.tick, content))
+    return `Too late to go out today: leave by ${hourLabel(content.config.expedition.latestDepartureHour)} to be back before dark.`;
   if (state.tick < state.trips.nextAllowedTick) return 'Too exhausted from the last trip.';
   if (state.human.energy < content.config.human.energy.minForMaintenance)
     return 'Too weak to go out.';
@@ -92,7 +104,7 @@ export function maybeDepart(
   awake: boolean,
 ): LogDraft[] {
   if (draft.expedition || !awake || draft.tick < draft.trips.nextAllowedTick) return [];
-  if (inLockdown(draft.tick, content)) return [];
+  if (inLockdown(draft.tick, content) || tooLate(draft.tick, content)) return [];
   const reason = supplyShortage(draft, content);
   if (!reason) return [];
   const hours = content.config.expedition.durationHours;

@@ -341,7 +341,7 @@ export function performMaintenance(
   const target = draft.decisions.maintenanceTarget;
   const ecfg = content.config.shelter.equipment;
   const sh = draft.shelter;
-  const eff = workEfficiency(work, sh, content, lanternLit(draft));
+  const eff = workEfficiency(work, sh, content, lanternLit(draft, content));
   const logs: LogDraft[] = [];
 
   if (target === 'none') return logs;
