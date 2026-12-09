@@ -228,6 +228,38 @@
   }
 }
 
+/* Phones in landscape: all five resources on one row, decisions with the label on top. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .strip {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-1);
+  }
+
+  .strip li {
+    grid-template-columns: 1fr;
+    padding: 3px var(--space-1);
+  }
+
+  .stripIcon {
+    display: none;
+  }
+
+  .stripText strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+
+  .select {
+    min-height: 28px;
+  }
+}
+
 .tag[data-tone='good'] {
   color: var(--color-good);
   border-color: var(--color-good);

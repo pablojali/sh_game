@@ -113,7 +113,34 @@
 
 @media (max-height: 520px) {
   .bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-4);
     padding: var(--space-1) var(--space-3);
+  }
+
+  .time {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-3);
+    white-space: nowrap;
+  }
+
+  .notice {
+    grid-row: 1;
+    grid-column: 2;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* Day N / 60 already says how far along you are. */
+  .progress {
+    display: none;
+  }
+
+  .controls {
+    grid-column: 3;
+    flex-wrap: nowrap;
   }
 
   .day {

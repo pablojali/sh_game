@@ -52,3 +52,15 @@
 .entry[data-severity='critical'] strong {
   color: var(--color-danger);
 }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .panel {
+    padding-top: var(--space-2);
+  }
+
+  .entry {
+    grid-template-columns: 3.1rem 1fr;
+    padding: 5px 0;
+    font-size: var(--text-xs);
+  }
+}
