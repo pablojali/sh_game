@@ -8,7 +8,7 @@ import { Panel } from '@/components/common/Panel';
 import styles from './HomePage.module.css';
 
 export function HomePage() {
-  const { ready, game } = useGame();
+  const { ready, storageBlocked, game } = useGame();
   const navigate = useNavigate();
   const canContinue = ready && game !== null && game.status === 'running';
 
@@ -33,8 +33,18 @@ export function HomePage() {
         </div>
       </Panel>
 
+      {storageBlocked && (
+        <p className={styles.notice} role="status">
+          The game is open in another tab with an older version. Close that tab to load your saved
+          games.
+        </p>
+      )}
+
       <div className={styles.actions}>
-        <Button onClick={() => void navigate(ROUTES.newGame)}>New Game</Button>
+        {/* Wait for the saved games, so a new game never hides one still loading. */}
+        <Button disabled={!ready} onClick={() => void navigate(ROUTES.newGame)}>
+          New Game
+        </Button>
         {canContinue && (
           <Button variant="ghost" onClick={() => void navigate(ROUTES.play)}>
             Continue · Day {Math.floor(game.tick / 24) + 1}

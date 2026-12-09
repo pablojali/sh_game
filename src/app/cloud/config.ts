@@ -14,3 +14,6 @@ export function cloudConfig(): CloudConfig | null {
   const publishableKey = env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
   return url && publishableKey ? { url, publishableKey } : null;
 }
+
+/** Where the cloud client keeps the signed-in session (localStorage). */
+export const AUTH_STORAGE_KEY = 'shelter-auth';

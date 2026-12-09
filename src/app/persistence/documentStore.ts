@@ -41,7 +41,16 @@ function promised<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-export function openPlayerDatabase(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
+/**
+ * Opens the player database, upgrading it if needed. An upgrade waits while another tab still
+ * has an older version open (`onBlocked` is told, so the player can be asked to close it): the
+ * data is never split by falling back to another storage meanwhile. Our own connections close
+ * when a newer version needs to upgrade, so they never block one.
+ */
+export function openPlayerDatabase(
+  factory: IDBFactory = indexedDB,
+  onBlocked?: () => void,
+): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const open = factory.open(DB_NAME, DB_VERSION);
     open.onupgradeneeded = () => {
@@ -51,21 +60,43 @@ export function openPlayerDatabase(factory: IDBFactory = indexedDB): Promise<IDB
       for (const name of STORES)
         if (!db.objectStoreNames.contains(name)) db.createObjectStore(name);
     };
-    open.onsuccess = () => resolve(open.result);
+    open.onsuccess = () => {
+      const db = open.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     open.onerror = () => reject(open.error ?? new Error('Could not open IndexedDB'));
-    open.onblocked = () => reject(new Error('IndexedDB is blocked by another open tab'));
+    open.onblocked = () => onBlocked?.();
   });
 }
 
-export function createIndexedDbStore(factory: IDBFactory = indexedDB): DocumentStore {
+export function createIndexedDbStore(
+  factory: IDBFactory = indexedDB,
+  onBlocked?: () => void,
+): DocumentStore {
   let db: Promise<IDBDatabase> | null = null;
+  const connect = () => {
+    const opening = openPlayerDatabase(factory, onBlocked).then(
+      (conn) => {
+        // Closed for a newer version (another tab): reopen on the next transaction.
+        const close = conn.onversionchange;
+        conn.onversionchange = (event) => {
+          if (db === opening) db = null;
+          close?.call(conn, event);
+        };
+        return conn;
+      },
+      (e: unknown) => {
+        db = null;
+        throw e;
+      },
+    );
+    return opening;
+  };
   return {
     kind: 'indexeddb',
     async transact<T>(mode: 'read' | 'write', fn: (tx: Tx) => Promise<T>): Promise<T> {
-      db ??= openPlayerDatabase(factory).catch((e: unknown) => {
-        db = null;
-        throw e;
-      });
+      db ??= connect();
       const t = (await db).transaction(STORES, mode === 'write' ? 'readwrite' : 'readonly');
       const done = new Promise<void>((resolve, reject) => {
         t.oncomplete = () => resolve();
@@ -208,11 +239,24 @@ export function readLegacyLocalStorageSave(storage: Storage = localStorage): str
   return storage.getItem(`${DB_NAME}:${LEGACY_KEY}`);
 }
 
-/** IndexedDB when it opens; otherwise localStorage; otherwise memory (nothing survives a reload). */
-export async function openBrowserStore(): Promise<DocumentStore> {
+/** Whether a localStorage copy of the player stores holds anything. */
+export function hasLocalStorageStore(storage: Storage = localStorage): boolean {
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (key?.startsWith(`${LS_PREFIX}meta:`) || key?.startsWith(`${LS_PREFIX}sessions:`))
+      return true;
+  }
+  return false;
+}
+
+/**
+ * IndexedDB when it opens; otherwise localStorage; otherwise memory (nothing survives a
+ * reload). An IndexedDB upgrade blocked by another tab is waited for, not fallen back from.
+ */
+export async function openBrowserStore(onBlocked?: () => void): Promise<DocumentStore> {
   if (typeof indexedDB !== 'undefined') {
     try {
-      const store = createIndexedDbStore();
+      const store = createIndexedDbStore(indexedDB, onBlocked);
       await store.transact('read', (tx) => tx.get('meta', 'player'));
       return store;
     } catch {

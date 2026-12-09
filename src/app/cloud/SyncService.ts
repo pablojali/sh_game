@@ -25,6 +25,8 @@ export interface SyncOptions {
   repo: PlayerRepository;
   /** Loads the cloud client; null when this build has no cloud. Called only when needed. */
   loadBackend: (() => Promise<CloudBackend>) | null;
+  /** Whether the cloud client kept a signed-in session on this device (checked without it). */
+  hasStoredSession?: () => boolean;
   connectivity: Connectivity;
   /** Debounce after a local save before uploading (ms). */
   debounceMs?: number;
@@ -67,6 +69,7 @@ export class SyncService {
     this.#o = {
       debounceMs: 1500,
       intervalMs: 60_000,
+      hasStoredSession: () => false,
       now: () => new Date().toISOString(),
       ...options,
     };
@@ -120,7 +123,8 @@ export class SyncService {
       }),
     );
     const player = await this.#o.repo.getPlayer();
-    if (player.accountId) await this.#attach();
+    // Signed in on this browser, even if this copy of the player data missed the link.
+    if (player.accountId || this.#o.hasStoredSession()) await this.#attach();
   }
 
   stop(): void {
@@ -158,7 +162,12 @@ export class SyncService {
       // Offline: the stored session is checked again on the next sync.
       user = this.#snapshot.user;
     }
-    const player = await this.#o.repo.getPlayer();
+    let player = await this.#o.repo.getPlayer();
+    if (user && player.accountId !== user.id) {
+      // Signed in here, but this device's games were not linked yet: they join the account.
+      await this.#o.repo.linkAccount(user.id, user.email);
+      player = await this.#o.repo.getPlayer();
+    }
     if (!user && player.accountId) {
       // Signed in before, still linked: keep the saves pending until the user is back.
       user = { id: player.accountId, email: player.lastAccountEmail };
@@ -335,6 +344,19 @@ export class SyncService {
     const backend = await this.#backendNow();
     const user = await backend.signIn(email, password);
     await this.#linked(user);
+    return user;
+  }
+
+  /**
+   * The player opened a link from an account email (sign-up confirmation) on this device. The
+   * cloud client picks the session up from the address; the player confirmed the account, so
+   * this device's games join it, as with signing in. Returns the user, if the link was valid.
+   */
+  async completeEmailLink(): Promise<CloudUser | null> {
+    if (!this.enabled) return null;
+    const backend = await this.#backendNow();
+    const user = await backend.getUser();
+    if (user) await this.#linked(user);
     return user;
   }
 

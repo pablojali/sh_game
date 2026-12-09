@@ -41,7 +41,14 @@ export function GamePage() {
     setTab(next);
   };
 
-  if (!snapshot.ready) return <p className={styles.loading}>Loading shelter…</p>;
+  if (!snapshot.ready)
+    return (
+      <p className={styles.loading}>
+        {snapshot.storageBlocked
+          ? 'The game is open in another tab with an older version. Close that tab to continue.'
+          : 'Loading shelter…'}
+      </p>
+    );
   if (!game || !model) return <Navigate to={ROUTES.home} replace />;
 
   const over = game.status !== 'running';
