@@ -230,5 +230,31 @@ export function stepRadio(
       ),
     ];
   }
-  return [broadcast('Radio', pickText(script.chatter, seed, 'chatter', day), false, 'anchor')];
+  const slot = Math.floor(day / cfg.chatterEveryDays);
+  const card = chatterDeck(seed, content)[
+    slot % Math.max(1, script.chatter.length + script.personal.length)
+  ];
+  if (!card) return [];
+  return [
+    broadcast(card.personal ? 'Radio: looking for someone' : 'Radio', card.text, false, 'anchor'),
+  ];
+}
+
+/**
+ * This game's order of chatter and family messages: both lists shuffled together by the seed.
+ * Each chatter evening plays the next card, so nothing repeats within a game, and since there are
+ * more cards than chatter evenings, every game hears a different selection.
+ */
+export function chatterDeck(
+  seed: number,
+  content: SimulationContent,
+): { text: string; personal: boolean }[] {
+  const script = content.radio;
+  return [
+    ...script.chatter.map((text) => ({ text, personal: false })),
+    ...script.personal.map((text) => ({ text, personal: true })),
+  ]
+    .map((card, i) => ({ card, key: hashRandom(seed, 'chatter-deck', i) }))
+    .sort((a, b) => a.key - b.key)
+    .map(({ card }) => card);
 }

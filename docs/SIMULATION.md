@@ -164,13 +164,16 @@ drop on its first day, or a **situation report** — the anchor's news of the da
 bridges, schools, fires, water, power), 8 reports per third of the scenario, spread evenly and read
 once each in order (`radio.situation` in the script; a report pushed back by an announcement goes
 out the next evening). Otherwise, every 2 days, a weather forecast (30 %) or survivor chatter.
+Chatter comes from a deck of 16 survivor and relief lines plus 14 family messages (missing people,
+families looking for each other), shuffled by the seed: nothing repeats within a game, and with
+fewer chatter evenings than cards, each game hears a different selection.
 News and army messages open a radio popup (radio icon, blinking "On air" light) with the
 speaker's portrait (`speaker` on the log entry). The army general (Inés Duarte) speaks for
 emergencies and damage: emergency bulletins (collapsed hospitals and bridges, fires, curfews),
 rescues, drops and the end of the lockdown. The news anchor (Tomás Ferro) reads the everyday and
 good news (water and power coming back, schools reopening) and the intro. Each situation report
 in the script names its speaker.
-Weather and chatter come up as small radio toasts that close on their own and don't pause play.
+Weather, chatter and family messages come up as small radio toasts that close on their own and don't pause play.
 Radio traffic is kept out of the event log; the radio panel shows the last message. Every other
 log entry without a story popup comes up as a small toast with an exclamation mark (top centre,
 over the shelter view, up to four, gone after 6 s). Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
