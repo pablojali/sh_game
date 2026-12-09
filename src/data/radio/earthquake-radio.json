@@ -8,7 +8,7 @@
     "the riverside park"
   ],
   "sweepAnnounce": [
-    "This is Search and Rescue, team four. We will sweep your district from {from} to {to}. Survivors: get to the surface in daylight and make yourselves seen.",
+    "This is Daniel from Search and Rescue, team four. We will sweep your district from {from} to {to}. Survivors: get to the surface in daylight and make yourselves seen.",
     "Rescue convoy update: sector sweeps resume {from} through {to}. If you can hear this, be outside and signal. Smoke, mirrors, anything."
   ],
   "sweepToday": [
@@ -21,16 +21,16 @@
   ],
   "chatter": [
     "…anyone on this frequency, I'm in a cellar off Main Street. Two of us. We're okay. Over.",
-    "Search and Rescue reminder: keep dry and keep warm. Illness kills more people than the quake did.",
+    "This is Daniel from Search and Rescue: keep dry and keep warm. Illness kills more people than the quake did.",
     "This is Radio Relief. Aftershocks continue. Stay away from damaged buildings.",
     "…is there anyone out there? I keep the radio on all night. It helps.",
-    "Search and Rescue: we know you are out there. Ration carefully and hold on.",
+    "This is Daniel from Search and Rescue: we know you are out there. Ration carefully and hold on.",
     "Family message for the Kovač family: your daughter is safe at the north camp.",
     "Relief camps report overcrowding. Evacuations continue district by district.",
     "…if you hear this, the bridge on the ring road is gone. Do not try to cross.",
     "Radio Relief: water from broken mains is not safe. Boil it or don't drink it.",
     "…can anyone hear me? Third night in the dark. Just tell me I'm not the only one. Over.",
-    "Search and Rescue: if you are trapped, knock three times every hour. Our teams listen for it.",
+    "This is Daniel from Search and Rescue: if you are trapped, knock three times every hour. Our teams listen for it.",
     "This is Radio Relief. The field hospital at the stadium has power again.",
     "…we found a dog in the rubble of the bakery. He's fine. He's ours now, I guess. Over.",
     "Volunteers needed at the north camp: anyone who can cook, carry or just sit with the kids.",
@@ -42,7 +42,7 @@
     "Forecast for tomorrow: overcast with steady rain."
   ],
   "forecastDry": ["Weather: dry and clear tomorrow.", "Forecast for tomorrow: no rain expected."],
-  "lockdownLifted": "This is General Inés Duarte, Army Rescue Command. From tomorrow at dawn the surface is open again. Aftershocks continue: go out only by daylight and only if you must. Our teams will start sweeping the districts in the coming days.",
+  "lockdownLifted": "This is General Victoria Hayes, Army Rescue Command. From tomorrow at dawn the surface is open again. Aftershocks continue: go out only by daylight and only if you must. Our teams will start sweeping the districts in the coming days.",
   "situation": {
     "early": [
       {
@@ -51,12 +51,12 @@
         "text": "The central hospital has lost its east wing; patients are being treated in the car park under floodlights. Do not try to reach it on foot."
       },
       {
-        "speaker": "general",
+        "speaker": "anchor",
         "bulletin": true,
         "text": "The Ninth Avenue bridge and the rail viaduct have collapsed. The river now splits the city in two."
       },
       {
-        "speaker": "general",
+        "speaker": "rescue",
         "bulletin": true,
         "text": "Fire crews report more than forty fires burning in the old town, fed by broken gas mains. The smoke will drift north tonight."
       },
@@ -71,12 +71,12 @@
         "text": "The water treatment plant is offline. Tap water, where it still runs, is not safe to drink. Do not drink it."
       },
       {
-        "speaker": "general",
+        "speaker": "rescue",
         "bulletin": true,
         "text": "The power grid is down across the whole metropolitan area. Engineers say weeks, not days."
       },
       {
-        "speaker": "general",
+        "speaker": "anchor",
         "bulletin": true,
         "text": "Official figures: more than twelve thousand buildings damaged, four thousand destroyed. These numbers will rise."
       },
@@ -88,7 +88,7 @@
     ],
     "middle": [
       {
-        "speaker": "general",
+        "speaker": "anchor",
         "bulletin": true,
         "text": "Field hospitals are open at the stadium and at the university sports hall. They are full."
       },
@@ -98,7 +98,7 @@
         "text": "Engineers have closed the northern ring road: three overpasses are unsafe. Convoys are using the coast road."
       },
       {
-        "speaker": "general",
+        "speaker": "rescue",
         "bulletin": true,
         "text": "The fires in the old town are out. Nineteen blocks are gone. Teams are searching the rubble by hand."
       },
@@ -118,7 +118,7 @@
         "text": "Aftershock activity is falling, but damaged buildings are still coming down. Keep away from anything with cracks."
       },
       {
-        "speaker": "anchor",
+        "speaker": "rescue",
         "bulletin": false,
         "text": "The children's hospital has been evacuated by helicopter to the coast. All patients are safe."
       },
@@ -130,7 +130,7 @@
     ],
     "late": [
       {
-        "speaker": "anchor",
+        "speaker": "general",
         "bulletin": false,
         "text": "Power is back in the hospital district and along the main avenue. Other areas will follow."
       },
@@ -140,7 +140,7 @@
         "text": "The first temporary bridge across the river opened this morning. Rescue convoys can now reach the southern districts."
       },
       {
-        "speaker": "anchor",
+        "speaker": "general",
         "bulletin": false,
         "text": "Two schools in the east have reopened as shelters, with hot meals twice a day."
       },
@@ -150,12 +150,12 @@
         "text": "The water company says tap water in the eastern districts is safe again. Boil it if you can."
       },
       {
-        "speaker": "general",
+        "speaker": "rescue",
         "bulletin": true,
         "text": "Rescue teams have now searched most of the city. If you are still underground, listen for the sweeps and be ready."
       },
       {
-        "speaker": "anchor",
+        "speaker": "general",
         "bulletin": false,
         "text": "Officials are preparing the return. Buildings are being marked: green to enter, yellow with care, red to be demolished."
       },
@@ -190,11 +190,11 @@
   "voices": {
     "lockdownLifted": "general",
     "sweepAnnounce": "general",
-    "sweepToday": "general",
+    "sweepToday": "rescue",
     "dropAnnounce": "general",
     "forecast": "anchor",
     "chatter": "anchor",
     "personal": "anchor",
-    "rescue": "general"
+    "rescue": "rescue"
   }
 }
