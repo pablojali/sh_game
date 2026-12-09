@@ -185,8 +185,9 @@ export function liveShelterModel(
       sh.power.loads.ventilation > 0 &&
       game.decisions.ventilation !== 'off' &&
       items.ventilation === 'ok',
-    powered: sh.power.loads.essentials >= 1,
-    lightsOn: sh.power.loads.essentials >= 1 && h.alive && !h.asleep && !away,
+    powered: (sh.power.loads.lights ?? sh.power.loads.essentials) >= 1,
+    lightsOn:
+      (sh.power.loads.lights ?? sh.power.loads.essentials) >= 1 && h.alive && !h.asleep && !away,
     lantern: lanternLit(game, content)
       ? 'lit'
       : !salvageOf(sh).lantern

@@ -70,6 +70,8 @@ export interface PowerSummary {
   status: PowerStatus;
   /** Fraction of each load that received power last hour (0–1). */
   loads: {
+    /** Missing in saves from before lights were a separate load: read `essentials` instead. */
+    lights?: number;
     essentials: number;
     ventilation: number;
     heating: number;

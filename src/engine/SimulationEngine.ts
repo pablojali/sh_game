@@ -123,7 +123,7 @@ export function createGame(options: NewGameOptions, content: SimulationContent):
         demandW: 0,
         suppliedW: 0,
         status: 'normal',
-        loads: { essentials: 1, ventilation: 1, heating: 1 },
+        loads: { lights: 1, essentials: 1, ventilation: 1, heating: 1 },
       },
     },
     resources: {
