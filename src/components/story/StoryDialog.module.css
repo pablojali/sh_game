@@ -43,13 +43,28 @@
 .card[data-layout='tall'] {
   width: min(1100px, 100%);
   height: min(640px, 100%);
-  grid-template-columns: minmax(130px, 22%) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .card[data-layout='tall'] .body {
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+
+.presenter {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-6);
+  background: radial-gradient(closest-side at 50% 62%, rgba(217, 138, 43, 0.26), transparent);
+}
+
+.presenter img {
+  display: block;
+  height: clamp(150px, 30vh, 240px);
+  width: auto;
+  mask-image: linear-gradient(to bottom, #000 78%, transparent);
+  animation: fade 300ms ease-out;
 }
 
 .card[data-layout='tall'] .text {
@@ -285,6 +300,23 @@
   .card[data-layout='tall'] {
     height: 100%;
     grid-template-columns: minmax(100px, 18%) minmax(0, 1fr) auto;
+  }
+
+  .presenter {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--space-6);
+    border-radius: 50% 50% var(--radius-md) var(--radius-md) / 40% 40% var(--radius-md)
+      var(--radius-md);
+    background: radial-gradient(circle at 50% 60%, rgba(217, 138, 43, 0.22), transparent 70%);
+  }
+
+  .presenter img {
+    display: block;
+    height: clamp(150px, 30vh, 240px);
+    width: auto;
+    mask-image: linear-gradient(to bottom, #000 78%, transparent);
+    animation: fade 300ms ease-out;
   }
 
   .card[data-layout='tall'] .text {

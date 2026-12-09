@@ -27,7 +27,15 @@
     "Search and Rescue: we know you are out there. Ration carefully and hold on.",
     "Family message for the Kovač family: your daughter is safe at the north camp.",
     "Relief camps report overcrowding. Evacuations continue district by district.",
-    "…if you hear this, the bridge on the ring road is gone. Do not try to cross."
+    "…if you hear this, the bridge on the ring road is gone. Do not try to cross.",
+    "Radio Relief: water from broken mains is not safe. Boil it or don't drink it.",
+    "…can anyone hear me? Third night in the dark. Just tell me I'm not the only one. Over.",
+    "Search and Rescue: if you are trapped, knock three times every hour. Our teams listen for it.",
+    "This is Radio Relief. The field hospital at the stadium has power again.",
+    "…we found a dog in the rubble of the bakery. He's fine. He's ours now, I guess. Over.",
+    "Volunteers needed at the north camp: anyone who can cook, carry or just sit with the kids.",
+    "…the church bells on the hill rang tonight. First time since the quake. Did anyone else hear?",
+    "Radio Relief: gas lines are still leaking in the old town. No flames, no candles near the walls."
   ],
   "forecastRain": [
     "Weather: rain expected tomorrow across the region.",
@@ -138,5 +146,21 @@
         "text": "The last aftershocks are weak. Seismologists say the worst is over."
       }
     ]
-  }
+  },
+  "personal": [
+    "Family messages. Marta Ilić is looking for her husband Goran, last seen at the tram depot. She is at the stadium camp.",
+    "…this is Daniel. I'm looking for my mother, Rosa Vidal, flat 4B on Linden Street. Mum, if you hear this, I'm alive. I'm coming.",
+    "Family messages. The twins from Saint Anne's school, Lea and Nina, are safe with their teacher. Parents, go to the north camp.",
+    "…anyone who was at the central station that morning: a boy in a red coat, six years old, answers to Tomi. Please.",
+    "Family messages. To Petra from Ivo: I waited at the bridge every day. I'll keep waiting. Over.",
+    "…my grandfather doesn't hear well and won't leave his cellar on Mill Lane. If a team passes, knock loud. His name is Josip.",
+    "Family messages. Missing since the quake: Elena Novak, nurse at the city hospital. Her colleagues are asking for her.",
+    "…to whoever left the note on the pharmacy door: we got your message. Your sister is with us. She's okay.",
+    "Family messages. Found at the riverside park: a small girl who says her name is Ana and her cat is Pepper. Is anyone looking for her?",
+    "…Sara, it's Marco. I kept the radio you gave me. I talk into it every night in case you're listening.",
+    "Family messages. The Horvat family is complete. All five. They asked us to say thank you to the rescue team.",
+    "…if anyone has seen an old man with a blue cap and a walking stick near the market, that's my father. Please call on this frequency.",
+    "Family messages. No news yet of the night shift at the textile factory. Families are gathering at the school playground.",
+    "…this is Luka, twelve years old. I'm with the neighbours. Mum, I fed the cat like you said. Please come."
+  ]
 }

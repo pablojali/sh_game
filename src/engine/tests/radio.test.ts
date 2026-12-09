@@ -43,6 +43,20 @@ describe('Radio broadcasts', () => {
     expect(s.events.filter((e) => e.category === 'radio').length).toBeGreaterThan(3);
   });
 
+  it('plays chatter and family messages without repeats, a different mix every game', () => {
+    const heard = (seed: number) =>
+      runTo(newGame([...KIT], {}, content, seed), 59, 21)
+        .events.filter((e) => e.title === 'Radio' || e.title === 'Radio: looking for someone')
+        .map((e) => e.message);
+    const a = heard(7);
+    const b = heard(8);
+    const total = content.radio.chatter.length + content.radio.personal.length;
+    expect(new Set(a).size).toBe(a.length);
+    expect(a.length).toBeLessThan(total);
+    expect(a.some((m) => content.radio.personal.includes(m))).toBe(true);
+    expect(a).not.toEqual(b);
+  });
+
   it('stays silent without a working radio', () => {
     const none = runTo(newGame(['foodLots', 'waterLots'], {}, content, 7), 40, 21);
     expect(none.events.some((e) => e.category === 'radio')).toBe(false);

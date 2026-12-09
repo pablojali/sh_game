@@ -44,6 +44,8 @@ export function StoryDialog({
   footer,
 }: StoryDialogProps) {
   const character = speaker ? CHARACTERS[speaker] : null;
+  // Portrait picture on the right; the speaker then stands under their words, not in a column.
+  const tall = Boolean(image) && imageLayout === 'tall';
   const actionsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -62,11 +64,11 @@ export function StoryDialog({
         aria-label={title ?? character?.name ?? 'Message'}
         data-speaker={character ? 'yes' : 'no'}
         data-scene={scene || image ? 'yes' : 'no'}
-        data-layout={image && imageLayout === 'tall' ? 'tall' : undefined}
+        data-layout={tall ? 'tall' : undefined}
         data-tone={tone}
         data-variant={variant}
       >
-        {character && (
+        {character && !tall && (
           <div className={styles.portrait}>
             <img src={character.image} alt={character.name} />
           </div>
@@ -110,6 +112,11 @@ export function StoryDialog({
             <p key={text} className={styles.text}>
               {text}
             </p>
+            {character && tall && (
+              <div className={styles.presenter}>
+                <img src={character.image} alt={character.name} />
+              </div>
+            )}
           </div>
           <div className={styles.bar}>
             <div className={styles.footer}>{footer}</div>

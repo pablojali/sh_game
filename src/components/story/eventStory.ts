@@ -31,8 +31,10 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
   const when = logTimestamp(event.tick, content);
   const stamp = `${when.date} · ${when.time}`;
   if (event.category === 'radio') {
-    // Weather and survivor chatter come up as small radio toasts; news and orders interrupt play.
-    if (event.title === 'Radio' || event.title === 'Radio: weather') return null;
+    // Weather, survivor chatter and family messages come up as small radio toasts; news and
+    // orders interrupt play.
+    if (['Radio', 'Radio: weather', 'Radio: looking for someone'].includes(event.title))
+      return null;
     const title = event.title.replace(/^Radio:?\s*/, '');
     // Scripted lines may repeat the title ("Weather: …"); the popup already shows it.
     const text = title

@@ -134,6 +134,8 @@ export interface RadioScript {
   sweepToday: string[];
   dropAnnounce: string[];
   chatter: string[];
+  /** Missing people and family messages, mixed in with the chatter. */
+  personal: string[];
   /**
    * News of the situation; the three phases split the scenario in thirds. Damage and emergencies
    * come from the general, everyday and good news from the anchor.
