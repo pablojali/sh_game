@@ -1,18 +1,18 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import sleeperImg from '@/assets/survivor/sleep.webp';
+import standImg from '@/assets/survivor/stand.webp';
+import walkImg from '@/assets/survivor/walk.webp';
 import type { OccupantSpot } from './shelterViewModel';
 import type { ItemStatus, ShelterViewModel } from './shelterViewModel';
 import {
   box,
   facet,
-  greyed,
   personTris,
   RESCUER,
   rnd,
   shade,
   SOLDIER,
-  SURVIVOR,
   HELI,
-  sleeperTris,
   TRUCK,
   type Outfit,
   type Pose,
@@ -857,17 +857,6 @@ const SPOTS: Record<OccupantSpot, { x: number; y: number }> = {
   hatch: { x: 230, y: FLOOR },
 };
 
-/** What the survivor does once they reach a spot. */
-const SPOT_POSE: Record<OccupantSpot, Pose> = {
-  bed: 'stand',
-  table: 'reach',
-  center: 'stand',
-  stores: 'reach',
-  water: 'carry',
-  power: 'reach',
-  hatch: 'stand',
-};
-
 /** Stool at the desk and a meal on it, while the survivor eats. */
 const SEAT_X = 250;
 const STOOL: Tri[] = [
@@ -881,12 +870,19 @@ const STOOL: Tri[] = [
 const HATCH_TOP = { x: 196, y: GROUND_Y - 2 };
 const OFF_SCREEN = { x: -60, y: GROUND_Y - 2 };
 
-const OUTSIDE: Outfit = { ...SURVIVOR, hood: '#3b3f47', pack: '#8a6a42' };
-delete OUTSIDE.hat;
+/**
+ * The survivor's sprites (cut out of a rendered walk cycle): a strip of WALK_FRAMES frames,
+ * facing left, feet on the bottom edge; a still standing frame; and the sleeper on their side,
+ * head to the left.
+ */
+const FIGURE_H = 232;
+const FIGURE_W = Math.round((FIGURE_H * 157) / 320);
+const WALK_FRAMES = 20;
+const SLEEPER = { x: 62, y: FLOOR - 78, w: 120, h: Math.round((120 * 200) / 727) };
 
 /**
- * The survivor. They walk between spots (CSS transition, legs swinging) and only take up the
- * spot's pose once there; asleep or dead, they lie on the lower bunk; away, they cross the surface.
+ * The survivor. They walk between spots (CSS transition, walk cycle) and stand still once there;
+ * asleep or dead, they lie on the lower bunk; away, they cross the surface.
  */
 function Occupant({ model }: { model: ShelterViewModel }) {
   const occ = model.occupant;
@@ -898,15 +894,8 @@ function Occupant({ model }: { model: ShelterViewModel }) {
     return () => clearTimeout(id);
   }, [target]);
 
-  const outfit = occ.away || arrived === 'away' ? OUTSIDE : SURVIVOR;
   const settled = !occ.away && arrived === target;
   const seated = settled && occ.eating;
-  const pose: Pose = !settled ? 'stand' : seated ? 'sit' : SPOT_POSE[occ.spot];
-  const t = personTris(outfit, pose, 3);
-  const sleeper = sleeperTris(
-    occ.alive ? SURVIVOR : greyed(SURVIVOR),
-    occ.alive ? '#5d6b57' : undefined,
-  );
 
   // The standing figure stays mounted while lying down, parked by the bed and hidden: on waking it
   // gets up and walks from there (a fresh element would slide in from the corner of the view).
@@ -923,7 +912,11 @@ function Occupant({ model }: { model: ShelterViewModel }) {
         : occ.eating
           ? { x: SEAT_X, y: FLOOR }
           : SPOTS[occ.spot];
+  // Faces the way they last walked (the sprites face left).
+  const [heading, setHeading] = useState({ x: spot.x, left: true });
+  if (heading.x !== spot.x) setHeading({ x: spot.x, left: spot.x < heading.x });
   const scale = outside ? PERSON_SCALE * 0.55 : PERSON_SCALE;
+  const walking = !settled && !lying;
   const marker =
     occ.alive && occ.condition !== 'good'
       ? occ.condition === 'critical'
@@ -935,11 +928,16 @@ function Occupant({ model }: { model: ShelterViewModel }) {
       {lying && (
         <g>
           <title>{!occ.alive ? 'Deceased' : 'Sleeping'}</title>
-          <g transform={`translate(66 ${FLOOR - 46}) scale(0.53)`}>
-            <Tris tris={sleeper} />
-          </g>
+          <image
+            href={sleeperImg}
+            x={SLEEPER.x}
+            y={SLEEPER.y}
+            width={SLEEPER.w}
+            height={SLEEPER.h}
+            className={occ.alive ? undefined : styles.deceased}
+          />
           {occ.alive && (
-            <text x="92" y={FLOOR - 76} className={styles.zzz}>
+            <text x="96" y={FLOOR - 92} className={styles.zzz}>
               z z
             </text>
           )}
@@ -957,24 +955,44 @@ function Occupant({ model }: { model: ShelterViewModel }) {
         style={{ transform: `translate(${spot.x}px, ${spot.y}px) scale(${scale})` }}
       >
         <title>{outside ? 'Outside, searching for supplies' : seated ? 'Eating' : 'Awake'}</title>
-        {/* Keyed by spot so the stride animation replays on every move. */}
-        <g key={target} className={styles.body}>
-          <g className={styles.legL}>
-            <Tris tris={t.legL} />
-          </g>
-          <g className={styles.legR}>
-            <Tris tris={t.legR} />
-          </g>
-          <g transform={`translate(0 ${t.drop})`}>
-            <Tris tris={t.body} />
-            {marker && (
-              <polygon points="0,-236 9,-224 0,-212 -9,-224" fill={marker}>
-                <title>
-                  {occ.condition === 'critical' ? 'In critical condition' : 'In poor condition'}
-                </title>
-              </polygon>
+        <g className={styles.body}>
+          <g transform={heading.left ? undefined : 'scale(-1 1)'}>
+            {walking ? (
+              <svg
+                x={-FIGURE_W / 2}
+                y={-FIGURE_H}
+                width={FIGURE_W}
+                height={FIGURE_H}
+                viewBox={`0 0 ${String(FIGURE_W)} ${String(FIGURE_H)}`}
+              >
+                <image
+                  href={walkImg}
+                  width={FIGURE_W * WALK_FRAMES}
+                  height={FIGURE_H}
+                  className={styles.walk}
+                  style={{ '--walk-end': `${String(-FIGURE_W * WALK_FRAMES)}px` } as CSSProperties}
+                />
+              </svg>
+            ) : (
+              <image
+                href={standImg}
+                x={-FIGURE_W / 2}
+                y={-FIGURE_H}
+                width={FIGURE_W}
+                height={FIGURE_H}
+              />
             )}
           </g>
+          {marker && (
+            <polygon
+              points={`0,${String(-FIGURE_H - 34)} 9,${String(-FIGURE_H - 22)} 0,${String(-FIGURE_H - 10)} -9,${String(-FIGURE_H - 22)}`}
+              fill={marker}
+            >
+              <title>
+                {occ.condition === 'critical' ? 'In critical condition' : 'In poor condition'}
+              </title>
+            </polygon>
+          )}
         </g>
       </g>
     </>
