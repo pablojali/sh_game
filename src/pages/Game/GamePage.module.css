@@ -122,7 +122,8 @@
   color: var(--color-text-faint);
 }
 
-.footer button {
+.footer button,
+.footer a {
   padding: 2px var(--space-2);
   font: inherit;
   color: var(--color-text-muted);
@@ -132,12 +133,18 @@
   cursor: pointer;
 }
 
-.footer button:hover {
+.footer a {
+  text-decoration: none;
+}
+
+.footer button:hover,
+.footer a:hover {
   color: var(--color-accent);
   border-color: var(--color-accent-muted);
 }
 
-.footer button:focus-visible {
+.footer button:focus-visible,
+.footer a:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
@@ -288,4 +295,16 @@
 
 .offer a:hover {
   color: var(--color-accent);
+}
+
+.sync[data-tone='good'] {
+  color: var(--color-good);
+}
+
+.sync[data-tone='busy'] {
+  color: var(--color-accent);
+}
+
+.sync[data-tone='bad'] {
+  color: var(--color-danger);
 }

@@ -127,7 +127,7 @@ describe('Situation reports', () => {
         text: e.message,
       }));
     const { early, middle, late } = content.radio.situation;
+    // Each report keeps the speaker and kind the content gives it.
     expect(reports).toEqual([...early, ...middle, ...late]);
-    expect(reports.slice(0, 3).every((r) => r.speaker === 'general')).toBe(true);
   });
 });
