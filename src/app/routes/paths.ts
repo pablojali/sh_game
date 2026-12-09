@@ -4,5 +4,6 @@ export const ROUTES = {
   newGame: '/new',
   prepare: '/prepare',
   play: '/play',
+  account: '/account',
   studio: '/studio',
 } as const;

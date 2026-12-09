@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
+import { ACCOUNT_PITCH } from '@/app/cloud/syncLabel';
+import { useSync } from '@/app/player/playerContext';
 import { useGame, useGameStore } from '@/app/game/gameContext';
 import { ROUTES } from '@/app/routes/paths';
 import { PHONE_LANDSCAPE, useMediaQuery } from '@/app/useMediaQuery';
@@ -22,6 +24,9 @@ export function GamePage() {
   const snapshot = useGame();
   const store = useGameStore();
   const navigate = useNavigate();
+  // After a game ends, anonymous players get one quiet line about backups (if the build has a
+  // cloud). Never during play.
+  const offerAccount = useSync().state === 'signed-out';
   const { game } = snapshot;
   const content = store.content;
   const model = useMemo(() => (game ? liveShelterModel(game, content) : null), [game, content]);
@@ -89,6 +94,11 @@ export function GamePage() {
                 </p>
                 <p className={styles.meta}>Seed {game.seed}</p>
                 <Button onClick={() => void newGame()}>New game</Button>
+                {offerAccount && (
+                  <p className={styles.offer}>
+                    <Link to={ROUTES.account}>{ACCOUNT_PITCH}</Link>
+                  </p>
+                )}
               </section>
             )}
           </div>

@@ -29,8 +29,11 @@ fallout 365 / 20,000, asteroid impact 365 / 26,000. The first playable scenario 
    News pops up with the speaker — the anchor for situation reports, the army general for
    rescues and drops. Press **Go outside** (and confirm) to meet them — the right day makes a
    rescue or a good find far more likely. Every return pops up with what happened outside.
-4. The game autosaves locally each simulated day (and when you pause or leave the tab); no account
-   is needed. Reload and choose **Continue**.
+4. The game saves on the device after every decision, every simulated day and every few seconds
+   of play, and works fully offline (it installs as an app). No account is needed. Reload and
+   choose **Continue**; **Saves & account** lists every game, statistics and achievements, and
+   offers an optional free account to back games up and continue on other devices. See
+   [`docs/PERSISTENCE.md`](docs/PERSISTENCE.md).
 
 Every screen is designed to fit one landscape viewport without page scrolling (desktop, tablet and
 phones held sideways); in portrait the layout stacks and scrolls.
@@ -183,6 +186,10 @@ One-time setup (free plan, no paid features needed):
    - **Environment variables:** none required. The Node version is read from `.nvmrc` (24). If
      your build image ignores it, add `NODE_VERSION = 24`.
 4. **Save and Deploy.**
+
+The build includes a service worker and a web app manifest, so the game installs and plays offline.
+Optional cloud backup (accounts on Supabase) is off until the two `VITE_SUPABASE_*` variables are
+set: see [`supabase/README.md`](supabase/README.md).
 
 ## Private content studio
 

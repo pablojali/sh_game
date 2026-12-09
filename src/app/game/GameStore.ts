@@ -16,7 +16,8 @@ import {
 } from '@/engine';
 import type { EquipmentId } from '@/types/shelter.types';
 import type { DailyDecisions, SimulationContent, SimulationState } from '@/types/simulation.types';
-import type { SaveStorage } from '@/app/persistence/saveStorage';
+import type { GameSaves } from '@/app/persistence/gameSaves';
+import { summarize } from '@/app/persistence/summary';
 
 export interface GameSnapshot {
   /** Saved game discovered on start-up has been checked. */
@@ -33,6 +34,8 @@ export interface GameSnapshot {
 
 type Listener = () => void;
 
+const AUTOSAVE_EVERY_MS = 5000;
+
 /**
  * Bridges the pure engine and React: owns the current game, drives playback with
  * requestAnimationFrame and autosaves. React subscribes via useSyncExternalStore.
@@ -40,7 +43,7 @@ type Listener = () => void;
  */
 export class GameStore {
   #content: SimulationContent;
-  #storage: SaveStorage;
+  #storage: GameSaves;
   #listeners = new Set<Listener>();
   #snapshot: GameSnapshot = {
     ready: false,
@@ -56,8 +59,10 @@ export class GameStore {
   #frame: number | null = null;
   #lastFrameTime = 0;
   #saving: Promise<void> = Promise.resolve();
+  /** Real time of the last autosave while playing (ms). */
+  #lastAutosave = 0;
 
-  constructor(content: SimulationContent, storage: SaveStorage) {
+  constructor(content: SimulationContent, storage: GameSaves) {
     this.#content = content;
     this.#storage = storage;
   }
@@ -82,16 +87,66 @@ export class GameStore {
 
   async init(): Promise<void> {
     if (this.#snapshot.ready) return;
+    await this.#load();
+  }
+
+  /**
+   * Loads the game to play again from storage: after the player picked another saved game, or
+   * after a sync brought a newer version of this one. Waits for pending saves first.
+   */
+  async reload(): Promise<void> {
+    this.#stopLoop();
+    this.#resumeSpeed = null;
+    await this.#saving;
+    await this.#load();
+  }
+
+  /** Reloads only while nothing is playing, so a sync never yanks a game from the player. */
+  async reloadIfIdle(): Promise<void> {
+    if (this.#snapshot.playback.speed !== 'paused' || this.#resumeSpeed) return;
+    await this.reload();
+  }
+
+  async #load(): Promise<void> {
+    let saved: Awaited<ReturnType<GameSaves['load']>>;
     try {
-      const raw = await this.#storage.load();
-      const game = raw ? deserializeGame(raw).state : null;
-      this.#set({ ready: true, game, lastSavedTick: game?.tick ?? null });
+      saved = await this.#storage.load();
     } catch (error) {
       this.#set({
         ready: true,
         game: null,
         saveError: `Saved game could not be loaded: ${String(error)}`,
       });
+      return;
+    }
+    const base = { playback: INITIAL_PLAYBACK, pauseReason: null, introPending: false };
+    if (!saved) {
+      this.#set({ ...base, ready: true, game: null, lastSavedTick: null, saveError: null });
+      return;
+    }
+    try {
+      const game = deserializeGame(saved.data).state;
+      this.#set({ ...base, ready: true, game, lastSavedTick: game.tick, saveError: null });
+    } catch (error) {
+      // The last save is damaged: fall back to the one before it, which is kept for this.
+      try {
+        if (!saved.backup) throw error;
+        const game = deserializeGame(saved.backup).state;
+        this.#set({
+          ...base,
+          ready: true,
+          game,
+          lastSavedTick: game.tick,
+          saveError: 'The last save was damaged: restored the one before it.',
+        });
+      } catch {
+        this.#set({
+          ...base,
+          ready: true,
+          game: null,
+          saveError: `Saved game could not be loaded: ${String(error)}`,
+        });
+      }
     }
   }
 
@@ -100,12 +155,27 @@ export class GameStore {
     const game = createGame({ seed, purchased }, this.#content);
     this.#resumeSpeed = null;
     this.#set({ game, playback: INITIAL_PLAYBACK, pauseReason: null, introPending: true });
+    // The previous game stays saved as it was; this one gets its own session.
+    this.#saving = this.#saving.then(() => this.#storage.begin());
     void this.save();
   }
 
+  /**
+   * Leaves the game. It stays in the saved games: as abandoned if it was still running,
+   * otherwise with its outcome.
+   */
   async abandonGame(): Promise<void> {
     this.#stopLoop();
     this.#resumeSpeed = null;
+    const game = this.#snapshot.game;
+    // A finished game keeps its outcome; only one still running is recorded as abandoned.
+    if (game?.status === 'running') {
+      const summary = { ...summarize(game), status: 'abandoned' as const };
+      this.#saving = this.#saving
+        .then(() => this.#storage.save(serializeGame(game, new Date().toISOString()), summary))
+        .catch(() => undefined);
+    }
+    this.#saving = this.#saving.then(() => this.#storage.close());
     this.#set({
       game: null,
       playback: INITIAL_PLAYBACK,
@@ -113,7 +183,7 @@ export class GameStore {
       lastSavedTick: null,
       introPending: false,
     });
-    await this.#storage.clear();
+    await this.#saving;
   }
 
   finishIntro(): void {
@@ -142,6 +212,7 @@ export class GameStore {
     const game = this.#snapshot.game;
     if (!game) return;
     this.#set({ game: setDecisions(game, decisions, this.#content) });
+    void this.save();
   }
 
   /** Sends the survivor outside (from the next hour) if allowed. */
@@ -149,6 +220,7 @@ export class GameStore {
     const game = this.#snapshot.game;
     if (!game) return;
     this.#set({ game: goOutside(game, this.#content) });
+    void this.save();
   }
 
   /** The optional video was watched: a relief crate waits on the way back from this trip. */
@@ -156,6 +228,7 @@ export class GameStore {
     const game = this.#snapshot.game;
     if (!game) return;
     this.#set({ game: claimTripBonus(game) });
+    void this.save();
   }
 
   /** The trip screen is done: let the trip play out, even if the player had paused before. */
@@ -170,6 +243,7 @@ export class GameStore {
     const game = this.#snapshot.game;
     if (!game) return;
     this.#set({ game: takeMedicalUnit(game, this.#content) });
+    void this.save();
   }
 
   stepHour(): void {
@@ -196,11 +270,15 @@ export class GameStore {
 
   // --- Persistence -----------------------------------------------------------------------------
 
+  /** Queues a save of the current state; saves run one after another, in order. */
   save(): Promise<void> {
     const game = this.#snapshot.game;
     if (!game) return this.#saving;
+    this.#lastAutosave = performance.now();
     this.#saving = this.#saving
-      .then(() => this.#storage.save(serializeGame(game, new Date().toISOString())))
+      .then(() =>
+        this.#storage.save(serializeGame(game, new Date().toISOString()), summarize(game)),
+      )
       .then(() => this.#set({ lastSavedTick: game.tick, saveError: null }))
       .catch((error: unknown) => this.#set({ saveError: `Could not save: ${String(error)}` }));
     return this.#saving;
@@ -222,7 +300,14 @@ export class GameStore {
       this.#stopLoop();
     }
     this.#set(patch);
-    if (crossedDay || result.interruptedBy) void this.save();
+    // Every day, every stop, and at least every few seconds of play, so closing the app loses
+    // next to nothing.
+    if (
+      crossedDay ||
+      result.interruptedBy ||
+      performance.now() - this.#lastAutosave > AUTOSAVE_EVERY_MS
+    )
+      void this.save();
   }
 
   #startLoop(): void {

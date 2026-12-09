@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/app/game/gameContext';
 import { Button } from '@/components/common/Button';
 import { AdBanner } from '@/components/ads/AdBanner';
-import { ADS } from '@/components/ads/ads';
+import { ADS, rewardedSource } from '@/components/ads/ads';
+import { useOnline } from '@/app/player/playerContext';
 import { RewardedVideo } from '@/components/ads/RewardedVideo';
 import { Icon } from '@/components/icons/Icon';
 import type { SimulationState } from '@/types/simulation.types';
@@ -17,6 +18,9 @@ import styles from './TripScreen.module.css';
  */
 export function TripScreen({ game }: { game: SimulationState }) {
   const store = useGameStore();
+  // Ads only online and only real ones: offline or unconfigured, the trip simply plays out.
+  const online = useOnline();
+  const videoOffered = online && rewardedSource(ADS) !== null;
   const [elapsed, setElapsed] = useState(0);
   const [video, setVideo] = useState(false);
   const released = useRef(false);
@@ -71,22 +75,24 @@ export function TripScreen({ game }: { game: SimulationState }) {
             <div style={{ width: `${String(progress * 100)}%` }} />
           </div>
 
-          <div className={styles.reward}>
-            {claimed ? (
-              <p className={styles.claimed}>
-                <Icon name="check" size={16} /> {t.claimedText}
-              </p>
-            ) : (
-              <>
-                <Button onClick={() => setVideo(true)} disabled={!trip}>
-                  {t.videoButton}
-                </Button>
-                <p className={styles.rewardText}>{t.rewardText}</p>
-              </>
-            )}
-          </div>
+          {(claimed || videoOffered) && (
+            <div className={styles.reward}>
+              {claimed ? (
+                <p className={styles.claimed}>
+                  <Icon name="check" size={16} /> {t.claimedText}
+                </p>
+              ) : (
+                <>
+                  <Button onClick={() => setVideo(true)} disabled={!trip}>
+                    {t.videoButton}
+                  </Button>
+                  <p className={styles.rewardText}>{t.rewardText}</p>
+                </>
+              )}
+            </div>
+          )}
 
-          <AdBanner seed={game.seed + (trip?.departedTick ?? 0)} />
+          {online && <AdBanner seed={game.seed + (trip?.departedTick ?? 0)} />}
         </div>
       </section>
       {video && (

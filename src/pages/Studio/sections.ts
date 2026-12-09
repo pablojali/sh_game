@@ -88,7 +88,7 @@ export const SECTIONS: Section[] = [
     label: 'Banner & video',
     file: 'ads',
     focus: [['waitMs'], ['banner'], ['rewarded'], ['admob']],
-    help: 'Wait is how long the trip screen holds the game. Banner mode: house (our promos) or html (any code, run in a sandboxed frame). Video mode: house (stand-in), video (a file URL: the reward comes when it ends) or html (code that posts "shelter:reward" to its parent, or the reward comes after min ms). AdMob ids are for the mobile app later.',
+    help: 'Wait is how long the trip screen holds the game. Banner mode: house (our promos) or html (any code, run in a sandboxed frame). Video mode: off (no video button), video (a file URL: the reward comes when it has played to the end) or html (code that posts "shelter:reward" to its parent; nothing else grants the reward). No ads are shown offline. AdMob ids are for the mobile app later.',
     extra: 'adsPreview',
   },
   {
@@ -105,7 +105,7 @@ export function choicesFor(path: JsonPath): string[] | undefined {
   const key = path.at(-1);
   const parent = path.at(-2);
   if (key === 'mode' && parent === 'banner') return ['house', 'html'];
-  if (key === 'mode' && parent === 'rewarded') return ['house', 'video', 'html'];
+  if (key === 'mode' && parent === 'rewarded') return ['off', 'video', 'html'];
   return undefined;
 }
 

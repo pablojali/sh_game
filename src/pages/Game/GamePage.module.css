@@ -274,3 +274,18 @@
     max-height: 420px;
   }
 }
+
+.over .offer {
+  max-width: 34ch;
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.offer a {
+  color: var(--color-text-muted);
+}
+
+.offer a:hover {
+  color: var(--color-accent);
+}

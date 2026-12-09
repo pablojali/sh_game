@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { defaultContent } from '../../data/content.ts';
 import { advance, serializeGame } from '../../engine/index.ts';
-import { createMemoryStorage } from '../persistence/saveStorage.ts';
+import { createMemoryStore } from '../persistence/documentStore.ts';
+import { SessionSaves } from '../persistence/gameSaves.ts';
+import { PlayerRepository } from '../persistence/PlayerRepository.ts';
 import { GameStore } from './GameStore.ts';
+
+function setup() {
+  const repo = new PlayerRepository(createMemoryStore());
+  const open = () => new GameStore(defaultContent, new SessionSaves(repo));
+  return { repo, open };
+}
 
 describe('GameStore save and restore', () => {
   it('saves a game and restores it after a reload', async () => {
-    const storage = createMemoryStorage();
-    const first = new GameStore(defaultContent, storage);
+    const { open } = setup();
+    const first = open();
     await first.init();
     first.startNewGame(99, ['rainCollector', 'waterLittle']);
     first.updateDecisions({ foodRation: 0.5 });
@@ -16,43 +24,110 @@ describe('GameStore save and restore', () => {
     await first.save();
     const before = first.getSnapshot().game;
 
-    const reloaded = new GameStore(defaultContent, storage);
+    const reloaded = open();
     await reloaded.init();
     const after = reloaded.getSnapshot().game;
     expect(after).toEqual(before);
     expect(after?.decisions.foodRation).toBe(0.5);
   });
 
-  it('starts empty when there is no save, and clears it when abandoned', async () => {
-    const storage = createMemoryStorage();
-    const store = new GameStore(defaultContent, storage);
+  it('saves player decisions right away, without waiting for the next day', async () => {
+    const { open } = setup();
+    const store = open();
+    await store.init();
+    store.startNewGame(4, []);
+    store.updateDecisions({ foodRation: 0.75 });
+    await store.save();
+    const reloaded = open();
+    await reloaded.init();
+    expect(reloaded.getSnapshot().game?.decisions.foodRation).toBe(0.75);
+  });
+
+  it('starts empty when there is no save; an abandoned game stays in the saved games', async () => {
+    const { repo, open } = setup();
+    const store = open();
     await store.init();
     expect(store.getSnapshot().game).toBeNull();
     store.startNewGame(1, []);
     await store.save();
     await store.abandonGame();
-    expect(await storage.load()).toBeNull();
+    expect(await repo.currentSessionId()).toBeNull();
+    const sessions = await repo.listSessions();
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]?.summary.status).toBe('abandoned');
+    const reloaded = open();
+    await reloaded.init();
+    expect(reloaded.getSnapshot().game).toBeNull();
+  });
+
+  it('keeps every game: a new game does not replace the previous one', async () => {
+    const { repo, open } = setup();
+    const store = open();
+    await store.init();
+    store.startNewGame(1, []);
+    store.stepDay();
+    await store.save();
+    const firstId = await repo.currentSessionId();
+    store.startNewGame(2, []);
+    await store.save();
+    const sessions = await repo.listSessions();
+    expect(sessions).toHaveLength(2);
+    expect(await repo.currentSessionId()).not.toBe(firstId);
+    expect(sessions.find((s) => s.sessionId === firstId)?.summary.day).toBe(2);
+  });
+
+  it('falls back to the previous save when the last one is damaged', async () => {
+    const { repo, open } = setup();
+    const store = open();
+    await store.init();
+    store.startNewGame(8, []);
+    await store.save();
+    store.stepDay();
+    await store.save();
+    const id = (await repo.currentSessionId())!;
+    await repo.store.transact('write', async (tx) => {
+      const s = await tx.get<Record<string, unknown>>('sessions', id);
+      await tx.put('sessions', id, { ...s, saveData: '{"broken' });
+    });
+    const reloaded = open();
+    await reloaded.init();
+    expect(reloaded.getSnapshot().game?.seed).toBe(8);
+    expect(reloaded.getSnapshot().saveError).toMatch(/damaged/);
   });
 
   it('reports an unreadable save instead of crashing', async () => {
-    const storage = createMemoryStorage();
-    await storage.save('garbage');
-    const store = new GameStore(defaultContent, storage);
+    const { repo, open } = setup();
+    await repo.saveGame({
+      sessionId: null,
+      expectedVersion: null,
+      data: 'garbage',
+      summary: {
+        scenarioId: 'earthquake',
+        difficulty: 1,
+        status: 'running',
+        day: 1,
+        health: 100,
+        trips: 0,
+      },
+    });
+    const store = open();
     await store.init();
     expect(store.getSnapshot().game).toBeNull();
     expect(store.getSnapshot().saveError).toMatch(/could not be loaded/);
   });
 
   it('restored games continue identically', async () => {
-    const storage = createMemoryStorage();
-    const store = new GameStore(defaultContent, storage);
+    const { repo, open } = setup();
+    const store = open();
     await store.init();
     store.startNewGame(5, ['batteryStorage', 'waterLittle']);
     await store.save();
-    const saved = await storage.load();
+    const saved = (await repo.getSession((await repo.currentSessionId())!))!.saveData;
     const reference = store.getSnapshot().game!;
-    expect(saved).toBe(serializeGame(reference, JSON.parse(saved!).savedAt));
-    const reloaded = new GameStore(defaultContent, storage);
+    expect(saved).toBe(
+      serializeGame(reference, (JSON.parse(saved) as { savedAt: string }).savedAt),
+    );
+    const reloaded = open();
     await reloaded.init();
     expect(advance(reloaded.getSnapshot().game!, 72, defaultContent).state).toEqual(
       advance(reference, 72, defaultContent).state,
@@ -62,7 +137,7 @@ describe('GameStore save and restore', () => {
 
 describe('GameStore story beats', () => {
   it('shows the intro once per new game', async () => {
-    const store = new GameStore(defaultContent, createMemoryStorage());
+    const store = setup().open();
     await store.init();
     store.startNewGame(3, []);
     expect(store.getSnapshot().introPending).toBe(true);
@@ -77,7 +152,7 @@ describe('GameStore story beats', () => {
     g.requestAnimationFrame = () => 1;
     g.cancelAnimationFrame = () => undefined;
     try {
-      const store = new GameStore(defaultContent, createMemoryStorage());
+      const store = setup().open();
       await store.init();
       store.startNewGame(3, []);
       store.setSpeed('normal');
