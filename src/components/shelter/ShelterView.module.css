@@ -84,28 +84,22 @@
   transform-origin: 0 0;
 }
 
-.legL,
-.legR {
-  transform-box: fill-box;
-  transform-origin: 50% 0;
-  animation: stride 0.35s ease-in-out 4 alternate;
+.walk {
+  animation: walk 1.6s steps(20) infinite;
 }
 
-.legR {
-  animation-direction: alternate-reverse;
+.deceased {
+  filter: grayscale(1) brightness(0.75);
+}
+
+@keyframes walk {
+  to {
+    transform: translateX(var(--walk-end));
+  }
 }
 
 .rain {
   animation: rain 0.6s linear infinite;
-}
-
-@keyframes stride {
-  from {
-    transform: rotate(-16deg);
-  }
-  to {
-    transform: rotate(16deg);
-  }
 }
 
 @keyframes breathe {
@@ -129,8 +123,7 @@
   }
 
   .body,
-  .legL,
-  .legR,
+  .walk,
   .rain {
     animation: none;
   }
