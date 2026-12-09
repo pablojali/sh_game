@@ -49,7 +49,9 @@ describe('Forced trips outside', () => {
     expect(s.expedition).not.toBeNull();
     expect(s.resources.foodKcal).toBe(food);
     expect(s.shelter.power.loads.heating).toBe(1);
-    expect(s.shelter.power.demandW).toBe(content.config.shelter.power.essentialsW);
+    // Essentials only, with the lights off.
+    const p = content.config.shelter.power;
+    expect(s.shelter.power.demandW).toBe(p.essentialsW - p.lightsW);
   });
 
   it('comes back after the trip with supplies', () => {

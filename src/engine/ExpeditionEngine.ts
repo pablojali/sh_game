@@ -1,6 +1,7 @@
 import type { ExpeditionOutcome } from '../types/config.types.ts';
 import { injure } from './HumanEngine.ts';
 import { inLockdown, lockdownDays } from './lockdown.ts';
+import { getTimeInfo } from './TimeEngine.ts';
 import type {
   ExpeditionState,
   SimulationContent,
@@ -48,6 +49,16 @@ export function isAway(draft: SimulationState): boolean {
 }
 
 /** Why the survivor cannot choose to go out right now, or null if they can. */
+/**
+ * Past the safe hour to leave today: the trip runs into the dark, and getting hurt or killed is
+ * more likely (`lateRiskMultiplier`).
+ */
+export function lateDeparture(tick: number, content: SimulationContent): boolean {
+  return (
+    getTimeInfo(tick, content.scenario).hourOfDay > content.config.expedition.latestDepartureHour
+  );
+}
+
 export function voluntaryTripBlocker(
   state: SimulationState,
   content: SimulationContent,
@@ -71,6 +82,7 @@ export function departVoluntarily(draft: SimulationState, content: SimulationCon
     reason: 'voluntary',
     departedTick: draft.tick,
     returnTick: draft.tick + hours,
+    ...(lateDeparture(draft.tick, content) ? { late: true } : {}),
   };
   draft.trips.count += 1;
   return [
@@ -96,7 +108,12 @@ export function maybeDepart(
   const reason = supplyShortage(draft, content);
   if (!reason) return [];
   const hours = content.config.expedition.durationHours;
-  draft.expedition = { reason, departedTick: draft.tick, returnTick: draft.tick + hours };
+  draft.expedition = {
+    reason,
+    departedTick: draft.tick,
+    returnTick: draft.tick + hours,
+    ...(lateDeparture(draft.tick, content) ? { late: true } : {}),
+  };
   draft.trips.count += 1;
   const what = reason === 'both' ? 'food and water' : reason;
   return [
@@ -134,6 +151,16 @@ export function outcomeWeights(
     const m = content.config.radio.drops.findMultiplier;
     w.cache *= m;
     w.supplies *= m;
+  }
+  // Out after the safe hour: injury or death become `lateRiskMultiplier` times as likely.
+  if (draft.expedition?.late) {
+    const total = OUTCOMES.reduce((sum, o) => sum + w[o], 0);
+    const danger = w.injured + w.killed;
+    const target = Math.min(0.95, (cfg.lateRiskMultiplier * danger) / total);
+    // Scale the dangers so their share of the total becomes `target`.
+    const k = danger > 0 ? (target * (total - danger)) / ((1 - target) * danger) : 1;
+    w.injured *= k;
+    w.killed *= k;
   }
   return w;
 }

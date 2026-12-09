@@ -89,13 +89,15 @@ export function solarFactor(
 /**
  * Runs generation, load allocation and battery flow for one hour.
  * Loads are served in priority order: essentials → ventilation → heating.
- * While the occupant is outside, only the essentials (lights off, fridge-free) stay on.
+ * While the occupant is outside, only the essentials stay on (no heating); while they sleep or
+ * are out, the lights are off (`lightsW` less).
  */
 export function runPowerSystem(
   draft: SimulationState,
   content: SimulationContent,
   time: TimeInfo,
   occupied = true,
+  lightsOn = occupied,
 ): void {
   const { config, scenario } = content;
   const sh = draft.shelter;
@@ -107,7 +109,7 @@ export function runPowerSystem(
   // Requested loads.
   const ventOn = isOperational(eq.ventilation);
   const requests = {
-    essentials: pcfg.essentialsW,
+    essentials: pcfg.essentialsW - (lightsOn ? 0 : Math.min(pcfg.lightsW, pcfg.essentialsW)),
     ventilation: ventOn ? pcfg.ventilationW[draft.decisions.ventilation] : 0,
     heating: occupied ? config.shelter.thermal.heaterW[draft.decisions.heating] : 0,
   };
@@ -341,7 +343,7 @@ export function performMaintenance(
   const target = draft.decisions.maintenanceTarget;
   const ecfg = content.config.shelter.equipment;
   const sh = draft.shelter;
-  const eff = workEfficiency(work, sh, content, lanternLit(draft));
+  const eff = workEfficiency(work, sh, content, lanternLit(draft, content));
   const logs: LogDraft[] = [];
 
   if (target === 'none') return logs;

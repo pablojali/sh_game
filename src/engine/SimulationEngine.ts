@@ -33,6 +33,7 @@ import {
 } from './HumanEngine.ts';
 import { lockdownDays } from './lockdown.ts';
 import { appendLog, type LogDraft } from './log.ts';
+import { crank, crankBlocker, drainLantern } from './salvage.ts';
 import { summarizeSelection } from './PreparationEngine.ts';
 import { initialStreamState, normalizeSeed, RandomGenerator } from './RandomGenerator.ts';
 import {
@@ -276,6 +277,22 @@ export function takeMedicalUnit(
   return draft;
 }
 
+/**
+ * The player cranks the lantern back to full now. Recorded in the decision history for replays.
+ * Unchanged state if not allowed (see `crankBlocker`).
+ */
+export function crankLantern(state: SimulationState, content: SimulationContent): SimulationState {
+  if (crankBlocker(state, content)) return state;
+  const draft = structuredClone(state);
+  crank(draft, content);
+  const previous = draft.decisionHistory.find((record) => record.tick === draft.tick);
+  draft.decisionHistory = [
+    ...draft.decisionHistory.filter((record) => record.tick !== draft.tick),
+    { ...previous, tick: draft.tick, decisions: { ...draft.decisions }, crankLantern: true },
+  ];
+  return draft;
+}
+
 /** Why the trip's relief crate cannot be claimed now, or null if it can. */
 export function tripBonusBlocker(state: SimulationState): string | null {
   if (state.status !== 'running') return 'The game is over.';
@@ -349,7 +366,7 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
     canWork(human, config);
 
   // 4–5. Electricity and rain.
-  runPowerSystem(draft, content, time, !away);
+  runPowerSystem(draft, content, time, !away, !away && !asleep);
   collectRain(draft, content);
   logs.push(...stepRadio(draft, content, time));
 
@@ -396,6 +413,7 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
   logs.push(...resolveIllness(human));
   logs.push(...applyMedicalCare(draft, content));
   logs.push(...applyWear(draft, content));
+  logs.push(...drainLantern(draft, content));
   if (away && human.alive) logs.push(...maybeReturn(draft, content, rng));
   clampResources(draft, content);
   logs.push(...checkThresholds(draft, content, time));
@@ -507,6 +525,8 @@ export function replay(
   while (state.tick < untilTick && state.status === 'running') {
     const record = byTick.get(state.tick);
     if (record) state = setDecisions(state, record.decisions, content);
+    // Before going out: a lantern can only be cranked at home.
+    if (record?.crankLantern) state = crankLantern(state, content);
     if (record?.goOutside) state = goOutside(state, content);
     for (let i = 0; i < (record?.useMedical ?? 0); i++) state = takeMedicalUnit(state, content);
     if (record?.tripBonus) state = claimTripBonus(state);

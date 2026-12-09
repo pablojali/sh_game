@@ -82,6 +82,20 @@ describe('TimeEngine', () => {
     expect(normal.ticks).toBe(2);
     expect(normal.playback.accumulatorMs).toBeCloseTo(cfg.playback.normal * 0.5);
     expect(ticksForElapsed({ speed: 'normal', accumulatorMs: 0 }, 1e9, cfg, 48).ticks).toBe(48);
+    // Awake in the shelter, hours pass more slowly.
+    expect(cfg.playback.awake).toBeGreaterThan(cfg.playback.normal);
+    const awake = ticksForElapsed(
+      { speed: 'normal', accumulatorMs: 0 },
+      cfg.playback.normal * 1.2,
+      cfg,
+      48,
+      true,
+    );
+    expect(awake.ticks).toBe(0);
+    expect(
+      ticksForElapsed({ speed: 'normal', accumulatorMs: 0 }, cfg.playback.awake, cfg, 48, true)
+        .ticks,
+    ).toBe(1);
   });
 
   it('advances exactly one hour or to the next day', () => {

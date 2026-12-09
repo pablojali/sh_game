@@ -1,5 +1,6 @@
 import {
   lanternLit,
+  lanternOn,
   salvageOf,
   clockView,
   installedEquipment,
@@ -38,8 +39,10 @@ export interface ShelterViewModel {
   generatorRunning: boolean;
   ventilating: boolean;
   powered: boolean;
-  /** The crank lantern found on a trip: none yet, put out, or lit on the desk. */
-  lantern: 'none' | 'out' | 'lit';
+  /** The ceiling lights are on: powered, and the survivor is up and at home. */
+  lightsOn: boolean;
+  /** The crank lantern found on a trip: none yet, put out, lit, or lit but run down. */
+  lantern: 'none' | 'out' | 'lit' | 'dark';
   solarOutput: number;
   occupant: {
     asleep: boolean;
@@ -183,7 +186,14 @@ export function liveShelterModel(
       game.decisions.ventilation !== 'off' &&
       items.ventilation === 'ok',
     powered: sh.power.loads.essentials >= 1,
-    lantern: lanternLit(game) ? 'lit' : salvageOf(sh).lantern ? 'out' : 'none',
+    lightsOn: sh.power.loads.essentials >= 1 && h.alive && !h.asleep && !away,
+    lantern: lanternLit(game, content)
+      ? 'lit'
+      : !salvageOf(sh).lantern
+        ? 'none'
+        : lanternOn(game)
+          ? 'dark'
+          : 'out',
     solarOutput: sh.power.solarW,
     occupant: {
       asleep: h.asleep,
@@ -226,6 +236,7 @@ export function previewShelterModel(
     generatorRunning: false,
     ventilating: purchased.includes('ventilation'),
     powered: true,
+    lightsOn: true,
     lantern: 'none',
     solarOutput: purchased.includes('solarPanels') ? 1 : 0,
     occupant: {

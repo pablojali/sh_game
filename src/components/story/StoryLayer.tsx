@@ -13,6 +13,9 @@ import { TripScreen } from './TripScreen';
 
 const lastSeq = (game: SimulationState) => game.events.at(-1)?.seq ?? 0;
 
+/** How long the survivor takes to climb the ladder and walk off before the trip popups open. */
+const DEPARTURE_MS = 3000;
+
 /**
  * Story popups over the game: the opening sequence of a new game, then radio messages and trips
  * outside as they happen. Playback pauses while a popup is open and resumes when the last closes.
@@ -29,6 +32,17 @@ export function StoryLayer({
   const store = useGameStore();
   const seen = useRef({ seed: game.seed, seq: lastSeq(game) });
   const [queue, setQueue] = useState<EventLogEntry[]>([]);
+  // A trip that starts while watching: the game holds while the survivor climbs out, then the
+  // popups open. (Already outside when the page opened: they open right away.)
+  const trip = game.expedition?.departedTick ?? null;
+  const [walkedOut, setWalkedOut] = useState(trip);
+  const walking = trip !== null && walkedOut !== trip;
+  useEffect(() => {
+    if (!walking) return;
+    store.holdForStory();
+    const id = setTimeout(() => setWalkedOut(trip), DEPARTURE_MS);
+    return () => clearTimeout(id);
+  }, [walking, trip, store]);
 
   useEffect(() => {
     if (seen.current.seed !== game.seed) {
@@ -54,6 +68,8 @@ export function StoryLayer({
       />
     );
   }
+
+  if (walking) return <EventToasts game={game} content={content} />;
 
   const current = queue[0];
   const story = current ? storyFor(current, content) : null;

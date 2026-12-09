@@ -36,6 +36,8 @@ export interface DecisionRecord {
   useMedical?: number;
   /** The player watched the optional video during a trip: a relief crate on the way back. */
   tripBonus?: boolean;
+  /** The player cranked the lantern at this tick. */
+  crankLantern?: boolean;
 }
 
 /** `rescued` counts as a win: the survivor was evacuated before the year was over. */
@@ -66,6 +68,8 @@ export interface ExpeditionState {
   returnTick: number;
   /** A relief crate waits on the way back (the reward of the optional video). */
   bonus?: boolean;
+  /** Left after the safe hour: more likely to get hurt or killed. */
+  late?: boolean;
 }
 
 export interface WeatherState {

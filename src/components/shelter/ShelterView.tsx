@@ -515,10 +515,12 @@ export function ShelterView({
           {/* Lamps */}
           {LAMPS.map((x) => (
             <g key={x}>
-              <title>{m.powered ? 'Lights on' : 'No power for lights'}</title>
+              <title>
+                {m.lightsOn ? 'Lights on' : m.powered ? 'Lights off' : 'No power for lights'}
+              </title>
               <path d={`M${x} 185v14`} stroke="#6c7076" strokeWidth="2.5" />
-              <Tris tris={box(x - 10, 199, 20, 10, m.powered ? C.lamp : '#55575a')} />
-              {m.powered && (
+              <Tris tris={box(x - 10, 199, 20, 10, m.lightsOn ? C.lamp : '#55575a')} />
+              {m.lightsOn && (
                 <polygon
                   points={`${x - 10},209 ${x + 10},209 ${x + 90},${FLOOR} ${x - 90},${FLOOR}`}
                   fill={C.lamp}
@@ -531,7 +533,13 @@ export function ShelterView({
           {/* Crank lantern hung above the bunk, once found on a trip */}
           {m.lantern !== 'none' && (
             <g>
-              <title>{m.lantern === 'lit' ? 'Crank lantern: lit' : 'Crank lantern: out'}</title>
+              <title>
+                {m.lantern === 'lit'
+                  ? 'Crank lantern: lit'
+                  : m.lantern === 'dark'
+                    ? 'Crank lantern: run down, crank it'
+                    : 'Crank lantern: out'}
+              </title>
               <path d="M150 185v13" stroke="#6c7076" strokeWidth="2" />
               <path d="M143 206q7 -12 14 0" fill="none" stroke="#8c9196" strokeWidth="2" />
               <Tris tris={box(141, 204, 18, 4, '#3e4144')} />
@@ -753,7 +761,7 @@ export function ShelterView({
             {`BATTERY ${Math.round(battery * 100)}%`}
           </Label>
 
-          {!m.powered && !preview && (
+          {!m.lightsOn && !preview && (
             <rect
               x={IN.x}
               y={IN.y}
@@ -768,7 +776,7 @@ export function ShelterView({
             <circle
               cx="150"
               cy="216"
-              r={m.powered ? 80 : 170}
+              r={m.lightsOn ? 80 : 170}
               fill="url(#sv-lantern)"
               pointerEvents="none"
             />

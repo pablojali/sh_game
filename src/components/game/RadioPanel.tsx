@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   dropOnDay,
   goOutsideBlocker,
+  lateDeparture,
   inLockdown,
   lockdownDays,
   logTimestamp,
@@ -31,7 +32,11 @@ function tripWarning(game: SimulationState, content: SimulationContent): string 
     hints.push('The radio said the rescue team is in your district today.');
   if (dropOnDay(game.seed, day, content) && known(game.radio.knownDrops))
     hints.push('Supplies were dropped nearby.');
+  const late = lateDeparture(game.tick, content)
+    ? `It is late: past ${String(content.config.expedition.latestDepartureHour)}:00 you will be out after dark, when the ruins are at their most dangerous. Getting hurt or killed is far more likely.`
+    : null;
   return [
+    ...(late ? [late] : []),
     `You will be out among the ruins for about ${String(hours)} hours, with no food or water from the shelter.`,
     ...hints,
     'You may come back with supplies, with nothing, or hurt. You may not come back at all.',
@@ -108,7 +113,7 @@ export function RadioPanel({
         <StoryDialog
           scene="outside"
           kicker={`Day ${String(day + 1)}`}
-          title="Open the hatch?"
+          title={lateDeparture(game.tick, content) ? 'Go out this late?' : 'Open the hatch?'}
           text={tripWarning(game, content)}
           actions={
             <>
@@ -121,7 +126,7 @@ export function RadioPanel({
                   store.goOutside();
                 }}
               >
-                Go outside
+                {lateDeparture(game.tick, content) ? 'Go anyway' : 'Go outside'}
               </Button>
             </>
           }

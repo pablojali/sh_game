@@ -123,8 +123,11 @@ export interface SimulationConfig {
     heating: { value: HeatingLevel; label: string }[];
     ventilation: { value: VentilationLevel; label: string }[];
   };
-  /** Real milliseconds per simulated hour for each playback speed (UI pacing). */
-  playback: Record<'normal', number>;
+  /**
+   * Real milliseconds per simulated hour (UI pacing): `normal` while asleep or outside, `awake`
+   * while the survivor is awake in the shelter (slower, so the day can be followed).
+   */
+  playback: { normal: number; awake: number };
   schedule: {
     bedtimeHour: number;
     sleepHours: Record<SleepPriority, number>;
@@ -268,6 +271,8 @@ export interface SimulationConfig {
     };
     power: {
       essentialsW: number;
+      /** The lights, part of the essentials: off while the survivor sleeps or is out. */
+      lightsW: number;
       ventilationW: Record<VentilationLevel, number>;
       batteryChargeEfficiency: number;
       batterySelfDischargePerDay: number;
@@ -288,6 +293,13 @@ export interface SimulationConfig {
       returnToServiceCondition: number;
       /** Repair efficiency when there is no light (essentials unpowered). */
       darkRepairFactor: number;
+    };
+    /** The crank lantern found on trips: it runs down while lit and is cranked by hand. */
+    lantern: {
+      /** Hours of light from a full crank. */
+      chargeHours: number;
+      /** Fatigue points cranking it costs. */
+      crankFatigue: number;
     };
   };
   structure: {
@@ -332,6 +344,10 @@ export interface SimulationConfig {
     /** …or drinking water falls below this many litres. */
     waterTriggerL: number;
     durationHours: number;
+    /** The latest safe hour of the day to leave on a trip (inclusive). */
+    latestDepartureHour: number;
+    /** Leaving later: getting hurt or killed is this many times as likely. */
+    lateRiskMultiplier: number;
     /** After an empty-handed trip, wait this long before going out again. */
     retryAfterHours: number;
     /** Outcome weights before adjustments (see ExpeditionEngine). */

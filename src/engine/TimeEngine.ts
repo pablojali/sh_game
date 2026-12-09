@@ -97,7 +97,8 @@ export interface PlaybackState {
 export const INITIAL_PLAYBACK: PlaybackState = { speed: 'paused', accumulatorMs: 0 };
 
 /**
- * Converts elapsed real time into a whole number of simulated hours to process.
+ * Converts elapsed real time into a whole number of simulated hours to process. Hours pass more
+ * slowly while the survivor is awake in the shelter (`awake`) than asleep or outside.
  * Paused playback never advances; the frame budget caps catch-up after a stalled tab.
  */
 export function ticksForElapsed(
@@ -105,6 +106,7 @@ export function ticksForElapsed(
   elapsedMs: number,
   config: SimulationConfig,
   maxTicksPerFrame = 48,
+  awake = false,
 ): { ticks: number; playback: PlaybackState } {
   if (playback.speed === 'paused' || elapsedMs <= 0) {
     return {
@@ -115,7 +117,7 @@ export function ticksForElapsed(
       },
     };
   }
-  const msPerHour = config.playback[playback.speed];
+  const msPerHour = awake ? config.playback.awake : config.playback[playback.speed];
   const total = playback.accumulatorMs + elapsedMs;
   const ticks = Math.min(maxTicksPerFrame, Math.floor(total / msPerHour));
   const remainder = ticks === maxTicksPerFrame ? 0 : total - ticks * msPerHour;

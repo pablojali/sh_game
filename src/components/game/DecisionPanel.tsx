@@ -1,4 +1,4 @@
-import { maintenanceSuggestions, salvageOf } from '@/engine';
+import { crankBlocker, lanternCharge, maintenanceSuggestions, salvageOf } from '@/engine';
 import type {
   DailyDecisions,
   MaintenanceTarget,
@@ -65,14 +65,6 @@ export function DecisionPanel({
           disabled={disabled}
         />
         <Segmented
-          label="Sleep"
-          icon="sleep"
-          value={d.sleep}
-          options={opts.sleep}
-          onChange={(sleep) => set({ sleep })}
-          disabled={disabled}
-        />
-        <Segmented
           label="Heating"
           icon="heating"
           value={d.heating}
@@ -80,26 +72,43 @@ export function DecisionPanel({
           onChange={(heating) => set({ heating })}
           disabled={disabled}
         />
-        <Segmented
-          label="Ventilation"
-          icon="fan"
-          value={d.ventilation}
-          options={opts.ventilation}
-          onChange={(ventilation) => set({ ventilation })}
-          disabled={disabled || !game.shelter.equipment.ventilation.installed}
-        />
-        {salvageOf(game.shelter).lantern && (
+        {/* Only orders for equipment the shelter has. */}
+        {game.shelter.equipment.ventilation.installed && (
           <Segmented
-            label="Lantern"
-            icon="power"
-            value={d.lantern === false ? 'off' : 'on'}
-            options={[
-              { value: 'on', label: 'Lit' },
-              { value: 'off', label: 'Out' },
-            ]}
-            onChange={(v) => set({ lantern: v === 'on' })}
+            label="Ventilation"
+            icon="fan"
+            value={d.ventilation}
+            options={opts.ventilation}
+            onChange={(ventilation) => set({ ventilation })}
             disabled={disabled}
           />
+        )}
+        {salvageOf(game.shelter).lantern && (
+          <div className={styles.lantern}>
+            <Segmented
+              label={`Lantern · ${String(Math.ceil(lanternCharge(game.shelter, content)))} h left`}
+              icon="power"
+              value={d.lantern === false ? 'off' : 'on'}
+              options={[
+                { value: 'on', label: 'Lit' },
+                { value: 'off', label: 'Out' },
+              ]}
+              onChange={(v) => set({ lantern: v === 'on' })}
+              disabled={disabled}
+            />
+            <button
+              type="button"
+              className={styles.crank}
+              disabled={disabled || crankBlocker(game, content) !== null}
+              title={
+                crankBlocker(game, content) ??
+                `Crank it back to ${String(content.config.shelter.lantern.chargeHours)} hours of light (a little tiring).`
+              }
+              onClick={() => store.crankLantern()}
+            >
+              Crank
+            </button>
+          </div>
         )}
       </div>
       <label className={styles.label} title="2 hours each morning">
