@@ -88,7 +88,7 @@ function limb(p: Pt, q: Pt, w1: number, w2: number, col: string, seed: number): 
 
 /* ------------------------------------------------------------------ people */
 
-export type Pose = 'stand' | 'reach' | 'carry';
+export type Pose = 'stand' | 'reach' | 'carry' | 'sit' | 'walk' | 'wave' | 'kneel' | 'slump';
 interface Joints {
   hip: readonly [Pt, Pt];
   knee: readonly [Pt, Pt];
@@ -96,6 +96,8 @@ interface Joints {
   sh: readonly [Pt, Pt];
   el: readonly [Pt, Pt];
   wr: readonly [Pt, Pt];
+  /** How far the upper body (drawn in its standing frame, arms included) sinks: sitting, kneeling. */
+  drop?: number;
 }
 const LEGS = {
   hip: [
@@ -156,6 +158,139 @@ const POSES: Record<Pose, Joints> = {
       [-20, -98],
       [20, -98],
     ],
+  },
+  sit: {
+    hip: [
+      [-11, -70],
+      [11, -70],
+    ],
+    knee: [
+      [-15, -64],
+      [15, -64],
+    ],
+    ankle: [
+      [-15, -15],
+      [15, -15],
+    ],
+    sh: [
+      [-26, -147],
+      [26, -147],
+    ],
+    el: [
+      [-34, -112],
+      [34, -112],
+    ],
+    wr: [
+      [-16, -104],
+      [16, -104],
+    ],
+    drop: 28,
+  },
+  walk: {
+    hip: [
+      [-10, -96],
+      [10, -96],
+    ],
+    knee: [
+      [-22, -56],
+      [12, -52],
+    ],
+    ankle: [
+      [-32, -18],
+      [6, -15],
+    ],
+    sh: [
+      [-26, -147],
+      [26, -147],
+    ],
+    el: [
+      [-22, -114],
+      [38, -116],
+    ],
+    wr: [
+      [-10, -86],
+      [50, -90],
+    ],
+  },
+  wave: {
+    hip: [
+      [-11, -96],
+      [11, -96],
+    ],
+    knee: [
+      [-13, -54],
+      [13, -54],
+    ],
+    ankle: [
+      [-13, -15],
+      [13, -15],
+    ],
+    sh: [
+      [-26, -147],
+      [26, -147],
+    ],
+    el: [
+      [-36, -114],
+      [48, -176],
+    ],
+    wr: [
+      [-41, -84],
+      [56, -206],
+    ],
+  },
+  kneel: {
+    hip: [
+      [-11, -62],
+      [11, -62],
+    ],
+    knee: [
+      [-14, -16],
+      [14, -16],
+    ],
+    ankle: [
+      [-14, -8],
+      [14, -8],
+    ],
+    sh: [
+      [-26, -147],
+      [26, -147],
+    ],
+    el: [
+      [-34, -112],
+      [34, -112],
+    ],
+    wr: [
+      [-30, -84],
+      [30, -84],
+    ],
+    drop: 34,
+  },
+  slump: {
+    hip: [
+      [-11, -62],
+      [11, -62],
+    ],
+    knee: [
+      [-14, -16],
+      [14, -16],
+    ],
+    ankle: [
+      [-14, -8],
+      [14, -8],
+    ],
+    sh: [
+      [-26, -147],
+      [26, -147],
+    ],
+    el: [
+      [-30, -110],
+      [30, -110],
+    ],
+    wr: [
+      [-22, -80],
+      [22, -80],
+    ],
+    drop: 40,
   },
 };
 
@@ -220,7 +355,9 @@ export const RESCUER: Outfit = {
 export interface PersonTris {
   legL: Tri[];
   legR: Tri[];
+  /** Upper body, to be drawn shifted down by `drop`. */
   body: Tri[];
+  drop: number;
 }
 
 export function personTris(o: Outfit, pose: Pose = 'stand', seed = 3): PersonTris {
@@ -537,7 +674,7 @@ export function personTris(o: Outfit, pose: Pose = 'stand', seed = 3): PersonTri
       ...box(-18, -206, 36, 4, '#22252a'),
     );
   }
-  return { legL, legR, body };
+  return { legL, legR, body, drop: p.drop ?? 0 };
 }
 
 /** Greys out an outfit (the deceased). */
@@ -553,3 +690,191 @@ export function greyed(o: Outfit): Outfit {
     Object.entries(o).map(([k, v]) => [k, typeof v === 'string' && v.startsWith('#') ? g(v) : v]),
   ) as unknown as Outfit;
 }
+
+/**
+ * Someone asleep on their side, seen side-on: head at the left, knees a little drawn up. Local
+ * frame: the mattress is y = 0 and the figure runs from x = 0 (top of the head) to about x = 205.
+ */
+export function sleeperTris(o: Outfit, blanket?: string): Tri[] {
+  const hc = o.hatColor ?? '#3b3f47';
+  const t: Tri[] = [
+    // Legs (drawn first: the blanket and the torso overlap them).
+    ...limb([112, -22], [152, -30], 11, 9, o.pants, 700),
+    ...limb([152, -30], [186, -12], 9, 8, o.pants, 706),
+    ...facet(
+      [
+        [182, -22],
+        [198, -24],
+        [204, -4],
+        [184, -2],
+      ],
+      o.boot,
+      0.1,
+      712,
+    ),
+    ...box(200, -24, 5, 22, o.sole),
+    // Torso, back to the room.
+    ...facet(
+      [
+        [38, -6],
+        [36, -38],
+        [58, -46],
+        [100, -42],
+        [120, -34],
+        [120, -4],
+      ],
+      o.jacket,
+      0.18,
+      720,
+    ),
+    ...box(36, -40, 10, 30, o.collar),
+    // Head on the pillow.
+    ...facet(
+      [
+        [6, -12],
+        [4, -28],
+        [14, -40],
+        [28, -40],
+        [36, -30],
+        [36, -12],
+        [24, -4],
+      ],
+      o.skin,
+      0.15,
+      730,
+    ),
+  ];
+  if (o.hat === 'beanie' || o.hat === undefined) {
+    t.push(
+      ...facet(
+        [
+          [2, -26],
+          [6, -38],
+          [16, -44],
+          [26, -42],
+          [24, -32],
+          [10, -24],
+        ],
+        hc,
+        0.12,
+        740,
+      ),
+    );
+  }
+  // Arm folded toward the face.
+  t.push(
+    ...limb([62, -32], [56, -12], 8, 7, shade(o.jacket, 0.9), 750),
+    ...limb([56, -12], [36, -14], 7, 6, shade(o.jacket, 0.9), 756),
+    ...facet(
+      [
+        [28, -20],
+        [38, -20],
+        [38, -9],
+        [28, -9],
+      ],
+      o.glove,
+      0.05,
+      762,
+    ),
+  );
+  if (blanket) {
+    t.push(
+      ...facet(
+        [
+          [66, -46],
+          [104, -46],
+          [146, -42],
+          [176, -32],
+          [200, -20],
+          [206, -2],
+          [66, 0],
+        ],
+        blanket,
+        0.2,
+        770,
+      ),
+      ...box(62, -48, 12, 48, shade(blanket, 1.15)),
+    );
+  }
+  return t;
+}
+
+/* ---------------------------------------------------------------- vehicles */
+
+/** Rescue helicopter, centred on the cabin. */
+export const HELI: Tri[] = [
+  ...facet(
+    [
+      [-30, -2],
+      [-18, -14],
+      [14, -14],
+      [26, -4],
+      [24, 8],
+      [-26, 8],
+    ],
+    '#c9372f',
+    0.15,
+    900,
+  ),
+  ...facet(
+    [
+      [8, -12],
+      [20, -12],
+      [24, -3],
+      [10, -3],
+    ],
+    '#8fb6c9',
+    0.05,
+    910,
+  ),
+  ...box(24, -6, 40, 5, '#a92c25'),
+  ...box(60, -14, 5, 14, '#a92c25'),
+  ...box(-46, -20, 92, 3, '#3b3f47'),
+  ...box(-2, -18, 4, 5, '#3b3f47'),
+  ...box(-22, 12, 44, 3, '#3b3f47'),
+  ...box(-16, 8, 3, 5, '#3b3f47'),
+  ...box(12, 8, 3, 5, '#3b3f47'),
+];
+
+/** Army truck, rear at x = 0, wheels on y = 0. */
+export const TRUCK: Tri[] = [
+  ...box(0, -34, 70, 26, '#56603e'),
+  ...facet(
+    [
+      [0, -40],
+      [70, -40],
+      [66, -34],
+      [4, -34],
+    ],
+    '#4a5236',
+    0.05,
+    920,
+  ),
+  ...box(72, -30, 34, 22, '#4f5939'),
+  ...facet(
+    [
+      [80, -30],
+      [100, -30],
+      [104, -20],
+      [80, -20],
+    ],
+    '#8fb6c9',
+    0.05,
+    930,
+  ),
+  ...[14, 52, 90].flatMap((x) =>
+    facet(
+      [
+        [x - 8, -8],
+        [x, -14],
+        [x + 8, -8],
+        [x + 8, 0],
+        [x, 4],
+        [x - 8, 0],
+      ],
+      '#26282d',
+      0.1,
+      940 + x,
+    ),
+  ),
+];

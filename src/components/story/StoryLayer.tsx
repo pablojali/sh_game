@@ -9,6 +9,7 @@ import { storyFor } from './eventStory';
 import { EventToasts } from './EventToasts';
 import { IntroSequence } from './IntroSequence';
 import { StoryDialog } from './StoryDialog';
+import { TripScreen } from './TripScreen';
 
 const lastSeq = (game: SimulationState) => game.events.at(-1)?.seq ?? 0;
 
@@ -67,6 +68,9 @@ export function StoryLayer({
   return (
     <>
       <EventToasts game={game} content={content} />
+      {!story && game.expedition && game.status === 'running' && (
+        <TripScreen key={game.expedition.departedTick} game={game} />
+      )}
       {story && (
         <StoryDialog
           {...dialogProps}

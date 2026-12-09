@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { outcomeWeights } from '../ExpeditionEngine.ts';
 import { rescueSweeps, supplyDrops } from '../RadioEngine.ts';
-import { goOutside, goOutsideBlocker, replay } from '../SimulationEngine.ts';
+import { claimTripBonus, goOutside, goOutsideBlocker, replay } from '../SimulationEngine.ts';
 import { newGame, quietContent, run } from './helpers.ts';
 
 const content = quietContent();
@@ -83,6 +83,19 @@ describe('Going outside by choice', () => {
       content,
     );
     expect(replayed).toEqual(later);
+  });
+
+  it('replays a trip with the relief crate claimed', () => {
+    const s0 = runTo(newGame([...KIT], {}, content, 3), 2, 10);
+    const out = run(claimTripBonus(goOutside(s0, content)), 30, content);
+    expect(out.events.some((e) => e.message.includes('relief crate'))).toBe(true);
+    const replayed = replay(
+      { seed: 3, purchased: [...KIT] },
+      out.decisionHistory,
+      out.tick,
+      content,
+    );
+    expect(replayed).toEqual(out);
   });
 
   it('is not allowed at night or while already outside', () => {

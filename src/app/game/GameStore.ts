@@ -4,6 +4,7 @@ import {
   advanceHour,
   createGame,
   deserializeGame,
+  claimTripBonus,
   goOutside,
   INITIAL_PLAYBACK,
   serializeGame,
@@ -148,6 +149,20 @@ export class GameStore {
     const game = this.#snapshot.game;
     if (!game) return;
     this.#set({ game: goOutside(game, this.#content) });
+  }
+
+  /** The optional video was watched: a relief crate waits on the way back from this trip. */
+  claimTripBonus(): void {
+    const game = this.#snapshot.game;
+    if (!game) return;
+    this.#set({ game: claimTripBonus(game) });
+  }
+
+  /** The trip screen is done: let the trip play out, even if the player had paused before. */
+  resumeTrip(): void {
+    this.releaseStory();
+    if (this.#snapshot.playback.speed === 'paused' && this.#snapshot.game?.status === 'running')
+      this.setSpeed('normal');
   }
 
   /** Uses one medical unit now, if anything needs it. */

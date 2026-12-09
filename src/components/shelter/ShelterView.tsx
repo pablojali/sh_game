@@ -11,6 +11,9 @@ import {
   shade,
   SOLDIER,
   SURVIVOR,
+  HELI,
+  sleeperTris,
+  TRUCK,
   type Outfit,
   type Pose,
   type Tri,
@@ -187,82 +190,6 @@ const WATER_SLOTS = 12;
 
 /* -------------------------------------------------------------- vehicles */
 
-const HELI: Tri[] = [
-  ...facet(
-    [
-      [-30, -2],
-      [-18, -14],
-      [14, -14],
-      [26, -4],
-      [24, 8],
-      [-26, 8],
-    ],
-    '#c9372f',
-    0.15,
-    900,
-  ),
-  ...facet(
-    [
-      [8, -12],
-      [20, -12],
-      [24, -3],
-      [10, -3],
-    ],
-    '#8fb6c9',
-    0.05,
-    910,
-  ),
-  ...box(24, -6, 40, 5, '#a92c25'),
-  ...box(60, -14, 5, 14, '#a92c25'),
-  ...box(-46, -20, 92, 3, '#3b3f47'),
-  ...box(-2, -18, 4, 5, '#3b3f47'),
-  ...box(-22, 12, 44, 3, '#3b3f47'),
-  ...box(-16, 8, 3, 5, '#3b3f47'),
-  ...box(12, 8, 3, 5, '#3b3f47'),
-];
-
-const TRUCK: Tri[] = [
-  ...box(0, -34, 70, 26, '#56603e'),
-  ...facet(
-    [
-      [0, -40],
-      [70, -40],
-      [66, -34],
-      [4, -34],
-    ],
-    '#4a5236',
-    0.05,
-    920,
-  ),
-  ...box(72, -30, 34, 22, '#4f5939'),
-  ...facet(
-    [
-      [80, -30],
-      [100, -30],
-      [104, -20],
-      [80, -20],
-    ],
-    '#8fb6c9',
-    0.05,
-    930,
-  ),
-  ...[14, 52, 90].flatMap((x) =>
-    facet(
-      [
-        [x - 8, -8],
-        [x, -14],
-        [x + 8, -8],
-        [x + 8, 0],
-        [x, 4],
-        [x - 8, 0],
-      ],
-      '#26282d',
-      0.1,
-      940 + x,
-    ),
-  ),
-];
-
 /* -------------------------------------------------------------- pieces */
 
 function statusOpacity(status: ItemStatus): number {
@@ -300,6 +227,19 @@ function Item({
               : ''}
       </title>
       {children}
+      {status === 'failed' && !preview && (
+        <g transform={`translate(${failX} ${failY - 12})`} fill="#5f6166" pointerEvents="none">
+          {[0, 1, 2].map((i) => (
+            <circle
+              key={i}
+              cx={(i - 1) * 5}
+              r={6 + i * 2}
+              className={styles.puff}
+              style={{ animationDelay: `${i * 0.8}s` }}
+            />
+          ))}
+        </g>
+      )}
       {status === 'failed' && (
         <g transform={`translate(${failX} ${failY})`}>
           <circle r="11" fill={C.danger} />
@@ -343,7 +283,10 @@ function Figure({
   const t = personTris(outfit, pose, seed);
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
-      <Tris tris={[...t.legL, ...t.legR, ...t.body]} />
+      <Tris tris={[...t.legL, ...t.legR]} />
+      <g transform={`translate(0 ${t.drop})`}>
+        <Tris tris={t.body} />
+      </g>
     </g>
   );
 }
@@ -412,422 +355,447 @@ export function ShelterView({
           opacity={phase === 'day' ? 0.65 : 0.45}
         />
       )}
-      <Tris tris={RUINS_BY_PHASE[phase]} />
-      <Tris tris={EARTH} />
+      {/* Everything on and under the ground shakes when a quake hits (the class alternates so each
+          new shock restarts the animation). */}
+      <g className={m.quakeSeq > 0 ? (m.quakeSeq % 2 ? styles.quakeA : styles.quakeB) : undefined}>
+        <Tris tris={RUINS_BY_PHASE[phase]} />
+        <Tris tris={EARTH} />
 
-      {m.raining && (
-        <g className={styles.rain} stroke="#7d8b98" strokeWidth="1.5" opacity="0.7">
-          <title>Raining</title>
-          {Array.from({ length: 36 }, (_, i) => (
-            <path key={i} d={`M${i * 27 + 8} ${(i * 37) % 70}l-6 14`} />
-          ))}
-        </g>
-      )}
-
-      {/* Surface hatch */}
-      <g>
-        <title>{hatchOpen ? 'Hatch open' : 'Hatch'}</title>
-        <Tris tris={box(178, 100, 36, 8, '#55595d')} />
-        <g transform={hatchOpen ? 'rotate(-60 176 100)' : undefined}>
-          <Tris tris={box(174, 94, 44, 8, '#6b6f73')} />
-        </g>
-      </g>
-
-      {/* Solar array */}
-      <Item status={it.solarPanels} preview={preview} label="Solar panels" failX={890} failY={62}>
-        {[700, 760, 820].map((x, i) => (
-          <g key={x}>
-            <Tris tris={box(x + 24, 94, 5, 14, '#3a3d40')} />
-            <Tris
-              tris={facet(
-                [
-                  [x, 96],
-                  [x + 16, 72],
-                  [x + 56, 72],
-                  [x + 40, 96],
-                ],
-                m.solarOutput > 0 && it.solarPanels === 'ok' ? '#2f4f74' : '#2b3138',
-                0.1,
-                300 + i * 7,
-              )}
-            />
+        {m.raining && (
+          <g className={styles.rain} stroke="#7d8b98" strokeWidth="1.5" opacity="0.7">
+            <title>Raining</title>
+            {Array.from({ length: 36 }, (_, i) => (
+              <path key={i} d={`M${i * 27 + 8} ${(i * 37) % 70}l-6 14`} />
+            ))}
           </g>
-        ))}
-        {!preview && (
-          <path
-            d={`M770 ${GROUND_Y}V${IN.y - 20}`}
-            stroke="#55585b"
-            strokeWidth="3"
-            strokeDasharray="6 4"
-          />
         )}
-      </Item>
 
-      {/* Rain collector on the surface */}
-      <Item
-        status={it.rainCollector}
-        preview={preview}
-        label="Rain collector"
-        failX={604}
-        failY={70}
-      >
-        <Tris tris={[...box(566, 94, 6, 14, '#4a565e'), ...box(590, 94, 6, 14, '#4a565e')]} />
-        <Tris
-          tris={facet(
-            [
-              [550, 80],
-              [610, 80],
-              [596, 96],
-              [564, 96],
-            ],
-            '#5d6b74',
-            0.1,
-            330,
-          )}
-        />
-      </Item>
-
-      {/* Ventilation stack */}
-      <Item
-        status={it.ventilation}
-        preview={preview}
-        label="Ventilation system"
-        failX={524}
-        failY={70}
-      >
-        <Tris
-          tris={[
-            ...box(492, 66, 16, 104, '#4c5054'),
-            ...facet(
-              [
-                [484, 66],
-                [516, 66],
-                [510, 56],
-                [490, 56],
-              ],
-              '#6b6f73',
-              0.1,
-              340,
-            ),
-          ]}
-        />
-      </Item>
-
-      {/* Visitors on the surface */}
-      {m.rescueNearby && m.arrival === 'none' && (
-        <g className={styles.heli}>
-          <title>Rescue helicopter</title>
-          <Tris tris={HELI} />
-        </g>
-      )}
-      {m.arrival === 'army' && (
+        {/* Surface hatch */}
         <g>
-          <title>Army rescue team at the hatch</title>
-          <g transform={`translate(256 ${GROUND_Y - 2})`}>
-            <Tris tris={TRUCK} />
+          <title>{hatchOpen ? 'Hatch open' : 'Hatch'}</title>
+          <Tris tris={box(178, 100, 36, 8, '#55595d')} />
+          <g transform={hatchOpen ? 'rotate(-60 176 100)' : undefined}>
+            <Tris tris={box(174, 94, 44, 8, '#6b6f73')} />
           </g>
-          <Figure outfit={SOLDIER} x={234} y={GROUND_Y - 2} scale={0.34} seed={11} />
-          <Figure outfit={SOLDIER} x={150} y={GROUND_Y - 2} scale={0.34} seed={12} />
         </g>
-      )}
-      {m.arrival === 'helicopter' && (
-        <g>
-          <title>Rescue helicopter landed</title>
-          <g transform={`translate(330 ${GROUND_Y - 18}) scale(1.3)`}>
-            <Tris tris={HELI} />
-          </g>
-          <Figure outfit={RESCUER} x={250} y={GROUND_Y - 2} scale={0.34} seed={13} />
-        </g>
-      )}
 
-      {/* Bunker */}
-      <Tris tris={SHELL} />
-      <g clipPath="url(#sv-in)">
-        {cold > 0 && (
-          <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} fill={C.water} opacity={cold} />
-        )}
-        {warm > 0 && (
-          <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} fill="#c26a2a" opacity={warm} />
-        )}
-
-        {/* Feeds through the roof: solar cable, rain pipe, exhaust, air */}
-        {it.rainCollector !== 'absent' && (
-          <path d={`M580 ${IN.y}V214`} stroke={C.waterLight} strokeWidth="3" opacity="0.6" />
-        )}
-
-        <Tris tris={FURNITURE} />
-        {!(m.occupant.asleep || !m.occupant.alive) && <Tris tris={PILLOW} />}
-
-        {/* Lamps */}
-        {LAMPS.map((x) => (
-          <g key={x}>
-            <title>{m.powered ? 'Lights on' : 'No power for lights'}</title>
-            <path d={`M${x} 185v14`} stroke="#6c7076" strokeWidth="2.5" />
-            <Tris tris={box(x - 10, 199, 20, 10, m.powered ? C.lamp : '#55575a')} />
-            {m.powered && (
-              <polygon
-                points={`${x - 10},209 ${x + 10},209 ${x + 90},${FLOOR} ${x - 90},${FLOOR}`}
-                fill={C.lamp}
-                opacity="0.08"
-              />
-            )}
-          </g>
-        ))}
-
-        {/* Radio on the desk */}
-        <Item status={it.radio} preview={preview} label="Radio" failX={300} failY={FLOOR - 96}>
-          <Tris tris={box(252, FLOOR - 82, 38, 26, C.steel)} />
-          <Tris
-            tris={box(
-              257,
-              FLOOR - 77,
-              16,
-              8,
-              m.radio === 'live' ? '#c8d98a' : m.radio === 'on' ? '#5f7a4f' : '#2f3a2c',
-            )}
-          />
-          <path d={`M286 ${FLOOR - 82}l12-24`} stroke="#8c9196" strokeWidth="2.5" />
-          {m.radio === 'live' && (
-            <path
-              d={`M304 ${FLOOR - 108}l8 6-8 6M312 ${FLOOR - 114}l12 12-12 12`}
-              stroke={C.accent}
-              strokeWidth="2.5"
-              fill="none"
-              className={styles.blink}
-            />
-          )}
-        </Item>
-
-        {/* Medical cabinet on the wall */}
-        <Item
-          status={it.medicalSupplies}
-          preview={preview}
-          label="Medical supplies"
-          failX={282}
-          failY={222}
-        >
-          <Tris tris={box(234, 218, 46, 36, '#d8d4cc')} />
-          <Tris tris={[...box(254, 224, 6, 24, C.danger), ...box(245, 233, 24, 6, C.danger)]} />
-          <rect x="234" y="257" width={46 * m.levels.medical} height="4" fill={C.good} />
-        </Item>
-
-        {/* Stores */}
-        <g>
-          <title>Food stores</title>
-          {Array.from({ length: food }, (_, i) => {
-            const row = Math.floor(i / 8);
-            const y = [FLOOR - 52, FLOOR - 96, FLOOR - 140][row] ?? FLOOR - 52;
-            return (
+        {/* Solar array */}
+        <Item status={it.solarPanels} preview={preview} label="Solar panels" failX={890} failY={62}>
+          {[700, 760, 820].map((x, i) => (
+            <g key={x}>
+              <Tris tris={box(x + 24, 94, 5, 14, '#3a3d40')} />
               <Tris
-                key={i}
-                tris={box(
-                  338 + (i % 8) * 23,
-                  y - 20,
-                  17,
-                  20,
-                  FOOD_COLORS[(i * 7) % 3] ?? '#7b8a5a',
+                tris={facet(
+                  [
+                    [x, 96],
+                    [x + 16, 72],
+                    [x + 56, 72],
+                    [x + 40, 96],
+                  ],
+                  m.solarOutput > 0 && it.solarPanels === 'ok' ? '#2f4f74' : '#2b3138',
+                  0.1,
+                  300 + i * 7,
                 )}
               />
-            );
-          })}
-        </g>
-        <Label x={428} y={232}>
-          STORES
-        </Label>
-        <Item
-          status={it.ventilation}
-          preview={preview}
-          label="Ventilation fan"
-          failX={520}
-          failY={212}
-        >
-          <g transform="translate(500 224)">
-            <Tris
-              tris={facet(
-                [
-                  [-15, -9],
-                  [0, -17],
-                  [15, -9],
-                  [15, 9],
-                  [0, 17],
-                  [-15, 9],
-                ],
-                '#3e4246',
-                0.1,
-                360,
-              )}
-            />
-            <g className={m.ventilating ? styles.spin : undefined}>
-              <path
-                d="M0 -2c-2-7 0-11 5-11 2 4-1 9-5 11zM2 2c7-1 10 3 8 8-5 1-8-3-8-8zM-2 2c-4 5-10 6-11 2 1-5 7-5 11-2z"
-                fill={C.text}
-              />
             </g>
-          </g>
+          ))}
+          {!preview && (
+            <path
+              d={`M770 ${GROUND_Y}V${IN.y - 20}`}
+              stroke="#55585b"
+              strokeWidth="3"
+              strokeDasharray="6 4"
+            />
+          )}
         </Item>
 
-        {/* Water */}
-        <g>
-          <title>Drinking water</title>
-          {Array.from({ length: water }, (_, i) => {
-            const x = 566 + (i % 4) * 36;
-            const y = FLOOR - Math.floor(i / 4) * 42 - 36;
-            return (
-              <g key={i}>
-                <Tris
-                  tris={facet(
-                    [
-                      [x, y + 4],
-                      [x + 15, y],
-                      [x + 30, y + 4],
-                      [x + 30, y + 36],
-                      [x, y + 36],
-                    ],
-                    C.water,
-                    0.12,
-                    500 + i * 5,
-                  )}
-                />
-              </g>
-            );
-          })}
-        </g>
-        <Item status={it.rainCollector} preview={preview} label="Rain tank" failX={652} failY={214}>
+        {/* Rain collector on the surface */}
+        <Item
+          status={it.rainCollector}
+          preview={preview}
+          label="Rain collector"
+          failX={604}
+          failY={70}
+        >
+          <Tris tris={[...box(566, 94, 6, 14, '#4a565e'), ...box(590, 94, 6, 14, '#4a565e')]} />
           <Tris
             tris={facet(
               [
-                [566, 216],
-                [640, 216],
-                [646, 230],
-                [640, 244],
-                [566, 244],
-                [560, 230],
+                [550, 80],
+                [610, 80],
+                [596, 96],
+                [564, 96],
               ],
-              '#2c4152',
+              '#5d6b74',
               0.1,
-              380,
+              330,
             )}
           />
-          {m.raining && it.rainCollector === 'ok' && (
-            <circle className={styles.drip} cx="604" cy="250" r="2.5" fill={C.waterLight} />
-          )}
         </Item>
-        <Label x={690} y={232}>
-          WATER
-        </Label>
 
-        {/* Power room */}
-        <g>
-          <title>Base battery</title>
-          <Tris tris={box(744, FLOOR - 96, 48, 96, '#3a3e42')} />
-          {[0, 1, 2].map((i) => (
-            <g key={i}>
-              <Tris tris={box(750, FLOOR - 88 + i * 30, 36, 22, '#4c5156')} />
-              <rect
-                x="776"
-                y={FLOOR - 81 + i * 30}
-                width="5"
-                height="5"
-                fill={battery > (2 - i) / 3 ? C.good : C.danger}
-              />
-            </g>
-          ))}
-        </g>
+        {/* Ventilation stack */}
         <Item
-          status={it.batteryStorage}
+          status={it.ventilation}
           preview={preview}
-          label="Battery storage"
-          failX={822}
-          failY={FLOOR - 104}
-        >
-          <Tris tris={box(798, FLOOR - 96, 48, 96, '#33383d')} />
-          {[0, 1, 2].map((i) => (
-            <g key={i}>
-              <Tris tris={box(804, FLOOR - 88 + i * 30, 36, 22, '#454b51')} />
-              <rect
-                x="830"
-                y={FLOOR - 81 + i * 30}
-                width="5"
-                height="5"
-                fill={battery > (2 - i) / 3 ? C.good : C.danger}
-              />
-            </g>
-          ))}
-        </Item>
-        <Item
-          status={it.backupGenerator}
-          preview={preview}
-          label="Backup generator"
-          failX={880}
-          failY={FLOOR - 66}
+          label="Ventilation system"
+          failX={524}
+          failY={70}
         >
           <Tris
             tris={[
-              ...box(852, FLOOR - 50, 52, 50, '#6b5a2c'),
-              ...box(888, FLOOR - 64, 8, 14, '#3a3d40'),
+              ...box(492, 66, 16, 104, '#4c5054'),
+              ...facet(
+                [
+                  [484, 66],
+                  [516, 66],
+                  [510, 56],
+                  [490, 56],
+                ],
+                '#6b6f73',
+                0.1,
+                340,
+              ),
             ]}
           />
-          <circle
-            cx="866"
-            cy={FLOOR - 36}
-            r="3.5"
-            fill={m.generatorRunning ? C.accent : '#2a2e33'}
-          />
-          <path d={`M892 ${FLOOR - 64}V${IN.y}`} stroke="#55585b" strokeWidth="5" />
         </Item>
-        <rect x="744" y="238" width="160" height="7" fill="#2a2e33" />
-        <rect x="744" y="238" width={160 * battery} height="7" fill={batteryColor} />
-        <Label x={824} y={230}>
-          {`BATTERY ${Math.round(battery * 100)}%`}
-        </Label>
 
-        {!m.powered && !preview && (
-          <rect
-            x={IN.x}
-            y={IN.y}
-            width={IN.w}
-            height={IN.h}
-            fill="#000"
-            opacity="0.3"
-            pointerEvents="none"
-          />
+        {/* Visitors on the surface */}
+        {m.rescueNearby && m.arrival === 'none' && (
+          <g className={styles.heli}>
+            <title>Rescue helicopter</title>
+            <Tris tris={HELI} />
+          </g>
+        )}
+        {m.arrival === 'army' && (
+          <g>
+            <title>Army rescue team at the hatch</title>
+            <g transform={`translate(256 ${GROUND_Y - 2})`}>
+              <Tris tris={TRUCK} />
+            </g>
+            <Figure outfit={SOLDIER} x={234} y={GROUND_Y - 2} scale={0.34} seed={11} />
+            <Figure outfit={SOLDIER} x={150} y={GROUND_Y - 2} scale={0.34} seed={12} />
+          </g>
+        )}
+        {m.arrival === 'helicopter' && (
+          <g>
+            <title>Rescue helicopter landed</title>
+            <g transform={`translate(330 ${GROUND_Y - 18}) scale(1.3)`}>
+              <Tris tris={HELI} />
+            </g>
+            <Figure outfit={RESCUER} x={250} y={GROUND_Y - 2} scale={0.34} seed={13} />
+          </g>
         )}
 
-        {/* Damage and atmosphere */}
-        {CRACKS.slice(0, crackCount).map((d) => (
-          <path key={d} d={d} fill="none" stroke="#0b0c0d" strokeWidth="3" strokeLinejoin="round">
-            <title>Structural damage</title>
-          </path>
-        ))}
-        {m.humidity > 75 &&
-          [100, 180, 420, 520, 640, 860].map((x) => (
-            <circle key={x} cx={x} cy={IN.y + 10} r="2.2" fill={C.waterLight} opacity="0.7" />
+        {/* Bunker */}
+        <Tris tris={SHELL} />
+        <g clipPath="url(#sv-in)">
+          {cold > 0 && (
+            <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} fill={C.water} opacity={cold} />
+          )}
+          {warm > 0 && (
+            <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} fill="#c26a2a" opacity={warm} />
+          )}
+
+          {/* Feeds through the roof: solar cable, rain pipe, exhaust, air */}
+          {it.rainCollector !== 'absent' && (
+            <path d={`M580 ${IN.y}V214`} stroke={C.waterLight} strokeWidth="3" opacity="0.6" />
+          )}
+
+          <Tris tris={FURNITURE} />
+          {!(m.occupant.asleep || !m.occupant.alive) && <Tris tris={PILLOW} />}
+
+          {/* Lamps */}
+          {LAMPS.map((x) => (
+            <g key={x}>
+              <title>{m.powered ? 'Lights on' : 'No power for lights'}</title>
+              <path d={`M${x} 185v14`} stroke="#6c7076" strokeWidth="2.5" />
+              <Tris tris={box(x - 10, 199, 20, 10, m.powered ? C.lamp : '#55575a')} />
+              {m.powered && (
+                <polygon
+                  points={`${x - 10},209 ${x + 10},209 ${x + 90},${FLOOR} ${x - 90},${FLOOR}`}
+                  fill={C.lamp}
+                  opacity="0.08"
+                />
+              )}
+            </g>
           ))}
-        {haze > 0 && (
-          <rect
-            x={IN.x}
-            y={IN.y}
-            width={IN.w}
-            height={IN.h}
-            fill="#8a8f96"
-            opacity={haze}
-            pointerEvents="none"
-          />
+
+          {/* Radio on the desk */}
+          <Item status={it.radio} preview={preview} label="Radio" failX={300} failY={FLOOR - 96}>
+            <Tris tris={box(252, FLOOR - 82, 38, 26, C.steel)} />
+            <Tris
+              tris={box(
+                257,
+                FLOOR - 77,
+                16,
+                8,
+                m.radio === 'live' ? '#c8d98a' : m.radio === 'on' ? '#5f7a4f' : '#2f3a2c',
+              )}
+            />
+            <path d={`M286 ${FLOOR - 82}l12-24`} stroke="#8c9196" strokeWidth="2.5" />
+            {m.radio === 'live' && (
+              <path
+                d={`M304 ${FLOOR - 108}l8 6-8 6M312 ${FLOOR - 114}l12 12-12 12`}
+                stroke={C.accent}
+                strokeWidth="2.5"
+                fill="none"
+                className={styles.blink}
+              />
+            )}
+          </Item>
+
+          {/* Medical cabinet on the wall */}
+          <Item
+            status={it.medicalSupplies}
+            preview={preview}
+            label="Medical supplies"
+            failX={282}
+            failY={222}
+          >
+            <Tris tris={box(234, 218, 46, 36, '#d8d4cc')} />
+            <Tris tris={[...box(254, 224, 6, 24, C.danger), ...box(245, 233, 24, 6, C.danger)]} />
+            <rect x="234" y="257" width={46 * m.levels.medical} height="4" fill={C.good} />
+          </Item>
+
+          {/* Stores */}
+          <g>
+            <title>Food stores</title>
+            {Array.from({ length: food }, (_, i) => {
+              const row = Math.floor(i / 8);
+              const y = [FLOOR - 52, FLOOR - 96, FLOOR - 140][row] ?? FLOOR - 52;
+              return (
+                <Tris
+                  key={i}
+                  tris={box(
+                    338 + (i % 8) * 23,
+                    y - 20,
+                    17,
+                    20,
+                    FOOD_COLORS[(i * 7) % 3] ?? '#7b8a5a',
+                  )}
+                />
+              );
+            })}
+          </g>
+          <Label x={428} y={232}>
+            STORES
+          </Label>
+          <Item
+            status={it.ventilation}
+            preview={preview}
+            label="Ventilation fan"
+            failX={520}
+            failY={212}
+          >
+            <g transform="translate(500 224)">
+              <Tris
+                tris={facet(
+                  [
+                    [-15, -9],
+                    [0, -17],
+                    [15, -9],
+                    [15, 9],
+                    [0, 17],
+                    [-15, 9],
+                  ],
+                  '#3e4246',
+                  0.1,
+                  360,
+                )}
+              />
+              <g className={m.ventilating ? styles.spin : undefined}>
+                <path
+                  d="M0 -2c-2-7 0-11 5-11 2 4-1 9-5 11zM2 2c7-1 10 3 8 8-5 1-8-3-8-8zM-2 2c-4 5-10 6-11 2 1-5 7-5 11-2z"
+                  fill={C.text}
+                />
+              </g>
+            </g>
+          </Item>
+
+          {/* Water */}
+          <g>
+            <title>Drinking water</title>
+            {Array.from({ length: water }, (_, i) => {
+              const x = 566 + (i % 4) * 36;
+              const y = FLOOR - Math.floor(i / 4) * 42 - 36;
+              return (
+                <g key={i}>
+                  <Tris
+                    tris={facet(
+                      [
+                        [x, y + 4],
+                        [x + 15, y],
+                        [x + 30, y + 4],
+                        [x + 30, y + 36],
+                        [x, y + 36],
+                      ],
+                      C.water,
+                      0.12,
+                      500 + i * 5,
+                    )}
+                  />
+                </g>
+              );
+            })}
+          </g>
+          <Item
+            status={it.rainCollector}
+            preview={preview}
+            label="Rain tank"
+            failX={652}
+            failY={214}
+          >
+            <Tris
+              tris={facet(
+                [
+                  [566, 216],
+                  [640, 216],
+                  [646, 230],
+                  [640, 244],
+                  [566, 244],
+                  [560, 230],
+                ],
+                '#2c4152',
+                0.1,
+                380,
+              )}
+            />
+            {m.raining && it.rainCollector === 'ok' && (
+              <circle className={styles.drip} cx="604" cy="250" r="2.5" fill={C.waterLight} />
+            )}
+          </Item>
+          <Label x={690} y={232}>
+            WATER
+          </Label>
+
+          {/* Power room */}
+          <g>
+            <title>Base battery</title>
+            <Tris tris={box(744, FLOOR - 96, 48, 96, '#3a3e42')} />
+            {[0, 1, 2].map((i) => (
+              <g key={i}>
+                <Tris tris={box(750, FLOOR - 88 + i * 30, 36, 22, '#4c5156')} />
+                <rect
+                  x="776"
+                  y={FLOOR - 81 + i * 30}
+                  width="5"
+                  height="5"
+                  fill={battery > (2 - i) / 3 ? C.good : C.danger}
+                />
+              </g>
+            ))}
+          </g>
+          <Item
+            status={it.batteryStorage}
+            preview={preview}
+            label="Battery storage"
+            failX={822}
+            failY={FLOOR - 104}
+          >
+            <Tris tris={box(798, FLOOR - 96, 48, 96, '#33383d')} />
+            {[0, 1, 2].map((i) => (
+              <g key={i}>
+                <Tris tris={box(804, FLOOR - 88 + i * 30, 36, 22, '#454b51')} />
+                <rect
+                  x="830"
+                  y={FLOOR - 81 + i * 30}
+                  width="5"
+                  height="5"
+                  fill={battery > (2 - i) / 3 ? C.good : C.danger}
+                />
+              </g>
+            ))}
+          </Item>
+          <Item
+            status={it.backupGenerator}
+            preview={preview}
+            label="Backup generator"
+            failX={880}
+            failY={FLOOR - 66}
+          >
+            <Tris
+              tris={[
+                ...box(852, FLOOR - 50, 52, 50, '#6b5a2c'),
+                ...box(888, FLOOR - 64, 8, 14, '#3a3d40'),
+              ]}
+            />
+            <circle
+              cx="866"
+              cy={FLOOR - 36}
+              r="3.5"
+              fill={m.generatorRunning ? C.accent : '#2a2e33'}
+            />
+            <path d={`M892 ${FLOOR - 64}V${IN.y}`} stroke="#55585b" strokeWidth="5" />
+          </Item>
+          <rect x="744" y="238" width="160" height="7" fill="#2a2e33" />
+          <rect x="744" y="238" width={160 * battery} height="7" fill={batteryColor} />
+          <Label x={824} y={230}>
+            {`BATTERY ${Math.round(battery * 100)}%`}
+          </Label>
+
+          {!m.powered && !preview && (
+            <rect
+              x={IN.x}
+              y={IN.y}
+              width={IN.w}
+              height={IN.h}
+              fill="#000"
+              opacity="0.3"
+              pointerEvents="none"
+            />
+          )}
+
+          {/* Damage and atmosphere */}
+          {CRACKS.slice(0, crackCount).map((d) => (
+            <path key={d} d={d} fill="none" stroke="#0b0c0d" strokeWidth="3" strokeLinejoin="round">
+              <title>Structural damage</title>
+            </path>
+          ))}
+          {m.humidity > 75 &&
+            [100, 180, 420, 520, 640, 860].map((x) => (
+              <circle key={x} cx={x} cy={IN.y + 10} r="2.2" fill={C.waterLight} opacity="0.7" />
+            ))}
+          {haze > 0 && (
+            <rect
+              x={IN.x}
+              y={IN.y}
+              width={IN.w}
+              height={IN.h}
+              fill="#8a8f96"
+              opacity={haze}
+              pointerEvents="none"
+            />
+          )}
+        </g>
+
+        <Occupant model={m} />
+        {m.quakeSeq > 0 && (
+          <g key={m.quakeSeq} className={styles.dust} fill="#b9b2a4">
+            <title>Aftershock</title>
+            {Array.from({ length: 26 }, (_, i) => (
+              <rect
+                key={i}
+                x={IN.x + 10 + rnd(i + 50) * (IN.w - 20)}
+                y={IN.y + 4}
+                width={2 + rnd(i + 80) * 4}
+                height={2 + rnd(i + 90) * 4}
+                style={{ animationDelay: `${(rnd(i + 70) * 0.6).toFixed(2)}s` }}
+              />
+            ))}
+          </g>
+        )}
+
+        {/* Exhaust and smoke above ground */}
+        {it.backupGenerator !== 'absent' && (
+          <Tris tris={[...box(888, 70, 8, 80, '#4a4d50'), ...box(884, 66, 16, 6, '#5b5f63')]} />
+        )}
+        {m.generatorRunning && (
+          <g fill="#6c7076" className={styles.smoke}>
+            <circle cx="894" cy="52" r="8" />
+            <circle cx="906" cy="38" r="10" />
+          </g>
         )}
       </g>
-
-      <Occupant model={m} />
-
-      {/* Exhaust and smoke above ground */}
-      {it.backupGenerator !== 'absent' && (
-        <Tris tris={[...box(888, 70, 8, 80, '#4a4d50'), ...box(884, 66, 16, 6, '#5b5f63')]} />
-      )}
-      {m.generatorRunning && (
-        <g fill="#6c7076" className={styles.smoke}>
-          <circle cx="894" cy="52" r="8" />
-          <circle cx="906" cy="38" r="10" />
-        </g>
-      )}
 
       {preview && (
         <Label x={480} y={432}>
@@ -863,6 +831,16 @@ const SPOT_POSE: Record<OccupantSpot, Pose> = {
   hatch: 'stand',
 };
 
+/** Stool at the desk and a meal on it, while the survivor eats. */
+const SEAT_X = 250;
+const STOOL: Tri[] = [
+  ...box(SEAT_X - 27, FLOOR - 46, 54, 6, C.wood),
+  ...box(SEAT_X - 25, FLOOR - 40, 5, 40, C.woodDark),
+  ...box(SEAT_X + 20, FLOOR - 40, 5, 40, C.woodDark),
+  ...box(226, FLOOR - 68, 12, 12, '#a14a3a'),
+  ...box(226, FLOOR - 70, 12, 3, '#c9ccd0'),
+];
+
 const HATCH_TOP = { x: 196, y: GROUND_Y - 2 };
 const OFF_SCREEN = { x: -60, y: GROUND_Y - 2 };
 
@@ -884,9 +862,14 @@ function Occupant({ model }: { model: ShelterViewModel }) {
   }, [target]);
 
   const outfit = occ.away || arrived === 'away' ? OUTSIDE : SURVIVOR;
-  const pose: Pose = occ.away || arrived !== target ? 'stand' : SPOT_POSE[occ.spot];
+  const settled = !occ.away && arrived === target;
+  const seated = settled && occ.eating;
+  const pose: Pose = !settled ? 'stand' : seated ? 'sit' : SPOT_POSE[occ.spot];
   const t = personTris(outfit, pose, 3);
-  const lyingT = personTris(occ.alive ? SURVIVOR : greyed(SURVIVOR), 'stand', 3);
+  const sleeper = sleeperTris(
+    occ.alive ? SURVIVOR : greyed(SURVIVOR),
+    occ.alive ? '#5d6b57' : undefined,
+  );
 
   // The standing figure stays mounted while lying down, parked by the bed and hidden: on waking it
   // gets up and walks from there (a fresh element would slide in from the corner of the view).
@@ -894,7 +877,15 @@ function Occupant({ model }: { model: ShelterViewModel }) {
   // out of sight). Coming back: in from the edge to the hatch, then down to the spot.
   const atHatch = occ.away !== (arrived === 'away');
   const outside = occ.away || atHatch;
-  const spot = atHatch ? HATCH_TOP : occ.away ? OFF_SCREEN : lying ? SPOTS.bed : SPOTS[occ.spot];
+  const spot = atHatch
+    ? HATCH_TOP
+    : occ.away
+      ? OFF_SCREEN
+      : lying
+        ? SPOTS.bed
+        : occ.eating
+          ? { x: SEAT_X, y: FLOOR }
+          : SPOTS[occ.spot];
   const scale = outside ? PERSON_SCALE * 0.55 : PERSON_SCALE;
   const marker =
     occ.alive && occ.condition !== 'good'
@@ -907,15 +898,20 @@ function Occupant({ model }: { model: ShelterViewModel }) {
       {lying && (
         <g>
           <title>{!occ.alive ? 'Deceased' : 'Sleeping'}</title>
-          <g transform={`translate(170 ${FLOOR - 66}) rotate(-90) scale(0.52)`}>
-            <Tris tris={[...lyingT.legL, ...lyingT.legR, ...lyingT.body]} />
+          <g transform={`translate(66 ${FLOOR - 46}) scale(0.53)`}>
+            <Tris tris={sleeper} />
           </g>
-          {occ.alive && <Tris tris={box(116, FLOOR - 62, 54, 12, '#5d6b57')} />}
           {occ.alive && (
-            <text x="132" y={FLOOR - 82} className={styles.zzz}>
+            <text x="92" y={FLOOR - 76} className={styles.zzz}>
               z z
             </text>
           )}
+        </g>
+      )}
+      {seated && (
+        <g>
+          <title>Eating</title>
+          <Tris tris={STOOL} />
         </g>
       )}
       <g
@@ -923,7 +919,7 @@ function Occupant({ model }: { model: ShelterViewModel }) {
         visibility={lying ? 'hidden' : 'visible'}
         style={{ transform: `translate(${spot.x}px, ${spot.y}px) scale(${scale})` }}
       >
-        <title>{outside ? 'Outside, searching for supplies' : 'Awake'}</title>
+        <title>{outside ? 'Outside, searching for supplies' : seated ? 'Eating' : 'Awake'}</title>
         {/* Keyed by spot so the stride animation replays on every move. */}
         <g key={target} className={styles.body}>
           <g className={styles.legL}>
@@ -932,14 +928,16 @@ function Occupant({ model }: { model: ShelterViewModel }) {
           <g className={styles.legR}>
             <Tris tris={t.legR} />
           </g>
-          <Tris tris={t.body} />
-          {marker && (
-            <polygon points="0,-236 9,-224 0,-212 -9,-224" fill={marker}>
-              <title>
-                {occ.condition === 'critical' ? 'In critical condition' : 'In poor condition'}
-              </title>
-            </polygon>
-          )}
+          <g transform={`translate(0 ${t.drop})`}>
+            <Tris tris={t.body} />
+            {marker && (
+              <polygon points="0,-236 9,-224 0,-212 -9,-224" fill={marker}>
+                <title>
+                  {occ.condition === 'critical' ? 'In critical condition' : 'In poor condition'}
+                </title>
+              </polygon>
+            )}
+          </g>
         </g>
       </g>
     </>

@@ -148,6 +148,19 @@ The player can also **go outside by choice** after the lockdown (daytime, awake,
 once per 16 h), after confirming in a dialog that spells out the risks.
 Voluntary trips are recorded in the decision history so replays stay exact.
 
+### The trip screen and the relief crate (`TripScreen.tsx`, `components/ads/`)
+
+While the survivor is outside, the game holds for ~9 s on a "Searching the ruins" screen with a
+banner slot, then lets the trip play out. The screen offers an optional rewarded video; watching it
+to the end marks a **relief crate** on the way back (`claimTripBonus`, recorded as `tripBonus` in
+the decision history so replays match). On return — unless the trip ended in rescue or death — the
+crate holds one sure find on top of the pack, picked by hash (the game's random stream is not
+touched) among the salvage that would help right now (lantern, crank radio, tools, folding solar
+panel, power station, fuel, first-aid kit) or a box of field rations and water
+(`expedition.reliefCrate`). Ads are house stand-ins for now (`ADS.provider = 'house'`): a real
+network (AdMob in the Capacitor app, H5 games ads or a portal SDK on the web) plugs in behind the
+same banner and rewarded-video components.
+
 ## Radio (`RadioEngine.ts`, `data/radio/earthquake-radio.json`)
 
 The world outside runs on a schedule derived from the seed, whether or not you own a radio:

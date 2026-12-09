@@ -275,6 +275,30 @@ export function takeMedicalUnit(
   return draft;
 }
 
+/** Why the trip's relief crate cannot be claimed now, or null if it can. */
+export function tripBonusBlocker(state: SimulationState): string | null {
+  if (state.status !== 'running') return 'The game is over.';
+  if (!state.expedition) return 'Nobody is outside.';
+  if (state.expedition.bonus) return 'This trip already has its relief crate.';
+  return null;
+}
+
+/**
+ * The player watched the optional video during a trip: a relief crate waits on the way back.
+ * Recorded in the decision history for replays. Unchanged state if not allowed.
+ */
+export function claimTripBonus(state: SimulationState): SimulationState {
+  if (tripBonusBlocker(state) || !state.expedition) return state;
+  const draft = structuredClone(state);
+  draft.expedition = { ...state.expedition, bonus: true };
+  const previous = draft.decisionHistory.find((record) => record.tick === draft.tick);
+  draft.decisionHistory = [
+    ...draft.decisionHistory.filter((record) => record.tick !== draft.tick),
+    { ...previous, tick: draft.tick, decisions: { ...draft.decisions }, tripBonus: true },
+  ];
+  return draft;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Time advancement
 // ---------------------------------------------------------------------------------------------
@@ -484,6 +508,7 @@ export function replay(
     if (record) state = setDecisions(state, record.decisions, content);
     if (record?.goOutside) state = goOutside(state, content);
     for (let i = 0; i < (record?.useMedical ?? 0); i++) state = takeMedicalUnit(state, content);
+    if (record?.tripBonus) state = claimTripBonus(state);
     const next = byTick.keys();
     // Advance until the next recorded decision (or the target tick) in one batch.
     let stop = untilTick;

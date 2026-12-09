@@ -44,7 +44,11 @@ export interface ShelterViewModel {
     /** Outside the shelter searching for supplies. */
     away: boolean;
     spot: OccupantSpot;
+    /** Sitting down to a meal at the desk. */
+    eating: boolean;
   };
+  /** Log seq of an earthquake or aftershock that just hit (0 when none): the view shakes once per seq. */
+  quakeSeq: number;
 }
 
 /** The army convoy shows up on the surface this many hours before it knocks on the last day. */
@@ -136,6 +140,12 @@ export function liveShelterModel(
   const hour = clockView(game, content).hourOfDay;
   const condition: OccupantCondition = h.health < 25 ? 'critical' : h.health < 55 ? 'poor' : 'good';
   const away = game.expedition !== null && game.status === 'running';
+  const spot: OccupantSpot = away ? 'hatch' : occupantSpot(game, content, hour);
+  const quake = game.events
+    .filter(
+      (e) => (e.eventId === 'earthquake' || e.eventId === 'aftershock') && e.tick >= game.tick - 1,
+    )
+    .at(-1);
   const rainThreshold =
     content.catalog.find((c) => c.id === 'rainCollector')?.params.rainBelowSunlight ?? 0;
   return {
@@ -177,8 +187,10 @@ export function liveShelterModel(
       alive: h.alive,
       condition,
       away,
-      spot: away ? 'hatch' : occupantSpot(game, content, hour),
+      spot,
+      eating: spot === 'table' && content.config.schedule.mealHours.includes(hour),
     },
+    quakeSeq: quake?.seq ?? 0,
   };
 }
 
@@ -212,6 +224,14 @@ export function previewShelterModel(
     ventilating: purchased.includes('ventilation'),
     powered: true,
     solarOutput: purchased.includes('solarPanels') ? 1 : 0,
-    occupant: { asleep: false, alive: true, condition: 'good', away: false, spot: 'table' },
+    occupant: {
+      asleep: false,
+      alive: true,
+      condition: 'good',
+      away: false,
+      spot: 'table',
+      eating: false,
+    },
+    quakeSeq: 0,
   };
 }
