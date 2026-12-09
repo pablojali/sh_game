@@ -186,7 +186,8 @@ One-time setup (free plan, no paid features needed):
 
 ## Private content studio
 
-The Studio (`/studio`) edits texts, equipment, rewards, ads and balance. It is **not part of the
+The Studio (`/studio`) edits texts, characters and their avatars, story pictures, equipment,
+rewards, ads and balance. It is **not part of the
 public game**: `npm run build` compiles it away (CI checks that no Studio code ships). It runs in
 two places only:
 

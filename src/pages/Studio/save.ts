@@ -47,3 +47,19 @@ export async function saveFile(path: string, data: unknown): Promise<string> {
   if (!res.ok) throw new Error(body.error ?? res.statusText);
   return body.message ?? 'Saved.';
 }
+
+/** Adds or replaces a WebP picture in src/assets/<dir>/<name>.webp. */
+export async function uploadPicture(dir: string, name: string, blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const res = await fetch('/api/studio/upload', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ dir, name, base64: btoa(bin) }),
+  });
+  const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+  if (!res.ok) throw new Error(body.error ?? res.statusText);
+  return body.message ?? 'Uploaded.';
+}

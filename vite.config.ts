@@ -1,4 +1,4 @@
-import { access, writeFile } from 'node:fs/promises';
+import { access, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
@@ -26,7 +26,7 @@ function studioSave(): Plugin {
           reply(200, { target: 'disk' });
           return;
         }
-        if (req.method !== 'POST' || req.url !== '/save') {
+        if (req.method !== 'POST' || (req.url !== '/save' && req.url !== '/upload')) {
           reply(404, { error: 'Not found' });
           return;
         }
@@ -36,6 +36,20 @@ function studioSave(): Plugin {
         req.on('end', () => {
           void (async () => {
             try {
+              if (req.url === '/upload') {
+                const { dir, name, base64 } = JSON.parse(body) as Record<string, unknown>;
+                const bytes = checkUpload(dir, name, base64);
+                const folder = fileURLToPath(
+                  new URL(`./src/assets/${String(dir)}/`, import.meta.url),
+                );
+                await mkdir(folder, { recursive: true });
+                await writeFile(`${folder}${String(name)}.webp`, bytes);
+                reply(200, {
+                  ok: true,
+                  message: `Saved src/assets/${String(dir)}/${String(name)}.webp.`,
+                });
+                return;
+              }
               const { path, text } = JSON.parse(body) as { path?: unknown; text?: unknown };
               if (typeof path !== 'string' || !DATA_PATH.test(path))
                 throw new Error('Not a data file path');
@@ -73,6 +87,19 @@ function pagesRoutes(studio: boolean): Plugin {
       await writeFile(join(outDir, '_routes.json'), `${JSON.stringify(routes, null, 2)}\n`);
     },
   };
+}
+
+/** Same rules as the studio site's function: a WebP picture, under 1.5 MB, into a known folder. */
+function checkUpload(dir: unknown, name: unknown, base64: unknown): Buffer {
+  if (dir !== 'intro' && dir !== 'avatars') throw new Error('Unknown picture folder');
+  if (typeof name !== 'string' || !/^[a-z0-9-]{1,40}$/.test(name))
+    throw new Error('Name: lowercase letters, digits and dashes');
+  if (typeof base64 !== 'string') throw new Error('No picture');
+  const bytes = Buffer.from(base64, 'base64');
+  if (bytes.length > 1_500_000) throw new Error('Picture over 1.5 MB');
+  if (bytes.toString('latin1', 0, 4) !== 'RIFF' || bytes.toString('latin1', 8, 12) !== 'WEBP')
+    throw new Error('Not a WebP picture');
+  return bytes;
 }
 
 const DATA_PATH = /^[a-z0-9-]+\/[a-z0-9-]+\.json$/;

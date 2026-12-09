@@ -18,7 +18,7 @@ export const SECTIONS: Section[] = [
     group: 'Texts',
     label: 'Intro',
     file: 'earthquakeIntro',
-    help: 'The narrated opening of a new game: one slide per entry. Scene is the illustration, speaker the portrait.',
+    help: 'The narrated opening of a new game: one slide per entry. Speaker is who says it (their avatar), image the tall picture beside the text; with no image the drawn scene is shown.',
   },
   {
     id: 'radio',
@@ -41,6 +41,13 @@ export const SECTIONS: Section[] = [
     file: 'ads',
     focus: [['tripScreen']],
     help: 'The waiting screen while the survivor is outside. The lines advance as the search goes on.',
+  },
+  {
+    id: 'characters',
+    group: 'People & pictures',
+    label: 'Characters',
+    file: 'characters',
+    help: 'Who speaks in popups and on the radio: the name and role under the portrait, and the avatar. Texts pick their speaker by id (anchor, general).',
   },
   {
     id: 'equipment',
@@ -97,24 +104,6 @@ export const SECTIONS: Section[] = [
 export function choicesFor(path: JsonPath): string[] | undefined {
   const key = path.at(-1);
   const parent = path.at(-2);
-  if (key === 'scene')
-    return [
-      'dawn',
-      'quake',
-      'ruins',
-      'hatch',
-      'radio',
-      'outside',
-      'cache',
-      'supplies',
-      'scraps',
-      'nothing',
-      'injured',
-      'rescued',
-      'extraction',
-      'killed',
-    ];
-  if (key === 'speaker') return ['anchor', 'general'];
   if (key === 'mode' && parent === 'banner') return ['house', 'html'];
   if (key === 'mode' && parent === 'rewarded') return ['house', 'video', 'html'];
   return undefined;

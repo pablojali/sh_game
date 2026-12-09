@@ -519,3 +519,233 @@
   color: var(--color-accent-strong);
   border-color: var(--color-accent-strong);
 }
+
+/* Pictures, avatars and scenes */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pickerCurrent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.pickerInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.pickerInfo code,
+.libraryItem code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text);
+}
+
+.thumb,
+.thumbEmpty {
+  display: block;
+  object-fit: cover;
+  background: #000;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.thumb[data-folder='pictures'],
+.thumbEmpty[data-folder='pictures'] {
+  width: 64px;
+  height: 114px;
+}
+
+.thumb[data-folder='avatars'],
+.thumbEmpty[data-folder='avatars'] {
+  width: 72px;
+  height: 69px;
+}
+
+.thumbEmpty {
+  display: grid;
+  place-items: center;
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+  background: repeating-linear-gradient(135deg, #1b1d21 0 8px, #191b1e 8px 16px);
+}
+
+.gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.gallery > p {
+  flex-basis: 100%;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  font: inherit;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  background: none;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.tile:hover {
+  border-color: var(--color-border-strong);
+}
+
+.tile[aria-pressed='true'] {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+}
+
+.speakers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.speaker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px var(--space-3) 4px 4px;
+  font: inherit;
+  text-align: left;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: 40px;
+  cursor: pointer;
+}
+
+.speaker img,
+.speaker .thumbEmpty {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.speaker span {
+  display: flex;
+  flex-direction: column;
+}
+
+.speaker strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.speaker small {
+  font-size: var(--text-xs);
+}
+
+.speaker[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-surface-raised);
+}
+
+.sceneField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sceneField select {
+  max-width: 260px;
+}
+
+.scenePreview {
+  width: 280px;
+  height: 100px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.itemThumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.face {
+  width: 26px;
+  height: 26px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-strong);
+}
+
+.mini {
+  width: 16px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 2px;
+  border: 1px solid var(--color-border-strong);
+}
+
+.uploadRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.thumbLarge {
+  display: block;
+  object-fit: cover;
+  background: #000;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.thumbLarge[data-folder='pictures'] {
+  width: 120px;
+  height: 215px;
+}
+
+.thumbLarge[data-folder='avatars'] {
+  width: 120px;
+  height: 115px;
+}
+
+.library {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.libraryItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.libraryItem figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pending {
+  font-size: var(--text-xs);
+  color: var(--color-accent);
+}

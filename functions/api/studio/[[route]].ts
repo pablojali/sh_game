@@ -66,6 +66,7 @@ export async function onRequest({ request, env, params }: Context): Promise<Resp
     return json(200, { target: 'github', repo, branch, ...(problem ? { problem } : {}) });
   }
 
+  if (route === 'upload' && request.method === 'POST') return upload(request, gh, repo, branch);
   if (route !== 'save' || request.method !== 'POST') return json(404, { error: 'Not found' });
 
   let path: unknown;
@@ -107,6 +108,58 @@ export async function onRequest({ request, env, params }: Context): Promise<Resp
   return json(200, {
     ok: true,
     message: `Committed ${file} to ${branch} (${commit.sha.slice(0, 7)}). Both sites redeploy in a minute or two.`,
+  });
+}
+
+/** Adds or replaces a picture: src/assets/<intro|avatars>/<name>.webp. */
+async function upload(
+  request: Request,
+  gh: ReturnType<typeof github>,
+  repo: string,
+  branch: string,
+): Promise<Response> {
+  let dir: unknown;
+  let name: unknown;
+  let base64: unknown;
+  try {
+    ({ dir, name, base64 } = (await request.json()) as Record<string, unknown>);
+  } catch {
+    return json(400, { error: 'Bad request' });
+  }
+  if (dir !== 'intro' && dir !== 'avatars') return json(400, { error: 'Unknown picture folder' });
+  if (typeof name !== 'string' || !/^[a-z0-9-]{1,40}$/.test(name))
+    return json(400, { error: 'Name: lowercase letters, digits and dashes' });
+  if (typeof base64 !== 'string' || base64.length > 2_000_000)
+    return json(400, { error: 'No picture, or over 1.5 MB' });
+  const head = (() => {
+    try {
+      return atob(base64.slice(0, 16));
+    } catch {
+      return '';
+    }
+  })();
+  if (head.slice(0, 4) !== 'RIFF' || head.slice(8, 12) !== 'WEBP')
+    return json(400, { error: 'Not a WebP picture' });
+
+  const file = `src/assets/${dir}/${name}.webp`;
+  const api = `https://api.github.com/repos/${repo}/contents/${file}`;
+  const current = await gh(`${api}?ref=${encodeURIComponent(branch)}`);
+  if (!current.ok && current.status !== 404)
+    return json(502, { error: `GitHub, reading ${file}: ${await describe(current)}` });
+  const sha = current.ok ? ((await current.json()) as { sha: string }).sha : undefined;
+  const put = await gh(api, {
+    method: 'PUT',
+    body: JSON.stringify({
+      message: `Studio: ${sha ? 'replace' : 'add'} ${file}\n\nUploaded in the content studio.`,
+      content: base64,
+      branch,
+      ...(sha ? { sha } : {}),
+    }),
+  });
+  if (!put.ok) return json(502, { error: `GitHub refused the picture: ${await describe(put)}` });
+  return json(200, {
+    ok: true,
+    message: `Committed ${file}. It ships with the next deploy (a minute or two); until then it shows from this browser.`,
   });
 }
 

@@ -5,6 +5,8 @@ import { AdBanner } from '@/components/ads/AdBanner';
 import type { AdsConfig } from '@/components/ads/ads';
 import { RewardedVideo } from '@/components/ads/RewardedVideo';
 import { Button } from '@/components/common/Button';
+import { mediaIn, type MediaFolder } from '@/components/illustrations/media';
+import type { CharacterData } from '@/components/story/characters';
 import { assembleContent } from '@/data/content';
 import {
   DATA_FILE_IDS,
@@ -18,6 +20,8 @@ import { writeOverride } from '@/data/overrides';
 import { advance, createGame, EQUIPMENT_IDS } from '@/engine';
 import { Field } from './JsonForm';
 import { getIn, humanize, same, setIn, stringLeaves, type Json, type JsonPath } from './json';
+import { MediaLibrary } from './media';
+import { MediaContext } from './mediaContext';
 import { saveFile, saveTarget, type SaveTarget } from './save';
 import { SECTIONS, type Section } from './sections';
 import styles from './StudioPage.module.css';
@@ -67,6 +71,19 @@ function check(values: Values): string[] {
   const ads = values.ads as unknown as AdsConfig;
   if (!(ads.waitMs >= 0)) errors.push('ads: wait ms must be 0 or more');
   if (ads.tripScreen.lines.length === 0) errors.push('trip screen: needs at least one line');
+  const characters = values.characters as unknown as Record<string, CharacterData>;
+  const avatars = mediaIn('avatars');
+  for (const [id, c] of Object.entries(characters))
+    if (!avatars[c.avatar]) errors.push(`characters: ${id} has no avatar called "${c.avatar}"`);
+  const pictures = mediaIn('pictures');
+  for (const [i, slide] of (
+    values.earthquakeIntro as { image?: string; speaker?: string }[]
+  ).entries()) {
+    if (slide.image && !pictures[slide.image])
+      errors.push(`intro slide ${String(i + 1)}: no picture called "${slide.image}"`);
+    if (slide.speaker && !characters[slide.speaker])
+      errors.push(`intro slide ${String(i + 1)}: unknown speaker "${slide.speaker}"`);
+  }
   return errors;
 }
 
@@ -90,6 +107,7 @@ export function StudioPage() {
   /** Bumped when a file is reset, so the JSON view reloads its text. */
   const [rev, setRev] = useState(0);
   const [target, setTarget] = useState<SaveTarget>({ target: 'none' });
+  const [mediaVersion, setMediaVersion] = useState(0);
   const [saving, setSaving] = useState(false);
   /** Files committed this session (still waiting for the deploy that ships them). */
   const [saved, setSaved] = useState<Partial<Values>>({});
@@ -206,196 +224,250 @@ export function StudioPage() {
   };
 
   const groups = [...new Set(SECTIONS.map((s) => s.group))];
+  const media = useMemo(
+    () => ({
+      characters: drafts.characters as unknown as Record<string, CharacterData>,
+      version: mediaVersion,
+    }),
+    [drafts.characters, mediaVersion],
+  );
+  /** Where a picture is used, for the library. */
+  const usage = (folder: MediaFolder, name: string): string[] => {
+    if (folder === 'avatars')
+      return Object.values(media.characters)
+        .filter((c) => c.avatar === name)
+        .map((c) => c.name);
+    return (drafts.earthquakeIntro as { image?: string }[])
+      .map((slide, i) => (slide.image === name ? `intro slide ${String(i + 1)}` : null))
+      .filter((x): x is string => x !== null);
+  };
   const changed = DATA_FILE_IDS.filter((id) => fileState(id) !== 'clean');
 
   return (
-    <div className={styles.page}>
-      <aside className={styles.side}>
-        <div className={styles.brand}>
-          <strong>Studio</strong>
-          <span>Content &amp; ads</span>
-        </div>
-        <nav>
-          {groups.map((g) => (
-            <div key={g} className={styles.navGroup}>
-              <span className={styles.navTitle}>{g}</span>
-              {SECTIONS.filter((s) => s.group === g).map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={s.id === sectionId ? styles.navActive : undefined}
-                  onClick={() => go(s.id)}
-                >
-                  {s.label}
-                  {fileState(s.file) !== 'clean' && (
-                    <span className={styles.dot} data-state={fileState(s.file)} />
-                  )}
-                </button>
-              ))}
-            </div>
-          ))}
-          <div className={styles.navGroup}>
-            <span className={styles.navTitle}>Tools</span>
-            <button
-              type="button"
-              className={sectionId === 'search' ? styles.navActive : undefined}
-              onClick={() => go('search')}
-            >
-              Search all texts
-            </button>
-            <button
-              type="button"
-              className={sectionId === 'changes' ? styles.navActive : undefined}
-              onClick={() => go('changes')}
-            >
-              Changes
-              {changed.length > 0 && <span className={styles.count}>{changed.length}</span>}
-            </button>
+    <MediaContext.Provider value={media}>
+      <div className={styles.page}>
+        <aside className={styles.side}>
+          <div className={styles.brand}>
+            <strong>Studio</strong>
+            <span>Content &amp; ads</span>
           </div>
-        </nav>
-        <div className={styles.sideFoot}>
-          <a href={ROUTES.newGame} target="_blank" rel="noreferrer">
-            Play-test ↗
-          </a>
-          <Link to={ROUTES.home}>← Back to the game</Link>
-          {target.target === 'github' && <a href="/studio-logout">Sign out</a>}
-        </div>
-      </aside>
-
-      <main className={styles.main}>
-        {section && file ? (
-          <>
-            <header className={styles.head}>
-              <div>
-                <p className={styles.kicker}>
-                  {section.group} · src/data/{DATA_FILES[file].path}
-                </p>
-                <h1>{section.label}</h1>
-                <p className={styles.help}>{section.help}</p>
+          <nav>
+            {groups.map((g) => (
+              <div key={g} className={styles.navGroup}>
+                <span className={styles.navTitle}>{g}</span>
+                {SECTIONS.filter((s) => s.group === g).map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={s.id === sectionId ? styles.navActive : undefined}
+                    onClick={() => go(s.id)}
+                  >
+                    {s.label}
+                    {fileState(s.file) !== 'clean' && (
+                      <span className={styles.dot} data-state={fileState(s.file)} />
+                    )}
+                  </button>
+                ))}
+                {g === 'People & pictures' && (
+                  <button
+                    type="button"
+                    className={sectionId === 'pictures' ? styles.navActive : undefined}
+                    onClick={() => go('pictures')}
+                  >
+                    Pictures
+                  </button>
+                )}
               </div>
-              <div className={styles.actions}>
-                <span className={styles.badge} data-state={fileState(file)}>
-                  {
+            ))}
+            <div className={styles.navGroup}>
+              <span className={styles.navTitle}>Tools</span>
+              <button
+                type="button"
+                className={sectionId === 'search' ? styles.navActive : undefined}
+                onClick={() => go('search')}
+              >
+                Search all texts
+              </button>
+              <button
+                type="button"
+                className={sectionId === 'changes' ? styles.navActive : undefined}
+                onClick={() => go('changes')}
+              >
+                Changes
+                {changed.length > 0 && <span className={styles.count}>{changed.length}</span>}
+              </button>
+            </div>
+          </nav>
+          <div className={styles.sideFoot}>
+            <a href={ROUTES.newGame} target="_blank" rel="noreferrer">
+              Play-test ↗
+            </a>
+            <Link to={ROUTES.home}>← Back to the game</Link>
+            {target.target === 'github' && <a href="/studio-logout">Sign out</a>}
+          </div>
+        </aside>
+
+        <main className={styles.main}>
+          {section && file ? (
+            <>
+              <header className={styles.head}>
+                <div>
+                  <p className={styles.kicker}>
+                    {section.group} · src/data/{DATA_FILES[file].path}
+                  </p>
+                  <h1>{section.label}</h1>
+                  <p className={styles.help}>{section.help}</p>
+                </div>
+                <div className={styles.actions}>
+                  <span className={styles.badge} data-state={fileState(file)}>
                     {
-                      edited: 'Unapplied edits',
-                      applied: 'Applied in this browser',
-                      saved: target.target === 'github' ? 'Committed · deploying' : 'Saved',
-                      clean: 'Same as project',
-                    }[fileState(file)]
-                  }
-                </span>
-                <Button onClick={() => apply(file)} disabled={fileState(file) !== 'edited'}>
-                  Apply to game
-                </Button>
-                {target.target !== 'none' && (
+                      {
+                        edited: 'Unapplied edits',
+                        applied: 'Applied in this browser',
+                        saved: target.target === 'github' ? 'Committed · deploying' : 'Saved',
+                        clean: 'Same as project',
+                      }[fileState(file)]
+                    }
+                  </span>
+                  <Button onClick={() => apply(file)} disabled={fileState(file) !== 'edited'}>
+                    Apply to game
+                  </Button>
+                  {target.target !== 'none' && (
+                    <Button
+                      variant="ghost"
+                      onClick={() => void saveToProject(file)}
+                      disabled={saving || same(drafts[file], saved[file] ?? shipped[file])}
+                      title={
+                        target.target === 'github'
+                          ? `Commits src/data/${DATA_FILES[file].path} to ${target.repo} (${target.branch}); the sites redeploy from there.`
+                          : `Writes src/data/${DATA_FILES[file].path}.`
+                      }
+                    >
+                      {saving
+                        ? 'Saving…'
+                        : target.target === 'github'
+                          ? `Commit to ${target.branch}`
+                          : 'Save to project'}
+                    </Button>
+                  )}
+                  <Button variant="ghost" onClick={() => download(file)}>
+                    Download JSON
+                  </Button>
                   <Button
                     variant="ghost"
-                    onClick={() => void saveToProject(file)}
-                    disabled={saving || same(drafts[file], saved[file] ?? shipped[file])}
-                    title={
-                      target.target === 'github'
-                        ? `Commits src/data/${DATA_FILES[file].path} to ${target.repo} (${target.branch}); the sites redeploy from there.`
-                        : `Writes src/data/${DATA_FILES[file].path}.`
-                    }
+                    onClick={() => revert(file)}
+                    disabled={fileState(file) === 'clean'}
                   >
-                    {saving
-                      ? 'Saving…'
-                      : target.target === 'github'
-                        ? `Commit to ${target.branch}`
-                        : 'Save to project'}
+                    Revert
                   </Button>
-                )}
-                <Button variant="ghost" onClick={() => download(file)}>
-                  Download JSON
-                </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => revert(file)}
-                  disabled={fileState(file) === 'clean'}
-                >
-                  Revert
-                </Button>
+                </div>
+              </header>
+              {status && (
+                <pre className={styles.status} data-kind={status.kind}>
+                  {status.text}
+                </pre>
+              )}
+              <div className={styles.toolbar}>
+                <input
+                  type="search"
+                  placeholder="Filter items…"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                />
+                <div className={styles.tabs}>
+                  <button
+                    type="button"
+                    aria-pressed={view === 'form'}
+                    onClick={() => setView('form')}
+                  >
+                    Form
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={view === 'json'}
+                    onClick={() => setView('json')}
+                  >
+                    JSON
+                  </button>
+                </div>
               </div>
-            </header>
-            {status && (
-              <pre className={styles.status} data-kind={status.kind}>
-                {status.text}
-              </pre>
-            )}
-            <div className={styles.toolbar}>
-              <input
-                type="search"
-                placeholder="Filter items…"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              />
-              <div className={styles.tabs}>
-                <button
-                  type="button"
-                  aria-pressed={view === 'form'}
-                  onClick={() => setView('form')}
-                >
-                  Form
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={view === 'json'}
-                  onClick={() => setView('json')}
-                >
-                  JSON
-                </button>
-              </div>
-            </div>
 
-            {section.extra === 'crateOdds' && <CrateOdds config={drafts.simulationConfig} />}
-            {section.extra === 'adsPreview' && (
-              <AdsPreview
-                ads={drafts.ads as unknown as AdsConfig}
-                onVideo={() => setPreview(true)}
-              />
-            )}
+              {section.extra === 'crateOdds' && <CrateOdds config={drafts.simulationConfig} />}
+              {section.extra === 'adsPreview' && (
+                <AdsPreview
+                  ads={drafts.ads as unknown as AdsConfig}
+                  onVideo={() => setPreview(true)}
+                />
+              )}
 
-            {view === 'form' ? (
-              <SectionForm
-                section={section}
-                value={drafts[file]}
-                filter={filter}
-                onChange={(path, v) => edit(file, path, v)}
+              {view === 'form' ? (
+                <SectionForm
+                  section={section}
+                  value={drafts[file]}
+                  filter={filter}
+                  onChange={(path, v) => edit(file, path, v)}
+                />
+              ) : (
+                <JsonEditor
+                  key={`${section.id}-${String(rev)}`}
+                  section={section}
+                  value={drafts[file]}
+                  onChange={(path, v) => edit(file, path, v)}
+                />
+              )}
+            </>
+          ) : sectionId === 'pictures' ? (
+            <>
+              <header className={styles.head}>
+                <div>
+                  <p className={styles.kicker}>People &amp; pictures · src/assets</p>
+                  <h1>Pictures</h1>
+                  <p className={styles.help}>
+                    Story pictures go beside a text in popups (pick them in Intro); avatars are the
+                    faces of the characters (pick them in Characters).
+                  </p>
+                </div>
+              </header>
+              {status && (
+                <pre className={styles.status} data-kind={status.kind}>
+                  {status.text}
+                </pre>
+              )}
+              <MediaLibrary
+                target={target}
+                usage={usage}
+                onUploaded={(text) => {
+                  setMediaVersion((v) => v + 1);
+                  setStatus({ kind: 'ok', text });
+                }}
               />
-            ) : (
-              <JsonEditor
-                key={`${section.id}-${String(rev)}`}
-                section={section}
-                value={drafts[file]}
-                onChange={(path, v) => edit(file, path, v)}
-              />
-            )}
-          </>
-        ) : sectionId === 'search' ? (
-          <SearchAll drafts={drafts} onChange={edit} onOpen={go} />
-        ) : (
-          <Changes
-            changed={changed}
-            state={fileState}
-            onApplyAll={() => changed.forEach((id) => fileState(id) === 'edited' && apply(id))}
+            </>
+          ) : sectionId === 'search' ? (
+            <SearchAll drafts={drafts} onChange={edit} onOpen={go} />
+          ) : (
+            <Changes
+              changed={changed}
+              state={fileState}
+              onApplyAll={() => changed.forEach((id) => fileState(id) === 'edited' && apply(id))}
+            />
+          )}
+        </main>
+
+        {preview && (
+          <RewardedVideo
+            config={drafts.ads as unknown as AdsConfig}
+            onReward={() => {
+              setPreview(false);
+              setStatus({ kind: 'ok', text: 'Video test: the reward was granted.' });
+            }}
+            onClose={() => {
+              setPreview(false);
+              setStatus({ kind: 'ok', text: 'Video test: closed early, no reward.' });
+            }}
           />
         )}
-      </main>
-
-      {preview && (
-        <RewardedVideo
-          config={drafts.ads as unknown as AdsConfig}
-          onReward={() => {
-            setPreview(false);
-            setStatus({ kind: 'ok', text: 'Video test: the reward was granted.' });
-          }}
-          onClose={() => {
-            setPreview(false);
-            setStatus({ kind: 'ok', text: 'Video test: closed early, no reward.' });
-          }}
-        />
-      )}
-    </div>
+      </div>
+    </MediaContext.Provider>
   );
 }
 
