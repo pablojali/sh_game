@@ -5,7 +5,9 @@
  */
 
 export type SaveTarget =
-  { target: 'disk' } | { target: 'github'; repo: string; branch: string } | { target: 'none' };
+  | { target: 'disk' }
+  | { target: 'github'; repo: string; branch: string; problem?: string }
+  | { target: 'none' };
 
 export async function saveTarget(): Promise<SaveTarget> {
   try {

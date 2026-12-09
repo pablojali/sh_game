@@ -94,7 +94,11 @@ export function StudioPage() {
   /** Files committed this session (still waiting for the deploy that ships them). */
   const [saved, setSaved] = useState<Partial<Values>>({});
   useEffect(() => {
-    void saveTarget().then(setTarget);
+    void saveTarget().then((t) => {
+      setTarget(t);
+      if (t.target === 'github' && t.problem)
+        setStatus({ kind: 'error', text: `Saving to GitHub will fail: ${t.problem}` });
+    });
   }, []);
 
   // Follow the address bar (back/forward, pasted links to a section).

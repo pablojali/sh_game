@@ -150,4 +150,50 @@ describe('studio save function', () => {
     }
     expect(calls.some((c) => c.init?.method === 'PUT')).toBe(false);
   });
+
+  it('cleans pasted values and retries a failed GitHub call once', async () => {
+    let first = true;
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      urls.push(url);
+      if (first) {
+        first = false;
+        return new Response('<html>error code: 520</html>', { status: 520 });
+      }
+      if (init?.method === 'PUT') return Response.json({ commit: { sha: 'abcdef1234' } });
+      return Response.json({ sha: 'old-sha' });
+    });
+    const res = await save({
+      request: req('/api/studio/save', {
+        cookie: await newSession(KEY),
+        method: 'POST',
+        body: JSON.stringify({ path: 'ads/ads.json', text: '{}' }),
+      }),
+      env: { ...env, GITHUB_REPO: ' https://github.com/owner/repo.git\n', GITHUB_TOKEN: '"tok" ' },
+      params: { route: ['save'] },
+    });
+    expect(res.status).toBe(200);
+    expect(urls[0]).toBe(
+      'https://api.github.com/repos/owner/repo/contents/src/data/ads/ads.json?ref=main',
+    );
+    expect(urls).toHaveLength(3);
+  });
+
+  it('explains what GitHub said when it refuses', async () => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ message: 'Bad credentials' }, { status: 401 }),
+    );
+    const res = await save({
+      request: req('/api/studio/save', {
+        cookie: await newSession(KEY),
+        method: 'POST',
+        body: JSON.stringify({ path: 'ads/ads.json', text: '{}' }),
+      }),
+      env,
+      params: { route: ['save'] },
+    });
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toContain('401 Bad credentials');
+    expect(body.error).toContain('wrong or expired');
+  });
 });
