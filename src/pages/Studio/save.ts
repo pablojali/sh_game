@@ -36,16 +36,21 @@ export async function formatJson(data: unknown): Promise<string> {
   });
 }
 
-export async function saveFile(path: string, data: unknown): Promise<string> {
-  const text = await formatJson(data);
+/** Saves every file together: one commit on GitHub (all or nothing), or written to disk. */
+export async function saveFiles(files: { path: string; data: unknown }[]): Promise<string> {
+  const body = {
+    files: await Promise.all(
+      files.map(async ({ path, data }) => ({ path, text: await formatJson(data) })),
+    ),
+  };
   const res = await fetch('/api/studio/save', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ path, text }),
+    body: JSON.stringify(body),
   });
-  const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-  if (!res.ok) throw new Error(body.error ?? res.statusText);
-  return body.message ?? 'Saved.';
+  const reply = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+  if (!res.ok) throw new Error(reply.error ?? res.statusText);
+  return reply.message ?? 'Saved.';
 }
 
 /** Adds or replaces a WebP picture in src/assets/<dir>/<name>.webp. */

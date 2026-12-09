@@ -198,12 +198,12 @@ rewards, ads and balance. It is **not part of the
 public game**: `npm run build` compiles it away (CI checks that no Studio code ships). It runs in
 two places only:
 
-- **Dev server** (`npm run dev` → http://localhost:5173/studio): _Save to project_ writes
-  `src/data/*.json`; commit as usual.
+- **Dev server** (`npm run dev` → http://localhost:5173/studio): _Save all to project_ writes
+  every edited `src/data/*.json`; commit as usual.
 - **A second, private Cloudflare Pages site** built with `npm run build:studio` (the game plus the
   Studio, for play-testing edits). Every request there asks for the studio key first (a secret
-  stored only in Cloudflare), and _Commit to main_ commits the edited file to GitHub through
-  `functions/api/studio`, which redeploys both sites.
+  stored only in Cloudflare), and _Commit all to main_ commits every edited file to GitHub in one
+  commit (all or nothing) through `functions/api/studio`, which redeploys both sites.
 
 How the lock works: `functions/_middleware.ts` runs on every request of the studio site. Without a
 session it shows a key form; the right key sets a signed, HttpOnly session cookie for 30 days

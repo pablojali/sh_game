@@ -12,14 +12,39 @@ const env = {
 };
 
 const calls: { url: string; init?: RequestInit }[] = [];
-function mockFetch() {
+/** A small GitHub: the branch, its commits' trees, and the Git Data API calls a save makes. */
+function mockFetch({ moves = 0 } = {}) {
   calls.length = 0;
+  let head = 'c0';
+  let movesLeft = moves;
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     calls.push({ url, ...(init ? { init } : {}) });
-    if (init?.method === 'PUT') return Response.json({ commit: { sha: 'abcdef1234' } });
-    return Response.json({ sha: 'old-sha' });
+    const method = init?.method ?? 'GET';
+    if (url.includes('/contents/')) return Response.json({ sha: 'old-sha' });
+    if (url.includes('/git/ref/heads/')) return Response.json({ object: { sha: head } });
+    if (method === 'GET' && url.includes('/git/commits/'))
+      return Response.json({ tree: { sha: `tree-of-${url.split('/').at(-1) ?? ''}` } });
+    if (method === 'POST' && url.endsWith('/git/trees')) return Response.json({ sha: 'new-tree' });
+    if (method === 'POST' && url.endsWith('/git/commits'))
+      return Response.json({ sha: 'abcdef1234' });
+    if (method === 'PATCH' && url.includes('/git/refs/heads/')) {
+      if (movesLeft > 0) {
+        // Another commit landed on the branch meanwhile.
+        movesLeft -= 1;
+        head = `c${String(moves - movesLeft)}`;
+        return Response.json({ message: 'Update is not a fast forward' }, { status: 422 });
+      }
+      head = 'abcdef1234';
+      return Response.json({ object: { sha: head } });
+    }
+    return Response.json({ message: 'Not Found' }, { status: 404 });
   });
 }
+
+const posted = (path: string) =>
+  calls
+    .filter((c) => c.init?.method === 'POST' && c.url.endsWith(path))
+    .map((c) => JSON.parse(String(c.init?.body)) as Record<string, unknown>);
 afterEach(() => vi.unstubAllGlobals());
 
 const req = (path: string, init: RequestInit & { cookie?: string } = {}) =>
@@ -122,11 +147,89 @@ describe('studio save function', () => {
       params: { route: ['save'] },
     });
     expect(res.status).toBe(200);
-    const put = calls.find((c) => c.init?.method === 'PUT');
-    expect(put?.url).toBe('https://api.github.com/repos/owner/repo/contents/src/data/ads/ads.json');
-    const body = JSON.parse(String(put?.init?.body)) as { content: string; sha: string };
-    expect(atob(body.content)).toBe('{ "waitMs": 1 }\n');
-    expect(body.sha).toBe('old-sha');
+    const [tree] = posted('/git/trees');
+    expect(tree).toEqual({
+      base_tree: 'tree-of-c0',
+      tree: [
+        {
+          path: 'src/data/ads/ads.json',
+          mode: '100644',
+          type: 'blob',
+          content: '{ "waitMs": 1 }\n',
+        },
+      ],
+    });
+    const [commit] = posted('/git/commits');
+    expect(commit).toMatchObject({ tree: 'new-tree', parents: ['c0'] });
+    const move = calls.find((c) => c.init?.method === 'PATCH');
+    expect(move?.url).toBe('https://api.github.com/repos/owner/repo/git/refs/heads/main');
+    expect(JSON.parse(String(move?.init?.body))).toEqual({ sha: 'abcdef1234', force: false });
+  });
+
+  it('commits every edited file together, in one commit', async () => {
+    mockFetch();
+    const res = await save({
+      request: req('/api/studio/save', {
+        cookie: await newSession(KEY),
+        method: 'POST',
+        body: JSON.stringify({
+          files: [
+            { path: 'radio/earthquake-radio.json', text: '{ "a": 1 }\n' },
+            { path: 'characters/characters.json', text: '[]\n' },
+            { path: 'ads/ads.json', text: '{}\n' },
+          ],
+        }),
+      }),
+      env,
+      params: { route: ['save'] },
+    });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { message: string }).message).toContain('3 files');
+    const trees = posted('/git/trees');
+    expect(trees).toHaveLength(1);
+    expect((trees[0]?.tree as { path: string }[]).map((t) => t.path)).toEqual([
+      'src/data/radio/earthquake-radio.json',
+      'src/data/characters/characters.json',
+      'src/data/ads/ads.json',
+    ]);
+    expect(posted('/git/commits')).toHaveLength(1);
+    expect(String(posted('/git/commits')[0]?.message)).toContain('update 3 data files');
+    expect(calls.filter((c) => c.init?.method === 'PATCH')).toHaveLength(1);
+  });
+
+  it('starts again on top of the branch when it moved meanwhile', async () => {
+    mockFetch({ moves: 1 });
+    const res = await save({
+      request: req('/api/studio/save', {
+        cookie: await newSession(KEY),
+        method: 'POST',
+        body: JSON.stringify({ path: 'ads/ads.json', text: '{}' }),
+      }),
+      env,
+      params: { route: ['save'] },
+    });
+    expect(res.status).toBe(200);
+    expect(posted('/git/commits').map((c) => c.parents)).toEqual([['c0'], ['c1']]);
+  });
+
+  it('saves nothing if any one file is wrong', async () => {
+    mockFetch();
+    const res = await save({
+      request: req('/api/studio/save', {
+        cookie: await newSession(KEY),
+        method: 'POST',
+        body: JSON.stringify({
+          files: [
+            { path: 'ads/ads.json', text: '{}' },
+            { path: '../package.json', text: '{}' },
+          ],
+        }),
+      }),
+      env,
+      params: { route: ['save'] },
+    });
+    expect(res.status).toBe(400);
+    expect(calls).toHaveLength(0);
   });
 
   it('only writes JSON data files', async () => {
@@ -148,7 +251,7 @@ describe('studio save function', () => {
       });
       expect(res.status).toBe(400);
     }
-    expect(calls.some((c) => c.init?.method === 'PUT')).toBe(false);
+    expect(calls).toHaveLength(0);
   });
 
   it('cleans pasted values and retries a failed GitHub call once', async () => {
@@ -160,7 +263,12 @@ describe('studio save function', () => {
         first = false;
         return new Response('<html>error code: 520</html>', { status: 520 });
       }
-      if (init?.method === 'PUT') return Response.json({ commit: { sha: 'abcdef1234' } });
+      const method = init?.method ?? 'GET';
+      if (url.includes('/git/ref/heads/')) return Response.json({ object: { sha: 'c0' } });
+      if (method === 'GET' && url.includes('/git/commits/'))
+        return Response.json({ tree: { sha: 't0' } });
+      if (url.endsWith('/git/trees')) return Response.json({ sha: 't1' });
+      if (url.endsWith('/git/commits')) return Response.json({ sha: 'abcdef1234' });
       return Response.json({ sha: 'old-sha' });
     });
     const res = await save({
@@ -176,7 +284,9 @@ describe('studio save function', () => {
     expect(urls[0]).toBe(
       'https://api.github.com/repos/owner/repo/contents/src/data/ads/ads.json?ref=main',
     );
-    expect(urls).toHaveLength(3);
+    // The failed read, its retry, then the commit itself.
+    expect(urls[1]).toBe(urls[0]);
+    expect(urls.at(-1)).toBe('https://api.github.com/repos/owner/repo/git/refs/heads/main');
   });
 
   it('explains what GitHub said when it refuses', async () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes/paths';
 import { AdBanner } from '@/components/ads/AdBanner';
@@ -23,7 +23,7 @@ import { Field } from './JsonForm';
 import { getIn, humanize, same, setIn, stringLeaves, type Json, type JsonPath } from './json';
 import { MediaLibrary } from './media';
 import { MediaContext } from './mediaContext';
-import { saveFile, saveTarget, type SaveTarget } from './save';
+import { saveFiles, saveTarget, type SaveTarget } from './save';
 import { SECTIONS, type Section } from './sections';
 import styles from './StudioPage.module.css';
 
@@ -193,25 +193,33 @@ export function StudioPage() {
     });
   };
 
-  const saveToProject = async (id: DataFileId) => {
+  /** Files whose edits the project does not have yet (in this browser, applied or not). */
+  const unsaved = DATA_FILE_IDS.filter((id) => !same(drafts[id], saved[id] ?? shipped[id]));
+
+  /** Saves every edited file together (one commit on GitHub), so nothing is left behind. */
+  const saveAll = async () => {
     const errors = check(drafts);
     if (errors.length > 0) {
       setStatus({ kind: 'error', text: errors.join('\n') });
       return;
     }
+    const ids = unsaved;
+    if (ids.length === 0) return;
     setSaving(true);
     try {
-      const message = await saveFile(DATA_FILES[id].path, drafts[id]);
-      // On disk the dev server reloads with the new file. A commit takes a deploy to come back,
-      // so keep the edit applied here meanwhile (dropped on load once the deploy has it).
-      writeOverride(id, target.target === 'disk' ? undefined : drafts[id]);
-      setApplied((a) => ({ ...a, [id]: drafts[id] }));
-      setSaved((s) => ({ ...s, [id]: drafts[id] }));
+      const message = await saveFiles(
+        ids.map((id) => ({ path: DATA_FILES[id].path, data: drafts[id] })),
+      );
+      // On disk the dev server reloads with the new files. A commit takes a deploy to come
+      // back, so keep the edits applied here meanwhile (dropped on load once the deploy has them).
+      for (const id of ids) writeOverride(id, target.target === 'disk' ? undefined : drafts[id]);
+      setApplied((a) => ({ ...a, ...Object.fromEntries(ids.map((id) => [id, drafts[id]])) }));
+      setSaved((s) => ({ ...s, ...Object.fromEntries(ids.map((id) => [id, drafts[id]])) }));
       setStatus({ kind: 'ok', text: message });
     } catch (e) {
       setStatus({
         kind: 'error',
-        text: `Could not save: ${e instanceof Error ? e.message : String(e)}`,
+        text: `Could not save (nothing was saved): ${e instanceof Error ? e.message : String(e)}`,
       });
     } finally {
       setSaving(false);
@@ -349,22 +357,12 @@ export function StudioPage() {
                     Apply to game
                   </Button>
                   {target.target !== 'none' && (
-                    <Button
-                      variant="ghost"
-                      onClick={() => void saveToProject(file)}
-                      disabled={saving || same(drafts[file], saved[file] ?? shipped[file])}
-                      title={
-                        target.target === 'github'
-                          ? `Commits src/data/${DATA_FILES[file].path} to ${target.repo} (${target.branch}); the sites redeploy from there.`
-                          : `Writes src/data/${DATA_FILES[file].path}.`
-                      }
-                    >
-                      {saving
-                        ? 'Saving…'
-                        : target.target === 'github'
-                          ? `Commit to ${target.branch}`
-                          : 'Save to project'}
-                    </Button>
+                    <SaveAllButton
+                      target={target}
+                      files={unsaved}
+                      saving={saving}
+                      onSave={() => void saveAll()}
+                    />
                   )}
                   <Button variant="ghost" onClick={() => download(file)}>
                     Download JSON
@@ -465,6 +463,16 @@ export function StudioPage() {
               changed={changed}
               state={fileState}
               onApplyAll={() => changed.forEach((id) => fileState(id) === 'edited' && apply(id))}
+              save={
+                target.target !== 'none' && (
+                  <SaveAllButton
+                    target={target}
+                    files={unsaved}
+                    saving={saving}
+                    onSave={() => void saveAll()}
+                  />
+                )
+              }
             />
           )}
         </main>
@@ -691,14 +699,55 @@ function SearchAll({
   );
 }
 
+/**
+ * Saves every edited file at once (one commit on GitHub), whichever file is open, so an edit
+ * in another file is never left behind.
+ */
+function SaveAllButton({
+  target,
+  files,
+  saving,
+  onSave,
+}: {
+  target: SaveTarget;
+  files: DataFileId[];
+  saving: boolean;
+  onSave: () => void;
+}) {
+  const paths = files.map((id) => `src/data/${DATA_FILES[id].path}`);
+  const count = files.length === 1 ? '1 file' : `${String(files.length)} files`;
+  return (
+    <Button
+      variant="ghost"
+      onClick={onSave}
+      disabled={saving || files.length === 0}
+      title={
+        files.length === 0
+          ? 'Nothing to save: the project has every edit.'
+          : target.target === 'github'
+            ? `Commits ${paths.join(', ')} to ${target.repo} (${target.branch}) in one commit; the sites redeploy from there.`
+            : `Writes ${paths.join(', ')}.`
+      }
+    >
+      {saving
+        ? 'Saving…'
+        : target.target === 'github'
+          ? `Commit all to ${target.branch}${files.length ? ` (${count})` : ''}`
+          : `Save all to project${files.length ? ` (${count})` : ''}`}
+    </Button>
+  );
+}
+
 function Changes({
   changed,
   state,
   onApplyAll,
+  save,
 }: {
   changed: DataFileId[];
   state: (id: DataFileId) => string;
   onApplyAll: () => void;
+  save: ReactNode;
 }) {
   return (
     <>
@@ -707,15 +756,17 @@ function Changes({
           <p className={styles.kicker}>Tools</p>
           <h1>Changes</h1>
           <p className={styles.help}>
-            Edits live in this browser until saved: to the project files on the dev server, or as a
-            commit on GitHub from the private studio site (both sites then redeploy). A game in
-            progress keeps the content it loaded with, so start a new game to test changes.
+            Edits live in this browser until saved: to the project files on the dev server, or as
+            one commit on GitHub from the private studio site (both sites then redeploy). Saving
+            always takes every edited file together. A game in progress keeps the content it loaded
+            with, so start a new game to test changes.
           </p>
         </div>
         <div className={styles.actions}>
           <Button onClick={onApplyAll} disabled={!changed.some((id) => state(id) === 'edited')}>
             Apply all edits
           </Button>
+          {save}
         </div>
       </header>
       {changed.length === 0 ? (
