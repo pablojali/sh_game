@@ -193,37 +193,37 @@ two places only:
 - **Dev server** (`npm run dev` → http://localhost:5173/studio): _Save to project_ writes
   `src/data/*.json`; commit as usual.
 - **A second, private Cloudflare Pages site** built with `npm run build:studio` (the game plus the
-  Studio, for play-testing edits). Cloudflare Access lets only you in, and _Commit to main_ commits
-  the edited file to GitHub through `functions/api/studio`, which redeploys both sites.
+  Studio, for play-testing edits). Every request there asks for the studio key first (a secret
+  stored only in Cloudflare), and _Commit to main_ commits the edited file to GitHub through
+  `functions/api/studio`, which redeploys both sites.
 
-That function is deployed with the public game too, but answers 404 there (it needs the studio
-project's variables) and, on the studio site, refuses any request without a valid Access token.
+How the lock works: `functions/_middleware.ts` runs on every request of the studio site. Without a
+session it shows a key form; the right key sets a signed, HttpOnly session cookie for 30 days
+(changing the key signs everyone out; `/studio-logout` signs out). Wrong keys are slowed down, and
+keys shorter than 24 characters are refused. On the public game the middleware lets everything
+through, and its build's `_routes.json` only routes `/api/studio/*` to functions, which answers 404
+there because the studio variables are not set.
 
 ### One-time setup of the studio site (free plan)
 
-1. **Pages project.** Workers & Pages → Create → Pages → Connect to Git → `sh_game` again:
+1. **Studio key.** Generate a long random key, e.g. `openssl rand -base64 32`, and keep it in your
+   password manager.
+2. **GitHub token.** GitHub → Settings → Developer settings → Personal access tokens →
+   Fine-grained tokens → Generate new token: repository access _Only select repositories_ →
+   `sh_game`; Permissions → Repository → _Contents: Read and write_. Set an expiry you will
+   remember to renew.
+3. **Pages project.** Workers & Pages → Create → Pages → Connect to Git → `sh_game` again:
    - Project name: `sh-studio` (gives `sh-studio.pages.dev`)
    - Production branch: `main`; Framework preset: `None`
    - Build command: `npm run build:studio`; Build output directory: `dist`
-   - Save and Deploy.
-2. **Lock it with Cloudflare Access.** Zero Trust (first time: pick a team name, Free plan) →
-   Access → Applications → Add an application → Self-hosted:
-   - Application domain: `sh-studio.pages.dev`; add a second one: `*.sh-studio.pages.dev`
-     (preview deployments)
-   - Policy: Action _Allow_, Include → _Emails_ → your email. Login method: _One-time PIN_.
-   - Save, then copy the application's **Audience (AUD) tag**. Your team domain is shown under
-     Settings → Custom Pages (`<team>.cloudflareaccess.com`).
-   - Check in a private window that `https://sh-studio.pages.dev` asks for the email code.
-3. **GitHub token.** GitHub → Settings → Developer settings → Fine-grained tokens → Generate:
-   repository access _Only select repositories_ → `sh_game`; permissions → _Contents: Read and
-   write_. Set an expiry you will remember to renew.
-4. **Variables on the `sh-studio` project only** (Settings → Variables and Secrets, Production):
-   - `GITHUB_TOKEN` (type _Secret_): the token from step 3
-   - `GITHUB_REPO`: `pablojali/sh_game`
-   - `GITHUB_BRANCH`: `main`
-   - `ACCESS_TEAM_DOMAIN`: `<team>.cloudflareaccess.com`
-   - `ACCESS_AUD`: the AUD tag from step 2
-5. Redeploy `sh-studio` (Deployments → … → Retry deployment) so the function picks them up.
+   - Environment variables (expand the section before deploying), all on this project only:
+     - `STUDIO_KEY` (type _Secret_): the key from step 1
+     - `GITHUB_TOKEN` (type _Secret_): the token from step 2
+     - `GITHUB_REPO`: `pablojali/sh_game`
+     - `GITHUB_BRANCH`: `main`
+   - Save and Deploy. If you add the variables after the first deploy, redeploy (Deployments → …
+     → Retry deployment): they apply from the next deploy.
+4. Open `https://sh-studio.pages.dev` in a private window: it must ask for the key.
 
 Never set these variables on the public `sh-game` project.
 

@@ -1,110 +1,120 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { onRequest } from '../../../functions/api/studio/[[route]]';
+import { onRequest as save } from '../../../functions/api/studio/[[route]]';
+import { onRequest as lock } from '../../../functions/_middleware';
+import { newSession, validSession } from '../../../studio-server/auth';
 
-const TEAM = 'team.cloudflareaccess.com';
-const AUD = 'aud-tag';
+const KEY = 'correct-horse-battery-staple-42';
 const env = {
+  STUDIO_KEY: KEY,
   GITHUB_TOKEN: 'gh-token',
   GITHUB_REPO: 'owner/repo',
   GITHUB_BRANCH: 'main',
-  ACCESS_TEAM_DOMAIN: TEAM,
-  ACCESS_AUD: AUD,
 };
-
-const keys = await crypto.subtle.generateKey(
-  {
-    name: 'RSASSA-PKCS1-v1_5',
-    modulusLength: 2048,
-    publicExponent: new Uint8Array([1, 0, 1]),
-    hash: 'SHA-256',
-  },
-  true,
-  ['sign', 'verify'],
-);
-const jwk = { ...(await crypto.subtle.exportKey('jwk', keys.publicKey)), kid: 'k1' };
-
-const b64 = (data: string | Uint8Array) =>
-  btoa(typeof data === 'string' ? data : String.fromCharCode(...data));
-const b64url = (data: string | Uint8Array) =>
-  b64(data).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-
-async function token(claims: object, key = keys.privateKey) {
-  const h = b64url(JSON.stringify({ alg: 'RS256', kid: 'k1' }));
-  const p = b64url(JSON.stringify(claims));
-  const sig = await crypto.subtle.sign(
-    'RSASSA-PKCS1-v1_5',
-    key,
-    new TextEncoder().encode(`${h}.${p}`),
-  );
-  return `${h}.${p}.${b64url(new Uint8Array(sig))}`;
-}
-
-const good = () => ({
-  aud: [AUD],
-  iss: `https://${TEAM}`,
-  exp: Math.floor(Date.now() / 1000) + 600,
-  email: 'me@example.com',
-});
 
 const calls: { url: string; init?: RequestInit }[] = [];
 function mockFetch() {
   calls.length = 0;
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     calls.push({ url, ...(init ? { init } : {}) });
-    if (url.endsWith('/cdn-cgi/access/certs')) return Response.json({ keys: [jwk] });
     if (init?.method === 'PUT') return Response.json({ commit: { sha: 'abcdef1234' } });
     return Response.json({ sha: 'old-sha' });
   });
 }
 afterEach(() => vi.unstubAllGlobals());
 
-const call = (route: string, init: RequestInit & { jwt?: string } = {}, e: object = env) =>
-  onRequest({
-    request: new Request(`https://studio.example/api/studio/${route}`, {
-      ...init,
-      headers: { ...(init.jwt ? { 'cf-access-jwt-assertion': init.jwt } : {}) },
-    }),
-    env: e,
-    params: { route: [route] },
+const req = (path: string, init: RequestInit & { cookie?: string } = {}) =>
+  new Request(`https://studio.example${path}`, {
+    ...init,
+    headers: { ...(init.cookie ? { cookie: `studio_session=${init.cookie}` } : {}) },
   });
 
-describe('studio function', () => {
-  it('does not exist on a site without the studio secrets (the public game)', async () => {
-    mockFetch();
-    const res = await call('info', { jwt: await token(good()) }, {});
+const next = async () => new Response('the app');
+
+describe('studio session', () => {
+  it('signs sessions with the key and lets them expire', async () => {
+    const s = await newSession(KEY);
+    expect(await validSession(KEY, s)).toBe(true);
+    expect(await validSession('another-key-that-is-long-enough', s)).toBe(false);
+    expect(
+      await validSession(
+        KEY,
+        s.replace(/.$/, (c) => (c === '0' ? '1' : '0')),
+      ),
+    ).toBe(false);
+    expect(await validSession(KEY, s, Date.now() + 31 * 86_400_000)).toBe(false);
+  });
+});
+
+describe('studio lock (middleware)', () => {
+  it('does nothing on a site without a key (the public game)', async () => {
+    const res = await lock({ request: req('/'), env: {}, next });
+    expect(await res.text()).toBe('the app');
+  });
+
+  it('asks for the key, then lets a signed-in session through', async () => {
+    const page = await lock({ request: req('/studio'), env, next });
+    expect(page.status).toBe(401);
+    expect(await page.text()).toContain('Enter the studio key');
+
+    const login = await lock({
+      request: new Request('https://studio.example/studio-login', {
+        method: 'POST',
+        body: new URLSearchParams({ key: KEY }),
+      }),
+      env,
+      next,
+    });
+    expect(login.status).toBe(303);
+    const cookie = /studio_session=([^;]+)/.exec(login.headers.get('set-cookie') ?? '')?.[1];
+    expect(cookie).toBeTruthy();
+    expect(login.headers.get('set-cookie')).toContain('HttpOnly');
+
+    const app = await lock({ request: req('/studio', { cookie: cookie ?? '' }), env, next });
+    expect(await app.text()).toBe('the app');
+  });
+
+  it('refuses a wrong key and a forged cookie', async () => {
+    const wrong = lock({
+      request: new Request('https://studio.example/studio-login', {
+        method: 'POST',
+        body: new URLSearchParams({ key: 'guess' }),
+      }),
+      env,
+      next,
+    });
+    expect((await wrong).status).toBe(401);
+    const forged = await newSession('some-other-key-of-enough-length');
+    const res = await lock({ request: req('/api/studio/info', { cookie: forged }), env, next });
+    expect(res.status).toBe(401);
+  });
+});
+
+describe('studio save function', () => {
+  it('does not exist on a site without the studio secrets', async () => {
+    const res = await save({
+      request: req('/api/studio/info'),
+      env: {},
+      params: { route: ['info'] },
+    });
     expect(res.status).toBe(404);
   });
 
-  it('refuses requests without a valid Access token', async () => {
-    mockFetch();
-    expect((await call('info')).status).toBe(403);
-    expect((await call('info', { jwt: await token({ ...good(), aud: ['other'] }) })).status).toBe(
-      403,
-    );
-    expect((await call('info', { jwt: await token({ ...good(), exp: 1 }) })).status).toBe(403);
-    const forged = await crypto.subtle.generateKey(
-      {
-        name: 'RSASSA-PKCS1-v1_5',
-        modulusLength: 2048,
-        publicExponent: new Uint8Array([1, 0, 1]),
-        hash: 'SHA-256',
-      },
-      true,
-      ['sign', 'verify'],
-    );
-    expect((await call('info', { jwt: await token(good(), forged.privateKey) })).status).toBe(403);
+  it('needs a session', async () => {
+    const res = await save({ request: req('/api/studio/info'), env, params: { route: ['info'] } });
+    expect(res.status).toBe(401);
   });
 
-  it('commits a data file for a signed-in user', async () => {
+  it('commits a data file for a signed-in session', async () => {
     mockFetch();
-    const jwt = await token(good());
-    const info = await call('info', { jwt });
-    expect(await info.json()).toMatchObject({ target: 'github', branch: 'main' });
-
-    const res = await call('save', {
-      jwt,
-      method: 'POST',
-      body: JSON.stringify({ path: 'ads/ads.json', text: '{ "waitMs": 1 }\n' }),
+    const cookie = await newSession(KEY);
+    const res = await save({
+      request: req('/api/studio/save', {
+        cookie,
+        method: 'POST',
+        body: JSON.stringify({ path: 'ads/ads.json', text: '{ "waitMs": 1 }\n' }),
+      }),
+      env,
+      params: { route: ['save'] },
     });
     expect(res.status).toBe(200);
     const put = calls.find((c) => c.init?.method === 'PUT');
@@ -116,13 +126,21 @@ describe('studio function', () => {
 
   it('only writes JSON data files', async () => {
     mockFetch();
-    const jwt = await token(good());
+    const cookie = await newSession(KEY);
     for (const [path, text] of [
       ['../package.json', '{}'],
       ['ads/ads.json', 'not json'],
       ['.github/x.json', '{}'],
     ]) {
-      const res = await call('save', { jwt, method: 'POST', body: JSON.stringify({ path, text }) });
+      const res = await save({
+        request: req('/api/studio/save', {
+          cookie,
+          method: 'POST',
+          body: JSON.stringify({ path, text }),
+        }),
+        env,
+        params: { route: ['save'] },
+      });
       expect(res.status).toBe(400);
     }
     expect(calls.some((c) => c.init?.method === 'PUT')).toBe(false);

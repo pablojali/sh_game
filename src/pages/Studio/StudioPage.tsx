@@ -254,6 +254,7 @@ export function StudioPage() {
             Play-test ↗
           </a>
           <Link to={ROUTES.home}>← Back to the game</Link>
+          {target.target === 'github' && <a href="/studio-logout">Sign out</a>}
         </div>
       </aside>
 
