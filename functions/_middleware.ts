@@ -8,9 +8,9 @@ import {
 
 /**
  * The lock on the private studio site: every request needs a session, which you get by entering
- * the key (the STUDIO_KEY secret of the studio Pages project). On a site without STUDIO_KEY (the
- * public game) it lets everything through, and the public build's `_routes.json` keeps it from
- * even running there.
+ * the key (the STUDIO_KEY secret of the studio Pages project). The public build's `_routes.json`
+ * sends only `/api/studio/*` to functions, so on the public game this runs for nothing else. A
+ * studio deployment without STUDIO_KEY (a first deploy, a preview) is shut rather than open.
  */
 
 interface Env {
@@ -30,8 +30,16 @@ const PRIVATE = {
 
 export async function onRequest({ request, env, next }: Context): Promise<Response> {
   const key = env.STUDIO_KEY;
-  if (!key) return next();
   const url = new URL(request.url);
+  if (!key) {
+    // The public game routes only the studio API here (see its _routes.json), which then 404s.
+    // Anything else means this is the studio site without its key: stay shut.
+    if (url.pathname.startsWith('/api/studio/')) return next();
+    return new Response('Studio key not configured (set STUDIO_KEY and redeploy).', {
+      status: 503,
+      headers: { 'content-type': 'text/plain; charset=utf-8', ...PRIVATE },
+    });
+  }
 
   if (url.pathname === '/studio-login' && request.method === 'POST') {
     const form = await request.formData().catch(() => null);

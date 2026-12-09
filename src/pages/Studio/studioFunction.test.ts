@@ -46,9 +46,14 @@ describe('studio session', () => {
 });
 
 describe('studio lock (middleware)', () => {
-  it('does nothing on a site without a key (the public game)', async () => {
-    const res = await lock({ request: req('/'), env: {}, next });
+  it('passes the studio API through on the public game (no key), where it 404s', async () => {
+    const res = await lock({ request: req('/api/studio/info'), env: {}, next });
     expect(await res.text()).toBe('the app');
+  });
+
+  it('keeps a studio deployment without its key shut', async () => {
+    const res = await lock({ request: req('/studio'), env: {}, next });
+    expect(res.status).toBe(503);
   });
 
   it('asks for the key, then lets a signed-in session through', async () => {
