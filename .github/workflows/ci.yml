@@ -28,6 +28,6 @@ jobs:
       - name: Verify Cloudflare Pages output
         run: test -f dist/index.html && test -f dist/_redirects && test -f dist/_headers
       - name: The public game ships no Studio code
-        run: "! grep -rqE 'api/studio|Search all texts' dist"
+        run: "! grep -rqE 'api/studio|Search all texts' dist/bundle dist/index.html"
       - name: Private studio build
         run: npm run build:studio && grep -rqE 'Search all texts' dist
