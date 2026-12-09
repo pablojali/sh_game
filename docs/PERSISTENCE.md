@@ -50,8 +50,19 @@ version the writer did not see (it goes to a copy); finished and abandoned games
 browser is asked to keep the storage persistent (`navigator.storage.persist()`).
 
 **Migration.** Versions before this one kept a single save in IndexedDB `saves/current` (or
-localStorage `shelter-survival:current`). On first start it is imported once as a session and left
-where it was.
+localStorage `shelter-survival:current`). It is imported as a session and left where it was. If it
+cannot be read yet it is tried again on the next start, and a game already imported (same scenario
+and seed) is never imported twice. The import never takes the place of the game being played.
+
+**One copy of the data.** Opening the database upgrades it from v1 to v2. A tab still running an
+older version blocks that upgrade: the game waits (and asks the player to close that tab) rather
+than falling back to localStorage, which would split the games between two stores. Our own
+connections close when a newer version needs to upgrade. Games that 0.3.0 kept in the localStorage
+fallback this way are taken into IndexedDB at start (`absorb`: missing games added, newer versions
+win, the account link kept).
+
+**Signed in on this browser.** The cloud client keeps its session in localStorage (`shelter-auth`).
+When it is there, sync starts even if this copy of the player data was never linked, and links it.
 
 ## Accounts
 

@@ -7,12 +7,14 @@ import {
   createLocalStorageStore,
   createMemoryStore,
   DB_NAME,
+  hasLocalStorageStore,
+  openPlayerDatabase,
   readLegacyIndexedDbSave,
   type DocumentStore,
 } from './documentStore.ts';
 import { SessionSaves } from './gameSaves.ts';
 import { PlayerRepository } from './PlayerRepository.ts';
-import { summarize, summarizeRaw } from './summary.ts';
+import { sameGame, summarize, summarizeRaw } from './summary.ts';
 import type { SessionSummary } from './types.ts';
 
 const summary = (patch: Partial<SessionSummary> = {}): SessionSummary => ({
@@ -166,6 +168,82 @@ describe('Player repository', () => {
     expect(await repo.migrateLegacy(raw, summarizeRaw)).toBeNull();
     expect(await repo.listSessions()).toHaveLength(1);
     expect(await readLegacyIndexedDbSave(factory)).toBe(legacy);
+  });
+
+  it('tries an old save again when it could not be read or understood', async () => {
+    const repo = new PlayerRepository(createMemoryStore());
+    const legacy = save(11, 30);
+    expect(await repo.migrateLegacy(undefined, summarizeRaw)).toBeNull();
+    expect(await repo.migrateLegacy(legacy, () => null)).toBeNull();
+    const id = await repo.migrateLegacy(legacy, summarizeRaw, sameGame);
+    expect(id).toBeTruthy();
+    expect(await repo.listSessions()).toHaveLength(1);
+  });
+
+  it('does not import an old save twice, nor take the place of the game being played', async () => {
+    const later = save(11, 60);
+    const playing = async () => {
+      const repo = new PlayerRepository(createMemoryStore());
+      const played = await repo.saveGame({
+        sessionId: null,
+        expectedVersion: null,
+        data: later,
+        summary: summarizeRaw(later)!,
+      });
+      return { repo, played };
+    };
+    const same = await playing();
+    expect(await same.repo.migrateLegacy(save(11, 30), summarizeRaw, sameGame)).toBeNull();
+    expect(await same.repo.listSessions()).toHaveLength(1);
+
+    const other = await playing();
+    const id = await other.repo.migrateLegacy(save(12, 30), summarizeRaw, sameGame);
+    expect(id).toBeTruthy();
+    expect(await other.repo.currentSessionId()).toBe(other.played.sessionId);
+  });
+
+  it('waits for an upgrade blocked by a tab of an older version, then opens', async () => {
+    const factory = new IDBFactory();
+    const old = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = factory.open(DB_NAME, 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('saves');
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    let blocked = false;
+    let opened = false;
+    const opening = openPlayerDatabase(factory, () => (blocked = true)).then((db) => {
+      opened = true;
+      return db;
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(blocked).toBe(true);
+    expect(opened).toBe(false);
+    old.close();
+    const db = await opening;
+    expect([...db.objectStoreNames].sort()).toEqual(['meta', 'saves', 'sessions']);
+    db.close();
+  });
+
+  it('takes in the games kept in the localStorage fallback, with the account link', async () => {
+    const storage = fakeLocalStorage();
+    const fallback = new PlayerRepository(createLocalStorageStore(storage));
+    const g = await fallback.saveGame({
+      sessionId: null,
+      expectedVersion: null,
+      data: save(5, 30),
+      summary: summary({ day: 2 }),
+    });
+    await fallback.linkAccount('user-1', 'p@example.com');
+    expect(hasLocalStorageStore(storage)).toBe(true);
+
+    const repo = new PlayerRepository(createIndexedDbStore(new IDBFactory()));
+    expect(await repo.absorb(createLocalStorageStore(storage))).toEqual([g.sessionId]);
+    expect(await repo.getSession(g.sessionId)).toMatchObject({ ownerId: 'user-1', version: 1 });
+    expect((await repo.getPlayer()).accountId).toBe('user-1');
+    // Already there: nothing to take in again.
+    expect(await repo.absorb(createLocalStorageStore(storage))).toEqual([]);
+    expect(hasLocalStorageStore(fakeLocalStorage())).toBe(false);
   });
 
   it('survives closing and reopening the app (a new connection to the same database)', async () => {

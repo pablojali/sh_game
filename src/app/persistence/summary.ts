@@ -29,3 +29,14 @@ export function summarizeRaw(raw: string): SessionSummary | null {
     return null;
   }
 }
+
+/** Whether two saves are of the same game (same scenario and seed), at any point of it. */
+export function sameGame(a: string, b: string): boolean {
+  try {
+    const x = (JSON.parse(a) as { state: SimulationState }).state;
+    const y = (JSON.parse(b) as { state: SimulationState }).state;
+    return x.scenarioId === y.scenarioId && x.seed === y.seed;
+  } catch {
+    return a === b;
+  }
+}

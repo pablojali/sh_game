@@ -39,7 +39,11 @@ type MoveListener = (from: string, to: string) => void;
 const PLAYER = 'player';
 const CURRENT = 'current';
 const STATS = 'stats';
-const LEGACY_DONE = 'legacyMigrated';
+/**
+ * Set once the old single save was imported, or found missing. (`legacyMigrated`, from the
+ * first version, could be set without importing anything; it is no longer trusted.)
+ */
+const LEGACY_DONE = 'legacyImported';
 
 /**
  * Everything the player keeps on this device: their profile, every survival session and the
@@ -371,19 +375,29 @@ export class PlayerRepository {
   // --- Migration and erasing -----------------------------------------------------------------
 
   /**
-   * Imports the single save of older versions as a session, once. The old copy is left where
-   * it was. `summarize` returns null for a save that cannot be read: it is then not imported
-   * (and stays in the old slot).
+   * Imports the single save of older versions as a session. The old copy is left where it was.
+   * `raw` is null when there is none, undefined when it could not be read (tried again next
+   * time). `summarize` returns null for a save that cannot be read: it is then not imported,
+   * stays in the old slot and is tried again next time. A save already imported (the same game,
+   * by `sameGame`) is not imported twice.
    */
   async migrateLegacy(
-    raw: string | null,
+    raw: string | null | undefined,
     summarize: (raw: string) => SessionSummary | null,
+    sameGame: (a: string, b: string) => boolean = (a, b) => a === b,
   ): Promise<string | null> {
+    if (raw === undefined) return null;
     const id = await this.store.transact('write', async (tx) => {
       if (await tx.get<boolean>('meta', LEGACY_DONE)) return null;
+      if (raw === null) {
+        await tx.put('meta', LEGACY_DONE, true);
+        return null;
+      }
+      const summary = summarize(raw);
+      if (!summary) return null;
       await tx.put('meta', LEGACY_DONE, true);
-      const summary = raw ? summarize(raw) : null;
-      if (!raw || !summary) return null;
+      const sessions = await tx.all<SessionRecord>('sessions');
+      if (sessions.some((s) => sameGame(s.saveData, raw))) return null;
       const player = await this.#player(tx);
       const now = this.#now();
       const record: SessionRecord = {
@@ -403,11 +417,50 @@ export class PlayerRepository {
         conflictOf: null,
       };
       await tx.put('sessions', record.sessionId, record);
-      if (summary.status === 'running') await tx.put('meta', CURRENT, record.sessionId);
+      const current = await tx.get<string>('meta', CURRENT);
+      if (summary.status === 'running' && !current) await tx.put('meta', CURRENT, record.sessionId);
       return record.sessionId;
     });
     if (id) this.#emit([id]);
     return id;
+  }
+
+  /**
+   * Takes in the games of another copy of the player stores on this device (the localStorage
+   * fallback, used while IndexedDB could not open): games missing here are added, newer
+   * versions replace older ones, and an account link is kept. The other copy is not changed.
+   * Returns the ids taken in.
+   */
+  async absorb(other: DocumentStore): Promise<string[]> {
+    const theirs = await other.transact('read', async (tx) => ({
+      player: await tx.get<PlayerProfile>('meta', PLAYER),
+      sessions: await tx.all<SessionRecord>('sessions'),
+    }));
+    if (!theirs.sessions.length && !theirs.player?.accountId) return [];
+    const ids = await this.store.transact('write', async (tx) => {
+      const taken: string[] = [];
+      for (const s of theirs.sessions) {
+        const mine = await tx.get<SessionRecord>('sessions', s.sessionId);
+        if (mine && mine.version >= s.version) continue;
+        await tx.put('sessions', s.sessionId, s);
+        taken.push(s.sessionId);
+      }
+      const player = await this.#player(tx);
+      const link = theirs.player;
+      if (link?.accountId && !player.accountId && !player.lastAccountId) {
+        await tx.put('meta', PLAYER, {
+          ...player,
+          accountId: link.accountId,
+          lastAccountId: link.accountId,
+          lastAccountEmail: link.lastAccountEmail,
+          linkedAt: link.linkedAt,
+          updatedAt: this.#now(),
+        } satisfies PlayerProfile);
+      }
+      return taken;
+    });
+    if (ids.length) this.#emit(ids);
+    return ids;
   }
 
   /** Erases every game and the player profile on this device (asked for by the player). */

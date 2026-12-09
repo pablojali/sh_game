@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 /** One phone or browser: its own storage, game store and sync, sharing the fake cloud. */
-function device(cloud: FakeCloud, online = true) {
+function device(cloud: FakeCloud, online = true, hasStoredSession = () => false) {
   const repo = new PlayerRepository(createMemoryStore());
   const saves = new SessionSaves(repo);
   const game = new GameStore(defaultContent, saves);
@@ -26,6 +26,7 @@ function device(cloud: FakeCloud, online = true) {
     repo,
     connectivity: net,
     loadBackend: async () => backend,
+    hasStoredSession,
     debounceMs: 1_000_000, // Tests call syncNow themselves.
     intervalMs: 1_000_000,
   });
@@ -341,5 +342,36 @@ describe('Confirmation link opened on another device', () => {
     await phone.sync.start();
     expect(await phone.sync.completeEmailLink()).toBeNull();
     expect((await phone.repo.getPlayer()).accountId).toBeNull();
+  });
+});
+
+describe('Signed in on this browser, but this copy of the games was never linked', () => {
+  it('links them at start and backs them up', async () => {
+    const cloud = new FakeCloud();
+    const signup = device(cloud);
+    await signup.sync.start();
+    await signup.sync.signUp('p@example.com', 'correct horse battery');
+    // Same browser, another copy of the player data (e.g. one that stayed in IndexedDB).
+    const pc = device(cloud, true, () => true);
+    await pc.game.init();
+    pc.game.startNewGame(4, []);
+    await play(pc.game, 41);
+    pc.backend.signedIn = cloud.users.get('p@example.com')!.user;
+    await pc.sync.start();
+    await settle(pc.sync);
+    expect((await pc.repo.getPlayer()).accountId).toBe(pc.backend.signedIn.id);
+    const [saved] = [...cloud.saves.values()];
+    expect(saved?.summary.day).toBe(day(pc.game));
+  });
+
+  it('stays anonymous when the browser holds no signed-in session', async () => {
+    const cloud = new FakeCloud();
+    const pc = device(cloud, true, () => false);
+    await pc.game.init();
+    pc.game.startNewGame(4, []);
+    await play(pc.game, 2);
+    await pc.sync.start();
+    expect(pc.sync.getSnapshot().state).toBe('signed-out');
+    expect(cloud.saves.size).toBe(0);
   });
 });

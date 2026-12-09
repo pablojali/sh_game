@@ -1,16 +1,18 @@
-import { cloudConfig } from '@/app/cloud/config';
+import { AUTH_STORAGE_KEY, cloudConfig } from '@/app/cloud/config';
 import { browserConnectivity, type Connectivity } from '@/app/cloud/connectivity';
 import { SyncService } from '@/app/cloud/SyncService';
 import { GameStore } from '@/app/game/GameStore';
 import {
+  createLocalStorageStore,
   deferredStore,
+  hasLocalStorageStore,
   openBrowserStore,
   readLegacyIndexedDbSave,
   readLegacyLocalStorageSave,
 } from '@/app/persistence/documentStore';
 import { SessionSaves } from '@/app/persistence/gameSaves';
 import { PlayerRepository } from '@/app/persistence/PlayerRepository';
-import { summarizeRaw } from '@/app/persistence/summary';
+import { sameGame, summarizeRaw } from '@/app/persistence/summary';
 import { defaultContent } from '@/data/content';
 
 /** Everything about the player outside the engine: local data, the game store and the cloud. */
@@ -41,14 +43,37 @@ function showAccountPage(): void {
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
-async function readLegacySave(kind: string): Promise<string | null> {
+/** The save of older versions: null if there is none, undefined if it could not be read. */
+async function readLegacySave(kind: string): Promise<string | null | undefined> {
   try {
     if (kind === 'indexeddb') return await readLegacyIndexedDbSave();
     if (kind === 'localstorage') return readLegacyLocalStorageSave();
+    return null;
   } catch {
-    // Nothing to import.
+    return undefined; // Tried again on the next start.
   }
-  return null;
+}
+
+/**
+ * Games kept in the localStorage fallback while IndexedDB could not open (before 0.3.1 a tab
+ * with an older version open could cause that) join the IndexedDB stores.
+ */
+async function absorbFallback(repo: PlayerRepository, kind: string): Promise<void> {
+  try {
+    if (kind === 'indexeddb' && hasLocalStorageStore())
+      await repo.absorb(createLocalStorageStore());
+  } catch {
+    // localStorage unavailable: nothing was kept there.
+  }
+}
+
+/** The cloud client keeps the signed-in session in localStorage. */
+function hasStoredSession(): boolean {
+  try {
+    return localStorage.getItem(AUTH_STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -66,10 +91,18 @@ export function followRemoteChanges(repo: PlayerRepository, saves: SessionSaves,
 }
 
 export function createPlayerServices(): PlayerServices {
-  const store = deferredStore(openBrowserStore());
+  // Another tab still runs an older version: the storage upgrade waits until it is closed.
+  let blocked = false;
+  const store = deferredStore(
+    openBrowserStore(() => {
+      blocked = true;
+      game.setStorageBlocked();
+    }),
+  );
   const repo = new PlayerRepository(store);
   const saves = new SessionSaves(repo);
   const game = new GameStore(defaultContent, saves);
+  if (blocked) game.setStorageBlocked();
   const connectivity = browserConnectivity();
   const config = cloudConfig();
   const sync = new SyncService({
@@ -78,6 +111,7 @@ export function createPlayerServices(): PlayerServices {
     loadBackend: config
       ? async () => (await import('@/app/cloud/supabaseBackend')).createSupabaseBackend(config)
       : null,
+    hasStoredSession,
   });
 
   followRemoteChanges(repo, saves, game);
@@ -92,7 +126,8 @@ export function createPlayerServices(): PlayerServices {
     start() {
       started ??= (async () => {
         await repo.getPlayer();
-        await repo.migrateLegacy(await readLegacySave(store.kind), summarizeRaw);
+        await absorbFallback(repo, store.kind);
+        await repo.migrateLegacy(await readLegacySave(store.kind), summarizeRaw, sameGame);
         await game.init();
         // Ask the browser not to evict the saves under storage pressure (best effort).
         void navigator.storage?.persist?.().catch(() => false);

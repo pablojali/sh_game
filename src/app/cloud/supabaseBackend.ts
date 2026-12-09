@@ -1,6 +1,6 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import type { SessionSummary } from '@/app/persistence/types';
-import type { CloudConfig } from './config';
+import { AUTH_STORAGE_KEY, type CloudConfig } from './config';
 import type { CloudBackend, CloudSave, CloudSaveMeta, CloudUser } from './types';
 
 /** What `player_saves.save_data` holds: the engine save kept byte for byte, as a string. */
@@ -36,7 +36,7 @@ function fail(error: { message: string } | null): void {
 export async function createSupabaseBackend(config: CloudConfig): Promise<CloudBackend> {
   const { createClient } = await import('@supabase/supabase-js');
   const client: SupabaseClient = createClient(config.url, config.publishableKey, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'shelter-auth' },
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: AUTH_STORAGE_KEY },
   });
 
   const userId = async (): Promise<string> => {

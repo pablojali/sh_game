@@ -89,6 +89,13 @@
   color: var(--color-text-faint);
 }
 
+.notice {
+  margin: 0;
+  max-width: 36rem;
+  text-align: center;
+  color: var(--color-accent);
+}
+
 .actions {
   display: flex;
   flex-direction: column;

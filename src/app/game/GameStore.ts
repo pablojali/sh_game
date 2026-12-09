@@ -22,6 +22,8 @@ import { summarize } from '@/app/persistence/summary';
 export interface GameSnapshot {
   /** Saved game discovered on start-up has been checked. */
   ready: boolean;
+  /** Storage waits for another tab, still running an older version, to be closed. */
+  storageBlocked: boolean;
   game: SimulationState | null;
   playback: PlaybackState;
   /** Why playback stopped on its own, shown to the player. */
@@ -47,6 +49,7 @@ export class GameStore {
   #listeners = new Set<Listener>();
   #snapshot: GameSnapshot = {
     ready: false,
+    storageBlocked: false,
     game: null,
     playback: INITIAL_PLAYBACK,
     pauseReason: null,
@@ -85,6 +88,10 @@ export class GameStore {
 
   // --- Lifecycle -------------------------------------------------------------------------------
 
+  setStorageBlocked(): void {
+    if (!this.#snapshot.ready) this.#set({ storageBlocked: true });
+  }
+
   async init(): Promise<void> {
     if (this.#snapshot.ready) return;
     await this.#load();
@@ -114,12 +121,18 @@ export class GameStore {
     } catch (error) {
       this.#set({
         ready: true,
+        storageBlocked: false,
         game: null,
         saveError: `Saved game could not be loaded: ${String(error)}`,
       });
       return;
     }
-    const base = { playback: INITIAL_PLAYBACK, pauseReason: null, introPending: false };
+    const base = {
+      playback: INITIAL_PLAYBACK,
+      pauseReason: null,
+      introPending: false,
+      storageBlocked: false,
+    };
     if (!saved) {
       this.#set({ ...base, ready: true, game: null, lastSavedTick: null, saveError: null });
       return;
