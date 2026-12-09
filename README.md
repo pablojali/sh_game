@@ -200,9 +200,9 @@ two places only:
 How the lock works: `functions/_middleware.ts` runs on every request of the studio site. Without a
 session it shows a key form; the right key sets a signed, HttpOnly session cookie for 30 days
 (changing the key signs everyone out; `/studio-logout` signs out). Wrong keys are slowed down, and
-keys shorter than 24 characters are refused. On the public game the middleware lets everything
-through, and its build's `_routes.json` only routes `/api/studio/*` to functions, which answers 404
-there because the studio variables are not set.
+keys shorter than 24 characters are refused. A studio deployment without `STUDIO_KEY` is shut
+(503), not open. On the public game, its build's `_routes.json` only routes `/api/studio/*` to
+functions, which answers 404 there because the studio variables are not set.
 
 ### One-time setup of the studio site (free plan)
 
