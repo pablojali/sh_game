@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { blankLike, humanize, itemLabel, type Json, type JsonPath } from './json';
+import { ItemThumbs, MediaPicker, SceneField, SpeakerPicker } from './media';
 import { choicesFor, isCode } from './sections';
 import styles from './StudioPage.module.css';
 
@@ -45,13 +46,17 @@ export const Field = memo(function Field({ value, path, onChange, filter, depth 
       </details>
     );
   }
+  // Pickers hold several buttons, so they must not sit inside a <label>.
+  const Wrap = typeof key === 'string' && MEDIA_KEYS.has(key) ? 'div' : 'label';
   return (
-    <label className={styles.field}>
+    <Wrap className={styles.field}>
       <span className={styles.fieldLabel}>{label}</span>
       <Leaf value={value} path={path} onChange={onChange} />
-    </label>
+    </Wrap>
   );
 });
+
+const MEDIA_KEYS = new Set(['image', 'avatar', 'speaker', 'scene']);
 
 function Leaf({ value, path, onChange }: { value: Json; path: JsonPath; onChange: OnChange }) {
   if (typeof value === 'boolean')
@@ -72,6 +77,13 @@ function Leaf({ value, path, onChange }: { value: Json; path: JsonPath; onChange
       />
     );
   if (typeof value !== 'string') return <span className={styles.muted}>empty</span>;
+  const key = path.at(-1);
+  const set = (v: string) => onChange(path, v);
+  if (key === 'image')
+    return <MediaPicker folder="pictures" value={value} onChange={set} optional />;
+  if (key === 'avatar') return <MediaPicker folder="avatars" value={value} onChange={set} />;
+  if (key === 'speaker') return <SpeakerPicker value={value} onChange={set} />;
+  if (key === 'scene') return <SceneField value={value} onChange={set} />;
   const choices = choicesFor(path);
   if (choices)
     return (
@@ -179,6 +191,7 @@ function ListField({
           <details key={i} className={styles.card} open={value.length <= 3 || Boolean(q)}>
             <summary>
               <span className={styles.index}>{i + 1}</span>
+              <ItemThumbs item={item} />
               <span className={styles.cardTitle}>{itemLabel(item, i)}</span>
               {tools(i)}
             </summary>

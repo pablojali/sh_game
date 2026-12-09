@@ -38,15 +38,35 @@ const json = (status: number, body: object) =>
   });
 
 export async function onRequest({ request, env, params }: Context): Promise<Response> {
-  const { STUDIO_KEY, GITHUB_TOKEN, GITHUB_REPO, GITHUB_BRANCH } = env;
-  if (!STUDIO_KEY || !GITHUB_TOKEN || !GITHUB_REPO || !GITHUB_BRANCH)
-    return json(404, { error: 'Not found' });
-  if (!(await signedIn(request, STUDIO_KEY))) return json(401, { error: 'Sign in first.' });
+  const key = env.STUDIO_KEY;
+  // Values pasted into the dashboard often carry stray spaces, quotes or a full URL.
+  const token = clean(env.GITHUB_TOKEN);
+  const repo = clean(env.GITHUB_REPO)
+    .replace(/^https?:\/\/github\.com\//i, '')
+    .replace(/\.git$/, '')
+    .replace(/\/+$/, '');
+  const branch = clean(env.GITHUB_BRANCH);
+  if (!key || !token || !repo || !branch) return json(404, { error: 'Not found' });
+  if (!(await signedIn(request, key))) return json(401, { error: 'Sign in first.' });
+  const gh = github(token);
 
   const route = [params.route ?? []].flat().join('/');
-  if (route === 'info' && request.method === 'GET')
-    return json(200, { target: 'github', repo: GITHUB_REPO, branch: GITHUB_BRANCH });
+  if (route === 'info' && request.method === 'GET') {
+    // Check the token against the repository now, so a setup problem shows before any edit.
+    const res = await gh(`https://api.github.com/repos/${repo}`);
+    const body = (await res.json().catch(() => ({}))) as {
+      message?: string;
+      permissions?: { push?: boolean };
+    };
+    const problem = !res.ok
+      ? `GitHub answered ${String(res.status)} for ${repo}${body.message ? `: ${body.message}` : ''}`
+      : body.permissions && !body.permissions.push
+        ? `The token cannot write to ${repo} (needs Contents: Read and write)`
+        : undefined;
+    return json(200, { target: 'github', repo, branch, ...(problem ? { problem } : {}) });
+  }
 
+  if (route === 'upload' && request.method === 'POST') return upload(request, gh, repo, branch);
   if (route !== 'save' || request.method !== 'POST') return json(404, { error: 'Not found' });
 
   let path: unknown;
@@ -67,39 +87,138 @@ export async function onRequest({ request, env, params }: Context): Promise<Resp
   }
 
   const file = `src/data/${path}`;
-  const api = `https://api.github.com/repos/${GITHUB_REPO}/contents/${file}`;
-  const headers = {
-    authorization: `Bearer ${GITHUB_TOKEN}`,
-    accept: 'application/vnd.github+json',
-    'x-github-api-version': '2022-11-28',
-    'user-agent': 'shelter-studio',
-  };
+  const api = `https://api.github.com/repos/${repo}/contents/${file}`;
   // Only existing data files can be written; their current sha is needed to update them.
-  const current = await fetch(`${api}?ref=${encodeURIComponent(GITHUB_BRANCH)}`, { headers });
-  if (!current.ok) return json(502, { error: `GitHub: ${file} not found (${current.status})` });
+  const current = await gh(`${api}?ref=${encodeURIComponent(branch)}`);
+  if (!current.ok)
+    return json(502, { error: `GitHub, reading ${file}: ${await describe(current)}` });
   const { sha } = (await current.json()) as { sha: string };
 
-  const put = await fetch(api, {
+  const put = await gh(api, {
     method: 'PUT',
-    headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({
       message: `Studio: update ${file}\n\nEdited in the content studio.`,
       content: toBase64(text),
       sha,
-      branch: GITHUB_BRANCH,
+      branch,
     }),
   });
-  if (!put.ok) {
-    const detail = ((await put.json().catch(() => ({}))) as { message?: string }).message;
-    return json(502, {
-      error: `GitHub refused the commit (${put.status}${detail ? `: ${detail}` : ''})`,
-    });
-  }
+  if (!put.ok) return json(502, { error: `GitHub refused the commit: ${await describe(put)}` });
   const { commit } = (await put.json()) as { commit: { sha: string } };
   return json(200, {
     ok: true,
-    message: `Committed ${file} to ${GITHUB_BRANCH} (${commit.sha.slice(0, 7)}). Both sites redeploy in a minute or two.`,
+    message: `Committed ${file} to ${branch} (${commit.sha.slice(0, 7)}). Both sites redeploy in a minute or two.`,
   });
+}
+
+/** Adds or replaces a picture: src/assets/<intro|avatars>/<name>.webp. */
+async function upload(
+  request: Request,
+  gh: ReturnType<typeof github>,
+  repo: string,
+  branch: string,
+): Promise<Response> {
+  let dir: unknown;
+  let name: unknown;
+  let base64: unknown;
+  try {
+    ({ dir, name, base64 } = (await request.json()) as Record<string, unknown>);
+  } catch {
+    return json(400, { error: 'Bad request' });
+  }
+  if (dir !== 'intro' && dir !== 'avatars') return json(400, { error: 'Unknown picture folder' });
+  if (typeof name !== 'string' || !/^[a-z0-9-]{1,40}$/.test(name))
+    return json(400, { error: 'Name: lowercase letters, digits and dashes' });
+  if (typeof base64 !== 'string' || base64.length > 2_000_000)
+    return json(400, { error: 'No picture, or over 1.5 MB' });
+  const head = (() => {
+    try {
+      return atob(base64.slice(0, 16));
+    } catch {
+      return '';
+    }
+  })();
+  if (head.slice(0, 4) !== 'RIFF' || head.slice(8, 12) !== 'WEBP')
+    return json(400, { error: 'Not a WebP picture' });
+
+  const file = `src/assets/${dir}/${name}.webp`;
+  const api = `https://api.github.com/repos/${repo}/contents/${file}`;
+  const current = await gh(`${api}?ref=${encodeURIComponent(branch)}`);
+  if (!current.ok && current.status !== 404)
+    return json(502, { error: `GitHub, reading ${file}: ${await describe(current)}` });
+  const sha = current.ok ? ((await current.json()) as { sha: string }).sha : undefined;
+  const put = await gh(api, {
+    method: 'PUT',
+    body: JSON.stringify({
+      message: `Studio: ${sha ? 'replace' : 'add'} ${file}\n\nUploaded in the content studio.`,
+      content: base64,
+      branch,
+      ...(sha ? { sha } : {}),
+    }),
+  });
+  if (!put.ok) return json(502, { error: `GitHub refused the picture: ${await describe(put)}` });
+  return json(200, {
+    ok: true,
+    message: `Committed ${file}. It ships with the next deploy (a minute or two); until then it shows from this browser.`,
+  });
+}
+
+function clean(value: string | undefined): string {
+  return (value ?? '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .trim();
+}
+
+/** GitHub API calls with the token; one retry on a server or network error. */
+function github(token: string) {
+  const headers = {
+    authorization: `Bearer ${token}`,
+    accept: 'application/vnd.github+json',
+    'x-github-api-version': '2022-11-28',
+    'user-agent': 'shelter-studio (Cloudflare Pages Function)',
+  };
+  return async (url: string, init: { method?: string; body?: string } = {}): Promise<Response> => {
+    const go = () =>
+      fetch(url, {
+        ...init,
+        headers: init.body ? { ...headers, 'content-type': 'application/json' } : headers,
+      });
+    try {
+      const res = await go();
+      if (res.status < 500) return res;
+      console.log(`GitHub ${String(res.status)} on ${url}; retrying once`);
+    } catch (e) {
+      console.log(`GitHub request failed on ${url}: ${String(e)}; retrying once`);
+    }
+    try {
+      return await go();
+    } catch (e) {
+      return new Response(JSON.stringify({ message: `network error: ${String(e)}` }), {
+        status: 599,
+      });
+    }
+  };
+}
+
+/** Status and GitHub's own message, for the Studio to show. */
+async function describe(res: Response): Promise<string> {
+  const text = await res.text().catch(() => '');
+  let message = text.slice(0, 200);
+  try {
+    message = (JSON.parse(text) as { message?: string }).message ?? message;
+  } catch {
+    // Not JSON (an HTML error page): keep the start of it.
+  }
+  const hint =
+    res.status === 401
+      ? ' (the token is wrong or expired)'
+      : res.status === 403 || res.status === 404
+        ? ' (check GITHUB_REPO and that the token has this repository with Contents: Read and write)'
+        : res.status >= 500
+          ? ' (GitHub or the connection to it failed; try again in a minute)'
+          : '';
+  return `${String(res.status)}${message ? ` ${message.replace(/\s+/g, ' ').trim()}` : ''}${hint}`;
 }
 
 function toBase64(text: string): string {

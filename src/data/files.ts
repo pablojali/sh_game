@@ -6,6 +6,7 @@ import simulationConfig from './config/simulation-config.json' with { type: 'jso
 import earthquakeIntro from './intro/earthquake.json' with { type: 'json' };
 import earthquakeRadio from './radio/earthquake-radio.json' with { type: 'json' };
 import ads from './ads/ads.json' with { type: 'json' };
+import characters from './characters/characters.json' with { type: 'json' };
 import { readOverrides } from './overrides.ts';
 
 /**
@@ -21,6 +22,7 @@ export const DATA_FILES = {
   earthquakeIntro: { path: 'intro/earthquake.json', value: earthquakeIntro },
   earthquakeRadio: { path: 'radio/earthquake-radio.json', value: earthquakeRadio },
   ads: { path: 'ads/ads.json', value: ads },
+  characters: { path: 'characters/characters.json', value: characters },
 };
 
 export type DataFileId = keyof typeof DATA_FILES;
