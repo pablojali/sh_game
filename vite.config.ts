@@ -5,22 +5,28 @@ import react from '@vitejs/plugin-react';
 import pkg from './package.json' with { type: 'json' };
 
 /**
- * Dev server only: lets the Studio (/studio) write an edited data file back into src/data,
- * formatted like the rest of the project. Only existing JSON files under src/data are writable.
+ * Dev server only: the Studio's save endpoint, writing an edited data file back into src/data.
+ * The page sends the file already formatted with Prettier; only existing JSON files under
+ * src/data are writable. (The private deployed studio commits to GitHub instead: see
+ * functions/api/studio.)
  */
 function studioSave(): Plugin {
   return {
     name: 'studio-save',
     apply: 'serve',
     configureServer(server) {
-      server.middlewares.use('/__studio/save', (req, res) => {
+      server.middlewares.use('/api/studio', (req, res) => {
         const reply = (status: number, body: object) => {
           res.statusCode = status;
           res.setHeader('content-type', 'application/json');
           res.end(JSON.stringify(body));
         };
-        if (req.method !== 'POST') {
-          reply(405, { error: 'POST only' });
+        if (req.method === 'GET' && req.url === '/info') {
+          reply(200, { target: 'disk' });
+          return;
+        }
+        if (req.method !== 'POST' || req.url !== '/save') {
+          reply(404, { error: 'Not found' });
           return;
         }
         let body = '';
@@ -29,19 +35,15 @@ function studioSave(): Plugin {
         req.on('end', () => {
           void (async () => {
             try {
-              const { path, data } = JSON.parse(body) as { path?: unknown; data?: unknown };
-              if (typeof path !== 'string' || !/^[a-z0-9-]+\/[a-z0-9-]+\.json$/.test(path))
+              const { path, text } = JSON.parse(body) as { path?: unknown; text?: unknown };
+              if (typeof path !== 'string' || !DATA_PATH.test(path))
                 throw new Error('Not a data file path');
+              if (typeof text !== 'string') throw new Error('No file text');
+              JSON.parse(text);
               const file = fileURLToPath(new URL(`./src/data/${path}`, import.meta.url));
               await access(file);
-              const prettier = await import('prettier');
-              const options = (await prettier.resolveConfig(file)) ?? {};
-              const text = await prettier.format(JSON.stringify(data, null, 2), {
-                ...options,
-                filepath: file,
-              });
               await writeFile(file, text);
-              reply(200, { ok: true });
+              reply(200, { ok: true, message: `Saved to src/data/${path}. Commit it to keep it.` });
             } catch (e) {
               reply(400, { error: e instanceof Error ? e.message : String(e) });
             }
@@ -52,11 +54,15 @@ function studioSave(): Plugin {
   };
 }
 
+const DATA_PATH = /^[a-z0-9-]+\/[a-z0-9-]+\.json$/;
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
   plugins: [react(), studioSave()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    // The Studio is in the dev server and the private studio build only, never the public game.
+    __STUDIO__: JSON.stringify(command === 'serve' || mode === 'studio'),
   },
   resolve: {
     alias: {
@@ -69,4 +75,4 @@ export default defineConfig({
     assetsDir: 'bundle',
     sourcemap: false,
   },
-});
+}));

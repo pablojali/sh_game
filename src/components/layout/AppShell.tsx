@@ -29,10 +29,14 @@ export function AppShell() {
           <span>v{APP_CONFIG.version}</span>
           <span aria-hidden="true">·</span>
           <span>Pre-alpha</span>
-          <span aria-hidden="true">·</span>
-          <Link to={ROUTES.studio} className={styles.footerLink}>
-            Studio
-          </Link>
+          {__STUDIO__ && (
+            <>
+              <span aria-hidden="true">·</span>
+              <Link to={ROUTES.studio} className={styles.footerLink}>
+                Studio
+              </Link>
+            </>
+          )}
         </footer>
       )}
     </div>

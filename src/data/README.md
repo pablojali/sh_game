@@ -18,8 +18,8 @@ Types for every file are in `src/types/`. The engine validates the bundle when a
 
 ## Studio
 
-`/studio` (linked from the home page footer) edits every file above with forms, a JSON view and a
-search across all texts. **Apply to game** checks the content (engine validation plus a two-week
-run) and stores it in this browser, so the next game uses it. **Save to project** (dev server only)
-writes the JSON file back into `src/data`, formatted with Prettier; commit it to keep it. On a
-deployed build, use **Download JSON** and commit the file.
+`/studio` edits every file above with forms, a JSON view and a search across all texts. It exists
+only on the dev server and on the private studio site (see the root README), never in the public
+game. **Apply to game** checks the content (engine validation plus a two-week run) and applies it
+in that browser for play-testing. **Save to project** writes the JSON file on the dev server; on the
+private site, **Commit to main** commits it to GitHub. **Download JSON** works everywhere.

@@ -87,6 +87,10 @@
   background: var(--color-good);
 }
 
+.dot[data-state='saved'] {
+  background: var(--color-accent-strong);
+}
+
 .dot[data-state='edited'] {
   background: var(--color-accent);
 }
@@ -509,4 +513,9 @@
     grid-template-columns: 1fr;
     gap: 2px;
   }
+}
+
+.badge[data-state='saved'] {
+  color: var(--color-accent-strong);
+  border-color: var(--color-accent-strong);
 }

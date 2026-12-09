@@ -26,6 +26,9 @@ export const DATA_FILES = {
 export type DataFileId = keyof typeof DATA_FILES;
 export type DataValues = { [K in DataFileId]: (typeof DATA_FILES)[K]['value'] };
 
+/** Studio build or dev server (false in the public game, and in scripts run by Node). */
+const STUDIO = typeof __STUDIO__ !== 'undefined' && __STUDIO__;
+
 export const DATA_FILE_IDS = Object.keys(DATA_FILES) as DataFileId[];
 
 export function shippedValues(): DataValues {
@@ -34,7 +37,8 @@ export function shippedValues(): DataValues {
 
 /** The shipped files with this browser's Studio overrides on top. */
 export function dataValues(): DataValues {
-  const overrides = readOverrides();
+  // The public game always runs on the shipped files.
+  const overrides = STUDIO ? readOverrides() : {};
   return Object.fromEntries(
     DATA_FILE_IDS.map((id) => [id, id in overrides ? overrides[id] : DATA_FILES[id].value]),
   ) as DataValues;
@@ -42,6 +46,6 @@ export function dataValues(): DataValues {
 
 /** Ids of the files this browser has overridden. */
 export function overriddenIds(): DataFileId[] {
-  const overrides = readOverrides();
+  const overrides = STUDIO ? readOverrides() : {};
   return DATA_FILE_IDS.filter((id) => id in overrides);
 }

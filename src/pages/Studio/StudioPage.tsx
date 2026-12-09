@@ -10,6 +10,7 @@ import {
   DATA_FILE_IDS,
   DATA_FILES,
   dataValues,
+  shippedValues,
   type DataFileId,
   type DataValues,
 } from '@/data/files';
@@ -17,12 +18,24 @@ import { writeOverride } from '@/data/overrides';
 import { advance, createGame, EQUIPMENT_IDS } from '@/engine';
 import { Field } from './JsonForm';
 import { getIn, humanize, same, setIn, stringLeaves, type Json, type JsonPath } from './json';
+import { saveFile, saveTarget, type SaveTarget } from './save';
 import { SECTIONS, type Section } from './sections';
 import styles from './StudioPage.module.css';
 
 type Values = Record<DataFileId, Json>;
 
 const DRAFTS_KEY = 'shelter.studio.drafts.v1';
+
+// A committed edit stays applied here until a deploy ships it; once it has, drop the override.
+const shippedNow = shippedValues() as unknown as Values;
+const current = toValuesRaw(dataValues());
+for (const id of DATA_FILE_IDS) {
+  if (same(current[id], shippedNow[id])) writeOverride(id, undefined);
+}
+
+function toValuesRaw(v: DataValues): Values {
+  return v as unknown as Values;
+}
 const toValues = (v: DataValues) => v as unknown as Values;
 
 function loadDrafts(applied: Values): Values {
@@ -76,6 +89,13 @@ export function StudioPage() {
   const [preview, setPreview] = useState(false);
   /** Bumped when a file is reset, so the JSON view reloads its text. */
   const [rev, setRev] = useState(0);
+  const [target, setTarget] = useState<SaveTarget>({ target: 'none' });
+  const [saving, setSaving] = useState(false);
+  /** Files committed this session (still waiting for the deploy that ships them). */
+  const [saved, setSaved] = useState<Partial<Values>>({});
+  useEffect(() => {
+    void saveTarget().then(setTarget);
+  }, []);
 
   // Follow the address bar (back/forward, pasted links to a section).
   useEffect(() => {
@@ -115,9 +135,11 @@ export function StudioPage() {
   const fileState = (id: DataFileId) =>
     !same(drafts[id], applied[id])
       ? 'edited'
-      : !same(applied[id], shipped[id])
-        ? 'applied'
-        : 'clean';
+      : saved[id] !== undefined && same(applied[id], saved[id])
+        ? 'saved'
+        : !same(applied[id], shipped[id])
+          ? 'applied'
+          : 'clean';
 
   const apply = (id: DataFileId) => {
     const errors = check(drafts);
@@ -139,25 +161,22 @@ export function StudioPage() {
       setStatus({ kind: 'error', text: errors.join('\n') });
       return;
     }
+    setSaving(true);
     try {
-      const res = await fetch('/__studio/save', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ path: DATA_FILES[id].path, data: drafts[id] }),
-      });
-      const body = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(body.error ?? res.statusText);
-      writeOverride(id, undefined);
+      const message = await saveFile(DATA_FILES[id].path, drafts[id]);
+      // On disk the dev server reloads with the new file. A commit takes a deploy to come back,
+      // so keep the edit applied here meanwhile (dropped on load once the deploy has it).
+      writeOverride(id, target.target === 'disk' ? undefined : drafts[id]);
       setApplied((a) => ({ ...a, [id]: drafts[id] }));
-      setStatus({
-        kind: 'ok',
-        text: `Saved to src/data/${DATA_FILES[id].path}. Commit it to keep it.`,
-      });
+      setSaved((s) => ({ ...s, [id]: drafts[id] }));
+      setStatus({ kind: 'ok', text: message });
     } catch (e) {
       setStatus({
         kind: 'error',
         text: `Could not save: ${e instanceof Error ? e.message : String(e)}`,
       });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -255,6 +274,7 @@ export function StudioPage() {
                     {
                       edited: 'Unapplied edits',
                       applied: 'Applied in this browser',
+                      saved: target.target === 'github' ? 'Committed · deploying' : 'Saved',
                       clean: 'Same as project',
                     }[fileState(file)]
                   }
@@ -262,13 +282,22 @@ export function StudioPage() {
                 <Button onClick={() => apply(file)} disabled={fileState(file) !== 'edited'}>
                   Apply to game
                 </Button>
-                {import.meta.env.DEV && (
+                {target.target !== 'none' && (
                   <Button
                     variant="ghost"
                     onClick={() => void saveToProject(file)}
-                    disabled={same(drafts[file], shipped[file])}
+                    disabled={saving || same(drafts[file], saved[file] ?? shipped[file])}
+                    title={
+                      target.target === 'github'
+                        ? `Commits src/data/${DATA_FILES[file].path} to ${target.repo} (${target.branch}); the sites redeploy from there.`
+                        : `Writes src/data/${DATA_FILES[file].path}.`
+                    }
                   >
-                    Save to project
+                    {saving
+                      ? 'Saving…'
+                      : target.target === 'github'
+                        ? `Commit to ${target.branch}`
+                        : 'Save to project'}
                   </Button>
                 )}
                 <Button variant="ghost" onClick={() => download(file)}>
@@ -585,10 +614,9 @@ function Changes({
           <p className={styles.kicker}>Tools</p>
           <h1>Changes</h1>
           <p className={styles.help}>
-            Edits live in this browser until saved to the project files
-            {import.meta.env.DEV ? '' : ' (run the dev server, or download the JSON and commit it)'}
-            . A saved game in progress keeps running on the content it started with only until the
-            page reloads, so start a new game to test changes.
+            Edits live in this browser until saved: to the project files on the dev server, or as a
+            commit on GitHub from the private studio site (both sites then redeploy). A game in
+            progress keeps the content it loaded with, so start a new game to test changes.
           </p>
         </div>
         <div className={styles.actions}>
@@ -607,7 +635,11 @@ function Changes({
                 <td>src/data/{DATA_FILES[id].path}</td>
                 <td>
                   <span className={styles.badge} data-state={state(id)}>
-                    {state(id) === 'edited' ? 'Unapplied edits' : 'Applied in this browser'}
+                    {state(id) === 'edited'
+                      ? 'Unapplied edits'
+                      : state(id) === 'saved'
+                        ? 'Saved'
+                        : 'Applied in this browser'}
                   </span>
                 </td>
               </tr>
