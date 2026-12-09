@@ -11,7 +11,7 @@ import type { TimeInfo } from './TimeEngine.ts';
 import { hashRandom } from './RandomGenerator.ts';
 import { clamp, clamp01, clampPercent } from './math.ts';
 import { efficiency, equipmentDefinition, isOperational } from './equipment.ts';
-import { lanternLit, salvageOf } from './salvage.ts';
+import { lanternLit, salvageSolarW } from './salvage.ts';
 import { deposit, getCapacities, withdraw } from './ResourceEngine.ts';
 
 /**
@@ -126,7 +126,7 @@ export function runPowerSystem(
     solarW = peak * sun * efficiency(eq.solarPanels, content);
   }
   // Folding panels found outside, set out at the hatch by day.
-  solarW += salvageOf(sh).solarW * sun;
+  solarW += salvageSolarW(sh, content) * sun;
 
   // Generator: automatic with hysteresis on battery state of charge.
   let generatorW = 0;

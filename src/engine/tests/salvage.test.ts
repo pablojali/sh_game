@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ExpeditionOutcome, SalvageItem } from '../../types/config.types.ts';
 import type { SimulationContent, SimulationState } from '../../types/simulation.types.ts';
 import { getCapacities } from '../ResourceEngine.ts';
-import { lanternCharge, lanternLit, salvageOf } from '../salvage.ts';
+import { lanternCharge, lanternLit, salvageOf, salvageSolarW } from '../salvage.ts';
 import { workEfficiency } from '../ShelterEngine.ts';
 import { getTimeInfo, hoursUntilNextDay } from '../TimeEngine.ts';
 import {
@@ -65,6 +65,13 @@ describe('Equipment found outside', () => {
     }
     expect(charged).toBeGreaterThan(0);
     expect(litAfterDark).toBeGreaterThan(0);
+  });
+
+  it('a panel found in an older save gets the current rating', () => {
+    const content = finding(['foldingSolar']);
+    const s = trip(start(content), content);
+    const old = { ...s.shelter, salvage: { ...salvageOf(s.shelter), solarW: 100 } };
+    expect(salvageSolarW(old, content)).toBe(200);
   });
 
   it('takes its weight out of the pack and adds battery storage', () => {
