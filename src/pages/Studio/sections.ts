@@ -25,7 +25,7 @@ export const SECTIONS: Section[] = [
     group: 'Texts',
     label: 'Radio',
     file: 'earthquakeRadio',
-    help: 'Broadcasts, survivor chatter and family messages. Chatter and family lines are dealt from a shuffled deck, so a game only uses some of them.',
+    help: 'Broadcasts, survivor chatter and family messages. Chatter and family lines are dealt from a shuffled deck, so a game only uses some of them. Each situation report picks who reads it; Voices picks who reads every other kind of message (and who knocks on the hatch at the end).',
   },
   {
     id: 'events',
@@ -47,7 +47,7 @@ export const SECTIONS: Section[] = [
     group: 'People & pictures',
     label: 'Characters',
     file: 'characters',
-    help: 'Who speaks in popups and on the radio: the name and role under the portrait, and the avatar. Texts pick their speaker by id (anchor, general).',
+    help: 'Who speaks in popups and on the radio: the name and role under the portrait, and the avatar. + Add item creates a new character; give it an id (lowercase, e.g. mayor) and pick its avatar, then choose it as the speaker of intro slides, radio reports or radio voices. Changing an id leaves the texts that used the old one without a speaker.',
   },
   {
     id: 'equipment',

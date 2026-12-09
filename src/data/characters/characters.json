@@ -1,12 +1,14 @@
-{
-  "anchor": {
+[
+  {
+    "id": "anchor",
     "name": "Tomás Ferro",
     "role": "Emergency Broadcast Network",
     "avatar": "anchor"
   },
-  "general": {
+  {
+    "id": "general",
     "name": "Gen. Inés Duarte",
     "role": "Army Rescue Command",
     "avatar": "general"
   }
-}
+]

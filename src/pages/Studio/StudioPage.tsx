@@ -6,7 +6,8 @@ import type { AdsConfig } from '@/components/ads/ads';
 import { RewardedVideo } from '@/components/ads/RewardedVideo';
 import { Button } from '@/components/common/Button';
 import { mediaIn, type MediaFolder } from '@/components/illustrations/media';
-import type { CharacterData } from '@/components/story/characters';
+import { charactersById, type CharacterData } from '@/components/story/characters';
+import type { RadioScript } from '@/types/simulation.types';
 import { assembleContent } from '@/data/content';
 import {
   DATA_FILE_IDS,
@@ -71,19 +72,34 @@ function check(values: Values): string[] {
   const ads = values.ads as unknown as AdsConfig;
   if (!(ads.waitMs >= 0)) errors.push('ads: wait ms must be 0 or more');
   if (ads.tripScreen.lines.length === 0) errors.push('trip screen: needs at least one line');
-  const characters = values.characters as unknown as Record<string, CharacterData>;
+  const list = values.characters as unknown as CharacterData[];
+  const characters = charactersById(list);
   const avatars = mediaIn('avatars');
-  for (const [id, c] of Object.entries(characters))
-    if (!avatars[c.avatar]) errors.push(`characters: ${id} has no avatar called "${c.avatar}"`);
+  const seen = new Set<string>();
+  list.forEach((c, i) => {
+    const who = `characters: ${c.name || `#${String(i + 1)}`}`;
+    if (!/^[a-z0-9-]+$/.test(c.id))
+      errors.push(`${who} needs an id of lowercase letters, digits and dashes`);
+    else if (seen.has(c.id)) errors.push(`${who}: id "${c.id}" is used twice`);
+    seen.add(c.id);
+    if (!c.name.trim()) errors.push(`${who} needs a name`);
+    if (!avatars[c.avatar]) errors.push(`${who} has no avatar called "${c.avatar}"`);
+  });
+  const speaks = (where: string, id: string | undefined) => {
+    if (id && !characters[id]) errors.push(`${where}: unknown speaker "${id}"`);
+  };
   const pictures = mediaIn('pictures');
   for (const [i, slide] of (
     values.earthquakeIntro as { image?: string; speaker?: string }[]
   ).entries()) {
     if (slide.image && !pictures[slide.image])
       errors.push(`intro slide ${String(i + 1)}: no picture called "${slide.image}"`);
-    if (slide.speaker && !characters[slide.speaker])
-      errors.push(`intro slide ${String(i + 1)}: unknown speaker "${slide.speaker}"`);
+    speaks(`intro slide ${String(i + 1)}`, slide.speaker);
   }
+  const radio = values.earthquakeRadio as unknown as RadioScript;
+  for (const [phase, reports] of Object.entries(radio.situation))
+    reports.forEach((r, i) => speaks(`radio ${phase} ${String(i + 1)}`, r.speaker));
+  for (const [kind, id] of Object.entries(radio.voices)) speaks(`radio voices ${kind}`, id);
   return errors;
 }
 
@@ -226,7 +242,7 @@ export function StudioPage() {
   const groups = [...new Set(SECTIONS.map((s) => s.group))];
   const media = useMemo(
     () => ({
-      characters: drafts.characters as unknown as Record<string, CharacterData>,
+      characters: charactersById(drafts.characters as unknown as CharacterData[]),
       version: mediaVersion,
     }),
     [drafts.characters, mediaVersion],

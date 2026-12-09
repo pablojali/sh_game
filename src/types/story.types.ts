@@ -1,5 +1,8 @@
-/** Who speaks in the story: the news anchor or the army general. Same ids as radio speakers. */
-export type SpeakerId = 'anchor' | 'general';
+/**
+ * Who speaks in the story: the id of a character in data/characters/characters.json (e.g. the
+ * news anchor "anchor" or the army general "general"). Same ids as radio speakers.
+ */
+export type SpeakerId = string;
 
 export type SceneId =
   | 'dawn'
