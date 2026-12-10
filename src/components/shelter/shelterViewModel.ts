@@ -10,7 +10,7 @@ import {
   rescueSweeps,
 } from '@/engine';
 import type { EquipmentId } from '@/types/shelter.types';
-import type { SimulationContent, SimulationState } from '@/types/simulation.types';
+import type { Gender, SimulationContent, SimulationState } from '@/types/simulation.types';
 
 /** Everything the shelter illustration needs, as plain values (no game rules). */
 
@@ -45,6 +45,7 @@ export interface ShelterViewModel {
   lantern: 'none' | 'out' | 'lit' | 'dark';
   solarOutput: number;
   occupant: {
+    gender: Gender;
     asleep: boolean;
     alive: boolean;
     condition: OccupantCondition;
@@ -197,6 +198,7 @@ export function liveShelterModel(
           : 'out',
     solarOutput: sh.power.solarW,
     occupant: {
+      gender: game.character?.gender ?? 'male',
       asleep: h.asleep,
       alive: h.alive,
       condition,
@@ -211,6 +213,7 @@ export function liveShelterModel(
 export function previewShelterModel(
   purchased: readonly EquipmentId[],
   content: SimulationContent,
+  gender: Gender = 'male',
 ): ShelterViewModel {
   const items = emptyItems();
   for (const id of purchased) items[id] = 'ok';
@@ -241,6 +244,7 @@ export function previewShelterModel(
     lantern: 'none',
     solarOutput: purchased.includes('solarPanels') ? 1 : 0,
     occupant: {
+      gender,
       asleep: false,
       alive: true,
       condition: 'good',

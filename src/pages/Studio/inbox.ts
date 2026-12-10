@@ -103,6 +103,16 @@ export const INBOX_REQUESTS: InboxRequest[] = [
       'The man lying asleep on his side, head to the left, whole body, transparent background (PNG or WebP).',
   },
   {
+    id: 'woman-sleep',
+    title: 'Woman · asleep',
+    group: SURVIVOR,
+    kind: 'picture',
+    inGame: true,
+    optional: true,
+    details:
+      'The woman lying asleep on her side, head to the left, whole body, transparent background (PNG or WebP). Lying in any direction is fine: she is turned to fit the bunk.',
+  },
+  {
     id: 'man-walk',
     title: 'Man · walking',
     group: SURVIVOR,
@@ -139,14 +149,6 @@ export const INBOX_REQUESTS: InboxRequest[] = [
     kind: 'video',
     details:
       'The woman walking in place, seen from the side and facing left like the man, whole body in frame, transparent background (WebM with alpha). Two steps or more that loop; the camera does not move. Her standing frame is taken from it.',
-  },
-  {
-    id: 'woman-sleep',
-    title: 'Woman · asleep',
-    group: SURVIVOR,
-    kind: 'picture or video',
-    details:
-      'The woman lying asleep on her side, head to the left, whole body, transparent background (PNG, WebP or a short WebM).',
   },
   {
     id: 'woman-sit',

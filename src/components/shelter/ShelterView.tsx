@@ -13,11 +13,13 @@ import sky_nightImg from '@/assets/shelter/sky-night.webp';
 import solar_panelsImg from '@/assets/shelter/solar-panels.webp';
 import ventilationImg from '@/assets/shelter/ventilation.webp';
 import water_2Img from '@/assets/shelter/water-2.webp';
+import sleeperFemaleImg from '@/assets/survivor/sleep-female.webp';
 import sleeperImg from '@/assets/survivor/sleep.webp';
 import standImg from '@/assets/survivor/stand.webp';
 import walkImg from '@/assets/survivor/walk.webp';
 import type { OccupantSpot } from './shelterViewModel';
 import type { ItemStatus, ShelterViewModel } from './shelterViewModel';
+import type { Gender } from '@/types/simulation.types';
 import { personTris, RESCUER, rnd, SOLDIER, HELI, TRUCK, type Outfit, type Pose } from './lowpoly';
 import { Tris } from './Tris';
 import styles from './ShelterView.module.css';
@@ -602,7 +604,11 @@ const FIGURE_H = 205;
 const PERSON_SCALE = 1;
 const FIGURE_W = Math.round((FIGURE_H * 157) / 320);
 const WALK_FRAMES = 20;
-const SLEEPER = { x: 1098, y: 500, w: 176, h: Math.round((176 * 200) / 724) };
+/** Asleep on the lower bunk, head to the left, resting on the same mattress line. */
+const SLEEPER: Record<Gender, { href: string; x: number; y: number; w: number; h: number }> = {
+  male: { href: sleeperImg, x: 1098, y: 500, w: 176, h: Math.round((176 * 200) / 724) },
+  female: { href: sleeperFemaleImg, x: 1104, y: 494, w: 150, h: Math.round((150 * 200) / 546) },
+};
 
 /**
  * The survivor. They walk between spots (CSS transition, walk cycle) and stand still once there;
@@ -653,11 +659,11 @@ function Occupant({ model }: { model: ShelterViewModel }) {
         <g>
           <title>{!occ.alive ? 'Deceased' : 'Sleeping'}</title>
           <image
-            href={sleeperImg}
-            x={SLEEPER.x}
-            y={SLEEPER.y}
-            width={SLEEPER.w}
-            height={SLEEPER.h}
+            href={SLEEPER[occ.gender].href}
+            x={SLEEPER[occ.gender].x}
+            y={SLEEPER[occ.gender].y}
+            width={SLEEPER[occ.gender].w}
+            height={SLEEPER[occ.gender].h}
             className={occ.alive ? undefined : styles.deceased}
           />
           {occ.alive && (
