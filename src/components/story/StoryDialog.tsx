@@ -26,6 +26,8 @@ export interface StoryDialogProps {
   /** Clicking the text area (not a button) advances — used by the intro. */
   onAdvance?: (() => void) | undefined;
   footer?: ReactNode;
+  /** More content under the text (e.g. the choices before a trip, or its summary). */
+  children?: ReactNode;
 }
 
 /** A modal story beat: an optional scene, an optional speaker and a line of text. */
@@ -42,6 +44,7 @@ export function StoryDialog({
   actions,
   onAdvance,
   footer,
+  children,
 }: StoryDialogProps) {
   const character = speaker ? characterFor(speaker) : null;
   // Portrait picture on the right; the speaker then stands under their words, not in a column.
@@ -112,6 +115,7 @@ export function StoryDialog({
             <p key={text} className={styles.text}>
               {text}
             </p>
+            {children}
             {character && tall && (
               <div className={styles.presenter}>
                 <img src={character.image} alt={character.name} />

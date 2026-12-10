@@ -27,8 +27,11 @@ fallout 365 / 20,000, asteroid impact 365 / 26,000. The first playable scenario 
    With a working **radio** you hear the search team every evening: it announces rescue sweeps
    and supply drops in your district, and the news anchor reports the damage across the city.
    News pops up with the speaker — the anchor for situation reports, the army general for
-   rescues and drops. Press **Go outside** (and confirm) to meet them — the right day makes a
-   rescue or a good find far more likely. Every return pops up with what happened outside.
+   rescues and drops. Press **Go outside**, choose how long (2, 4 or 6 hours, no turning back)
+   and what for (food, water & materials, or rescue signals), and go — the right day makes a
+   rescue or a good find far more likely. Every trip packs 2 L of water and a food ration from
+   the stores into an 8 kg backpack; what is left comes back. Every return pops up with a summary
+   of what happened outside.
 4. The game saves on the device after every decision, every simulated day and every few seconds
    of play, and works fully offline (it installs as an app). No account is needed. Reload and
    choose **Continue**; **Saves & account** lists every game, statistics and achievements, and

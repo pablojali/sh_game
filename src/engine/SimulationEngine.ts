@@ -6,6 +6,7 @@ import type {
   Gender,
   SimulationContent,
   SimulationState,
+  TripPlan,
 } from '../types/simulation.types.ts';
 import { getDisasterModule } from './DisasterRegistry.ts';
 import {
@@ -18,6 +19,9 @@ import {
   departVoluntarily,
   maybeDepart,
   maybeReturn,
+  stepTrip,
+  validPlan,
+  defaultPlan,
   voluntaryTripBlocker,
 } from './ExpeditionEngine.ts';
 import { stepRadio } from './RadioEngine.ts';
@@ -246,15 +250,26 @@ export function goOutsideBlocker(
 
 /**
  * Sends the survivor outside from the next hour (e.g. to meet a rescue team announced on the
- * radio). Recorded in the decision history so replays stay exact. Unchanged state if not allowed.
+ * radio), for the chosen length and objective; the trip's supplies leave the stores. Recorded in
+ * the decision history so replays stay exact. Unchanged state if not allowed.
  */
-export function goOutside(state: SimulationState, content: SimulationContent): SimulationState {
-  if (goOutsideBlocker(state, content)) return state;
+export function goOutside(
+  state: SimulationState,
+  content: SimulationContent,
+  plan: TripPlan = defaultPlan(content),
+): SimulationState {
+  if (goOutsideBlocker(state, content) || !validPlan(plan, content)) return state;
   const draft = structuredClone(state);
-  appendLog(draft, departVoluntarily(draft, content), content.config.events.logLimit);
+  appendLog(draft, departVoluntarily(draft, content, plan), content.config.events.logLimit);
+  const previous = draft.decisionHistory.find((record) => record.tick === draft.tick);
   draft.decisionHistory = [
     ...draft.decisionHistory.filter((record) => record.tick !== draft.tick),
-    { tick: draft.tick, decisions: { ...draft.decisions }, goOutside: true },
+    {
+      ...previous,
+      tick: draft.tick,
+      decisions: { ...draft.decisions },
+      goOutside: { hours: plan.hours, objective: plan.objective },
+    },
   ];
   return draft;
 }
@@ -387,7 +402,11 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
         )
       : 0;
   const awakeHours = 24 - sleepHours(decisions.sleep, config);
-  const waterDrunkL = asleep || away ? 0 : drinkWater(res, decisions.waterRationL / awakeHours);
+  const waterAtHome = asleep || away ? 0 : drinkWater(res, decisions.waterRationL / awakeHours);
+  // Outside, the survivor lives off the pack.
+  const fromPack = away ? stepTrip(draft, content) : null;
+  const ate = (fromPack?.kcal ?? 0) + kcalEaten;
+  const waterDrunkL = (fromPack?.waterL ?? 0) + waterAtHome;
 
   // 7. Maintenance.
   if (working) logs.push(...performMaintenance(draft, content, human));
@@ -407,7 +426,7 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
       asleep,
       working,
       activity,
-      kcalEaten,
+      kcalEaten: ate,
       waterDrunkL,
       shelterTemperatureC: away
         ? outsideTemperature(draft.weather, time.hourOfDay, scenario)
@@ -541,7 +560,12 @@ export function replay(
     if (record) state = setDecisions(state, record.decisions, content);
     // Before going out: a lantern can only be cranked at home.
     if (record?.crankLantern) state = crankLantern(state, content);
-    if (record?.goOutside) state = goOutside(state, content);
+    if (record?.goOutside)
+      state = goOutside(
+        state,
+        content,
+        record.goOutside === true ? defaultPlan(content) : record.goOutside,
+      );
     for (let i = 0; i < (record?.useMedical ?? 0); i++) state = takeMedicalUnit(state, content);
     if (record?.tripBonus) state = claimTripBonus(state);
     const next = byTick.keys();

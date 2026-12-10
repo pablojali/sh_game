@@ -4,6 +4,20 @@ import type { DailyDecisions, HeatingLevel, VentilationLevel } from './simulatio
 export type ExpeditionOutcome =
   'cache' | 'supplies' | 'scraps' | 'nothing' | 'injured' | 'rescued' | 'killed';
 
+/** What a trip is for: food, water and useful things, or getting found by the rescue teams. */
+export type ExpeditionObjective = 'supplies' | 'signals';
+
+export interface ExpeditionObjectiveConfig {
+  /** Outcome weights are multiplied by these. */
+  outcomes: Record<ExpeditionOutcome, number>;
+  /** The chance of finding equipment is multiplied by this. */
+  salvageChance: number;
+  /** The weight of radios among the finds is multiplied by this. */
+  radioWeight: number;
+  /** Chance per hour outside to come across signs of the rescue teams (an upcoming sweep). */
+  evidencePerHour: number;
+}
+
 interface Range {
   min: number;
   max: number;
@@ -335,7 +349,7 @@ export interface SimulationConfig {
     /** Plain chatter and forecasts come every this many days when nothing else is on air. */
     chatterEveryDays: number;
   };
-  /** Forced trips outside when food or water runs out. */
+  /** Trips outside: forced when food or water runs out, or chosen by the player. */
   expedition: {
     /** Share of the scenario (from the start) during which the hatch stays sealed: no trips. */
     lockdownFraction: number;
@@ -343,9 +357,17 @@ export interface SimulationConfig {
     foodTriggerKcal: number;
     /** …or drinking water falls below this many litres. */
     waterTriggerL: number;
+    /** Length of a forced trip (food or water ran out), in hours. */
     durationHours: number;
-    /** The latest safe hour of the day to leave on a trip (inclusive). */
-    latestDepartureHour: number;
+    /** The lengths the player can choose for a trip, in hours. */
+    durations: number[];
+    /**
+     * The trip length the outcome weights are tuned for. Longer trips find more (less than in
+     * proportion) and face more danger (in proportion); shorter ones the other way round.
+     */
+    referenceHours: number;
+    /** Trips should be back by this hour of the day; coming back later counts as late. */
+    returnByHour: number;
     /** Leaving later: getting hurt or killed is this many times as likely. */
     lateRiskMultiplier: number;
     /** After an empty-handed trip, wait this long before going out again. */
@@ -360,11 +382,22 @@ export interface SimulationConfig {
     depletionPerTrip: number;
     /** The most the survivor can carry back from one trip, in kg (water: 1 kg per litre). */
     carryKg: number;
+    /**
+     * What every trip takes from the shelter: drinking water and a food ration, eaten and drunk
+     * along the way. They take room in the pack; whatever is left comes back.
+     */
+    supplies: { waterL: number; rationKcal: number; drinkLPerHour: number; eatKcalPerHour: number };
     /** Energy in a kilo of scavenged food (tins, packets, dry goods). */
     foodKcalPerKg: number;
-    /** How full the pack comes back, as a fraction of `carryKg`. */
+    /** How full the free room in the pack comes back (at `referenceHours`). */
     findLoad: { cache: [number, number]; supplies: [number, number]; scraps: [number, number] };
     injury: [number, number];
+    /** Small mishaps along the way (a cut, a twisted ankle): per hour outside. */
+    incidents: { chancePerHour: number; injury: [number, number] };
+    /** What the survivor goes out for: it shifts the odds, it guarantees nothing. */
+    objectives: Record<ExpeditionObjective, ExpeditionObjectiveConfig>;
+    /** Signals left outside (signal objective): each makes later trips likelier to end in rescue. */
+    signals: { rescueWeightPerSignal: number; maxSignals: number };
     /** Equipment found in the ruins: it takes room in the pack. */
     salvage: {
       /** Chance of finding something, by outcome. */

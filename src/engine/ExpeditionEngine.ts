@@ -1,4 +1,4 @@
-import type { ExpeditionOutcome } from '../types/config.types.ts';
+import type { ExpeditionObjective, ExpeditionOutcome } from '../types/config.types.ts';
 import { injure } from './HumanEngine.ts';
 import { inLockdown, lockdownDays } from './lockdown.ts';
 import { getTimeInfo } from './TimeEngine.ts';
@@ -6,21 +6,28 @@ import type {
   ExpeditionState,
   SimulationContent,
   SimulationState,
+  TripPack,
+  TripPlan,
+  TripReport,
 } from '../types/simulation.types.ts';
 import type { LogDraft } from './log.ts';
-import type { RandomGenerator } from './RandomGenerator.ts';
-import { dropOnDay, sweepOnDay } from './RadioEngine.ts';
+import { hashRandom, type RandomGenerator } from './RandomGenerator.ts';
+import { dropOnDay, rescueSweeps, sweepOnDay } from './RadioEngine.ts';
+import { logTimestamp } from './selectors.ts';
 import { deposit, getCapacities } from './ResourceEngine.ts';
 import { findSalvage, openReliefCrate } from './salvage.ts';
 
 /**
- * Forced trips outside.
+ * Trips outside.
  *
  * Nobody starves quietly underground: when food or drinking water runs out, the survivor has to
- * open the hatch and search the ruins. The trip takes several hours and its outcome is drawn from
- * weighted odds (see config.expedition): a supply cache, some supplies, scraps, nothing, an
- * injury, a rescue team — or death. Weak survivors are more likely to die; areas get picked over
- * trip after trip; rescue becomes more likely as the months pass.
+ * open the hatch and search the ruins. The player may also send them out, choosing how long (2,
+ * 4 or 6 hours) and what for: food, water and useful things, or rescue signals. Every trip takes
+ * 2 L of water and a food ration from the stores, carried in the 8 kg pack and eaten on the way;
+ * what is left comes back. The outcome is drawn from weighted odds (see config.expedition): a
+ * supply cache, some supplies, scraps, nothing, an injury, a rescue team — or death. Weak
+ * survivors are more likely to die; areas get picked over trip after trip; rescue becomes more
+ * likely as the months pass; longer trips find more but face more danger.
  */
 
 const OUTCOMES: readonly ExpeditionOutcome[] = [
@@ -48,17 +55,68 @@ export function isAway(draft: SimulationState): boolean {
   return draft.expedition !== null;
 }
 
-/** Why the survivor cannot choose to go out right now, or null if they can. */
-/**
- * Past the safe hour to leave today: the trip runs into the dark, and getting hurt or killed is
- * more likely (`lateRiskMultiplier`).
- */
-export function lateDeparture(tick: number, content: SimulationContent): boolean {
-  return (
-    getTimeInfo(tick, content.scenario).hourOfDay > content.config.expedition.latestDepartureHour
-  );
+/** The plan of a trip nobody chose (a forced one, or an old save): the usual length, for food. */
+export function defaultPlan(content: SimulationContent): TripPlan {
+  return { hours: content.config.expedition.durationHours, objective: 'supplies' };
 }
 
+/** A plan the player may choose: one of the offered lengths and a known objective. */
+export function validPlan(plan: TripPlan, content: SimulationContent): boolean {
+  const cfg = content.config.expedition;
+  return cfg.durations.includes(plan.hours) && plan.objective in cfg.objectives;
+}
+
+/** How long this trip lasts, in hours. */
+export function tripHours(trip: ExpeditionState): number {
+  return trip.returnTick - trip.departedTick;
+}
+
+/** Weight of the trip's water and food, in kg (water: 1 kg per litre). */
+export function packWeight(pack: TripPack, content: SimulationContent): number {
+  return pack.waterL + pack.foodKcal / content.config.expedition.foodKcalPerKg;
+}
+
+/** The supplies every trip takes, as a pack. */
+export function tripSupplies(content: SimulationContent): TripPack {
+  const s = content.config.expedition.supplies;
+  return { waterL: s.waterL, foodKcal: s.rationKcal };
+}
+
+/**
+ * Back after the safe hour (`returnByHour`): the trip runs into the dark, and getting hurt or
+ * killed is more likely (`lateRiskMultiplier`).
+ */
+export function lateDeparture(
+  tick: number,
+  content: SimulationContent,
+  hours = content.config.expedition.durationHours,
+): boolean {
+  const cfg = content.config.expedition;
+  return getTimeInfo(tick, content.scenario).hourOfDay + hours > cfg.returnByHour;
+}
+
+/** What the shelter lacks for the trip's supplies, or null if it has them. */
+export function tripSuppliesBlocker(
+  state: SimulationState,
+  content: SimulationContent,
+): string | null {
+  const need = tripSupplies(content);
+  const r = state.resources;
+  const missing: string[] = [];
+  if (r.potableWaterL < need.waterL)
+    missing.push(
+      `${String(need.waterL)} L of drinking water (the shelter has ${r.potableWaterL.toFixed(1)} L)`,
+    );
+  if (r.foodKcal < need.foodKcal)
+    missing.push(
+      `a ${need.foodKcal.toLocaleString('en-US')} kcal food ration (the shelter has ${Math.floor(r.foodKcal).toLocaleString('en-US')} kcal)`,
+    );
+  return missing.length > 0
+    ? `Not enough supplies for a trip: you need ${missing.join(' and ')}.`
+    : null;
+}
+
+/** Why the survivor cannot choose to go out right now, or null if they can. */
 export function voluntaryTripBlocker(
   state: SimulationState,
   content: SimulationContent,
@@ -72,24 +130,58 @@ export function voluntaryTripBlocker(
   if (state.tick < state.trips.nextAllowedTick) return 'Too exhausted from the last trip.';
   if (state.human.energy < content.config.human.energy.minForMaintenance)
     return 'Too weak to go out.';
-  return null;
+  return tripSuppliesBlocker(state, content);
 }
 
-/** Starts a trip the player chose. Assumes `voluntaryTripBlocker` returned null. */
-export function departVoluntarily(draft: SimulationState, content: SimulationContent): LogDraft[] {
-  const hours = content.config.expedition.durationHours;
+/**
+ * Opens the hatch: the trip's supplies leave the shelter's stores for the pack (as much as there
+ * is, for a forced trip), and the clock starts. Mutates the draft.
+ */
+function depart(
+  draft: SimulationState,
+  content: SimulationContent,
+  reason: ExpeditionState['reason'],
+  plan: TripPlan,
+): void {
+  const need = tripSupplies(content);
+  const r = draft.resources;
+  const pack = {
+    waterL: Math.max(0, Math.min(need.waterL, r.potableWaterL)),
+    foodKcal: Math.max(0, Math.min(need.foodKcal, r.foodKcal)),
+  };
+  r.potableWaterL -= pack.waterL;
+  r.foodKcal -= pack.foodKcal;
   draft.expedition = {
-    reason: 'voluntary',
+    reason,
     departedTick: draft.tick,
-    returnTick: draft.tick + hours,
-    ...(lateDeparture(draft.tick, content) ? { late: true } : {}),
+    returnTick: draft.tick + plan.hours,
+    objective: plan.objective,
+    pack,
+    used: { waterL: 0, foodKcal: 0 },
+    incidents: [],
+    discoveries: [],
+    ...(lateDeparture(draft.tick, content, plan.hours) ? { late: true } : {}),
   };
   draft.trips.count += 1;
+}
+
+const PURPOSE: Record<ExpeditionObjective, string> = {
+  supplies: 'to search for food, water and anything useful',
+  signals: 'to look for the rescue teams and leave signs that someone is down here',
+};
+
+/** Starts a trip the player chose. Assumes `voluntaryTripBlocker` returned null. */
+export function departVoluntarily(
+  draft: SimulationState,
+  content: SimulationContent,
+  plan: TripPlan = defaultPlan(content),
+): LogDraft[] {
+  depart(draft, content, 'voluntary', plan);
   return [
     {
       eventId: 'expedition-depart',
       title: 'Going outside',
-      message: `You open the hatch and climb out into the ruins. Back in about ${hours} hours — if all goes well.`,
+      message: `You pack ${String(content.config.expedition.supplies.waterL)} L of water and a food ration, open the hatch and climb out into the ruins ${PURPOSE[plan.objective]}. Back in ${String(plan.hours)} hours — if all goes well.`,
       severity: 'warning',
       category: 'expedition',
       origin: 'player',
@@ -107,25 +199,84 @@ export function maybeDepart(
   if (inLockdown(draft.tick, content)) return [];
   const reason = supplyShortage(draft, content);
   if (!reason) return [];
-  const hours = content.config.expedition.durationHours;
-  draft.expedition = {
-    reason,
-    departedTick: draft.tick,
-    returnTick: draft.tick + hours,
-    ...(lateDeparture(draft.tick, content) ? { late: true } : {}),
-  };
-  draft.trips.count += 1;
+  const plan = defaultPlan(content);
+  depart(draft, content, reason, plan);
   const what = reason === 'both' ? 'food and water' : reason;
   return [
     {
       eventId: 'expedition-depart',
       title: 'Forced to go outside',
-      message: `There is no ${what} left. You open the hatch and head into the ruins to search. Back in about ${hours} hours — if all goes well.`,
+      message: `There is no ${what} left. You take what little there is, open the hatch and head into the ruins to search. Back in ${String(plan.hours)} hours — if all goes well.`,
       severity: 'critical',
       category: 'expedition',
       origin: 'consequence',
     },
   ];
+}
+
+const INCIDENTS = [
+  'You cut your hand on broken glass',
+  'You twisted an ankle on loose rubble',
+  'A slab shifted and bruised your shoulder',
+  'You fell through a rotten floor',
+  'A pack of stray dogs chased you off',
+];
+
+/**
+ * One hour outside: the survivor eats and drinks from the pack, may get a small injury, and (more
+ * so on a signal trip) may come across signs of the rescue teams. Rolls are hashed by tick, so
+ * the game's random stream is untouched. Mutates the draft; returns what was eaten and drunk.
+ */
+export function stepTrip(
+  draft: SimulationState,
+  content: SimulationContent,
+): { kcal: number; waterL: number } {
+  const trip = draft.expedition;
+  if (!trip) return { kcal: 0, waterL: 0 };
+  const cfg = content.config.expedition;
+  const pack = trip.pack ?? { waterL: 0, foodKcal: 0 };
+  const used = trip.used ?? { waterL: 0, foodKcal: 0 };
+  const waterL = Math.min(pack.waterL, cfg.supplies.drinkLPerHour);
+  const kcal = Math.min(pack.foodKcal, cfg.supplies.eatKcalPerHour);
+  trip.pack = { waterL: pack.waterL - waterL, foodKcal: pack.foodKcal - kcal };
+  trip.used = { waterL: used.waterL + waterL, foodKcal: used.foodKcal + kcal };
+
+  if (hashRandom(draft.seed, 'trip-incident', draft.tick) < cfg.incidents.chancePerHour) {
+    const [lo, hi] = cfg.incidents.injury;
+    const roll = hashRandom(draft.seed, 'trip-incident-size', draft.tick);
+    const lost = injure(draft.human, lo + (hi - lo) * roll, content.config);
+    const what =
+      INCIDENTS[
+        Math.floor(hashRandom(draft.seed, 'trip-incident-kind', draft.tick) * INCIDENTS.length)
+      ] ?? INCIDENTS[0];
+    trip.incidents = [...(trip.incidents ?? []), `${String(what)} (health −${String(lost)})`];
+  }
+
+  const objective = cfg.objectives[trip.objective ?? 'supplies'];
+  const already = (trip.discoveries ?? []).length > 0;
+  if (!already && hashRandom(draft.seed, 'trip-evidence', draft.tick) < objective.evidencePerHour) {
+    trip.discoveries = [...(trip.discoveries ?? []), evidence(draft, content)];
+  }
+  return { kcal, waterL };
+}
+
+/**
+ * Signs of the rescue teams: the next sweep nobody told the survivor about is learned (it shows
+ * on the radio panel), or only old traces if there is none.
+ */
+function evidence(draft: SimulationState, content: SimulationContent): string {
+  const day = Math.floor(draft.tick / 24);
+  const known = draft.radio.knownSweeps;
+  const next = rescueSweeps(draft.seed, content).find(
+    (w) => w.toDay >= day && !known.some((k) => k.fromDay === w.fromDay),
+  );
+  if (!next)
+    return 'Old tyre tracks and a burnt-out flare: a rescue team came through here, some time ago.';
+  draft.radio = { ...draft.radio, knownSweeps: [...known, next] };
+  const from = logTimestamp(next.fromDay * 24, content).date;
+  return next.fromDay <= day
+    ? 'Fresh tyre tracks and a painted army marker: a rescue team is searching this district right now.'
+    : `A painted army marker on a wall: "Sweep ${from}". A rescue team will search this district then.`;
 }
 
 /** Outcome weights for the current state (exported for tests and the docs). */
@@ -134,6 +285,7 @@ export function outcomeWeights(
   content: SimulationContent,
 ): Record<ExpeditionOutcome, number> {
   const cfg = content.config.expedition;
+  const trip = draft.expedition;
   const depletion = (1 - cfg.depletionPerTrip) ** Math.max(0, draft.trips.count - 1);
   const day = draft.tick / 24;
   const w = { ...cfg.weights };
@@ -143,6 +295,22 @@ export function outcomeWeights(
   w.rescued += cfg.rescuePerDay * day;
   w.killed += cfg.deathPerMissingHealth * (100 - draft.human.health);
   w.injured += draft.human.injury / 10 + (100 - draft.human.physicalCondition) / 20;
+  // What the survivor went out for shifts the odds.
+  const objective = cfg.objectives[trip?.objective ?? 'supplies'];
+  for (const o of OUTCOMES) w[o] *= objective.outcomes[o];
+  // How long: more ground covered finds more, but less than in proportion; the dangers (and the
+  // chance of being seen by a rescue team) grow with every hour out there.
+  const share = (trip ? tripHours(trip) : cfg.durationHours) / cfg.referenceHours;
+  const reach = share ** 0.6;
+  w.cache *= reach;
+  w.supplies *= reach;
+  w.scraps *= reach;
+  w.injured *= share;
+  w.killed *= share;
+  w.rescued *= share;
+  // Signals left on earlier trips: someone may already be looking for this place.
+  const signals = Math.min(draft.trips.signals ?? 0, cfg.signals.maxSignals);
+  w.rescued += cfg.signals.rescueWeightPerSignal * signals * share;
   // World events the radio may have announced: the survivor meets the rescue team or the crates.
   const dayIndex = Math.floor(draft.tick / 24);
   if (sweepOnDay(draft.seed, dayIndex, content))
@@ -153,7 +321,7 @@ export function outcomeWeights(
     w.supplies *= m;
   }
   // Out after the safe hour: injury or death become `lateRiskMultiplier` times as likely.
-  if (draft.expedition?.late) {
+  if (trip?.late) {
     const total = OUTCOMES.reduce((sum, o) => sum + w[o], 0);
     const danger = w.injured + w.killed;
     const target = Math.min(0.95, (cfg.lateRiskMultiplier * danger) / total);
@@ -175,6 +343,8 @@ function drawOutcome(weights: Record<ExpeditionOutcome, number>, rng: RandomGene
   return 'nothing';
 }
 
+const round1 = (x: number) => Math.round(x * 10) / 10;
+
 /** Finishes the trip if this is its last hour. Mutates the draft. */
 export function maybeReturn(
   draft: SimulationState,
@@ -187,15 +357,27 @@ export function maybeReturn(
   const outcome = drawOutcome(outcomeWeights(draft, content), rng);
   draft.expedition = null;
 
+  const hours = tripHours(trip);
+  const objectiveId = trip.objective ?? 'supplies';
+  const objective = cfg.objectives[objectiveId];
+  const left = trip.pack ?? { waterL: 0, foodKcal: 0 };
+  const leftKg = packWeight(left, content);
+  const found: TripReport['found'] = [];
+  const discoveries = [...(trip.discoveries ?? [])];
+
   const caps = getCapacities(draft.shelter.equipment, content, draft.shelter.salvage);
   const r = draft.resources;
-  // Whatever is out there, the survivor brings back only what fits in a pack (`carryKg`),
-  // weighted towards what the shelter ran out of.
+  // Whatever is out there, the survivor brings back only what fits in the pack (`carryKg`, less
+  // the supplies still in it), weighted towards what the shelter ran out of. A longer search
+  // fills it more, a short one less.
   const find = (kind: 'cache' | 'supplies' | 'scraps', food: boolean, water: boolean) => {
     const range = cfg.findLoad[kind];
-    const load = cfg.carryKg * rng.range(range[0], range[1]);
+    const room = Math.max(0, cfg.carryKg - leftKg);
+    const fill = rng.range(range[0], range[1]) * Math.sqrt(hours / cfg.referenceHours);
+    const load = room * Math.min(1, fill);
     // Equipment found on the way goes in the pack first and leaves less room for supplies.
-    const item = findSalvage(draft, content, rng, kind, load);
+    const item = findSalvage(draft, content, rng, kind, load, objective);
+    if (item) found.push({ label: item.name, kg: item.kg });
     const kg = Math.max(0, load - (item?.kg ?? 0));
     const waterShare = !water
       ? 0
@@ -206,15 +388,12 @@ export function maybeReturn(
           : trip.reason === 'food'
             ? 0.25
             : 0.5;
-    const foodKg = Math.round(kg * (1 - waterShare) * 10) / 10;
+    const foodKg = round1(kg * (1 - waterShare));
     const kcal = Math.round(foodKg * cfg.foodKcalPerKg);
-    const liters = deposit(
-      r,
-      'potableWaterL',
-      Math.round(kg * waterShare * 10) / 10,
-      caps.potableWaterL,
-    );
+    const liters = deposit(r, 'potableWaterL', round1(kg * waterShare), caps.potableWaterL);
     r.foodKcal += kcal;
+    if (kcal > 0) found.push({ label: `Food (${kcal.toLocaleString('en-US')} kcal)`, kg: foodKg });
+    if (liters > 0) found.push({ label: `Drinking water (${liters.toFixed(1)} L)`, kg: liters });
     const parts = [
       kcal > 0 ? `${foodKg.toFixed(1)} kg of food (${kcal.toLocaleString('en-US')} kcal)` : '',
       liters > 0 ? `${liters.toFixed(1)} L of water` : '',
@@ -306,10 +485,56 @@ export function maybeReturn(
         ];
     }
   })();
+  const home = outcome !== 'rescued' && outcome !== 'killed';
   // The reward of the optional video: a relief crate on the way back (unless the trip ended it all).
   const first = logs[0];
-  if (trip.bonus && first && outcome !== 'rescued' && outcome !== 'killed') {
-    first.message = `${first.message} ${openReliefCrate(draft, content, trip.departedTick, caps.potableWaterL)}`;
+  if (trip.bonus && first && home) {
+    const crate = openReliefCrate(draft, content, trip.departedTick, caps.potableWaterL);
+    first.message = `${first.message} ${crate}`;
+    discoveries.push(crate);
   }
+  // A signal trip leaves marks behind (arrows, SOS in rubble, a flag on the hatch).
+  let signals = draft.trips.signals ?? 0;
+  if (objectiveId === 'signals' && home) {
+    signals = Math.min(cfg.signals.maxSignals, round1(signals + hours / cfg.referenceHours));
+    draft.trips.signals = signals;
+    discoveries.push(
+      `You left signals for the rescue teams: SOS in the rubble, arrows to the hatch (${signals.toFixed(1)} of ${String(cfg.signals.maxSignals)}).`,
+    );
+  }
+  // What is left of the supplies comes back to the stores.
+  const returned = { waterL: 0, foodKcal: 0 };
+  if (home) {
+    returned.waterL = deposit(r, 'potableWaterL', left.waterL, caps.potableWaterL);
+    returned.foodKcal = left.foodKcal;
+    r.foodKcal += left.foodKcal;
+  }
+  const incidents = [...(trip.incidents ?? [])];
+  if (first) {
+    const extra = [
+      incidents.length > 0 ? `On the way: ${incidents.join('; ')}.` : '',
+      ...(trip.discoveries ?? []),
+    ].filter(Boolean);
+    if (extra.length > 0) first.message = `${first.message} ${extra.join(' ')}`;
+  }
+  const carried = home ? packWeight(returned, content) : 0;
+  draft.trips.last = {
+    objective: objectiveId,
+    reason: trip.reason,
+    outcome,
+    departedTick: trip.departedTick,
+    hours,
+    found: home ? found : [],
+    consumed: trip.used ?? { waterL: 0, foodKcal: 0 },
+    returned,
+    packKg: round1(carried + found.reduce((sum, f) => sum + f.kg, 0) * (home ? 1 : 0)),
+    capacityKg: cfg.carryKg,
+    incidents,
+    discoveries,
+    signals,
+    health: Math.round(draft.human.health),
+    energy: Math.round(draft.human.energy),
+    fatigue: Math.round(draft.human.fatigue),
+  };
   return logs;
 }

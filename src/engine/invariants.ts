@@ -42,6 +42,14 @@ export function checkInvariants(state: SimulationState, content: SimulationConte
     issues.push('alive flag disagrees with game status');
   if (state.expedition && state.status === 'running' && state.expedition.returnTick <= state.tick)
     issues.push('expedition should have returned');
+  const pack = state.expedition?.pack;
+  if (pack) {
+    if (pack.waterL < -1e-9 || pack.foodKcal < -1e-9) issues.push('trip pack below zero');
+    const kg = pack.waterL + pack.foodKcal / content.config.expedition.foodKcalPerKg;
+    if (kg > content.config.expedition.carryKg + 1e-9) issues.push('trip pack over capacity');
+  }
+  const last = state.trips.last;
+  if (last && last.packKg > last.capacityKg + 0.1) issues.push('trip brought back too much');
 
   const sh = state.shelter;
   range('temperature', sh.temperatureC, -20, 50);

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  defaultPlan,
   dropOnDay,
   goOutsideBlocker,
   lateDeparture,
@@ -8,8 +9,15 @@ import {
   logTimestamp,
   radioWorks,
   sweepOnDay,
+  tripSuppliesBlocker,
 } from '@/engine';
-import type { DayWindow, SimulationContent, SimulationState } from '@/types/simulation.types';
+import type {
+  DayWindow,
+  SimulationContent,
+  SimulationState,
+  TripPlan,
+} from '@/types/simulation.types';
+import { TripPlanner } from '@/components/trip/TripPlanner';
 import { useGameStore } from '@/app/game/gameContext';
 import { Panel } from '@/components/common/Panel';
 import { Icon } from '@/components/icons/Icon';
@@ -23,21 +31,20 @@ function windowLabel(w: DayWindow, content: SimulationContent): string {
   return from === to ? from : `${from} – ${to}`;
 }
 
-function tripWarning(game: SimulationState, content: SimulationContent): string {
+function tripWarning(game: SimulationState, content: SimulationContent, plan: TripPlan): string {
   const day = Math.floor(game.tick / 24);
   const known = (list: DayWindow[]) => list.some((w) => day >= w.fromDay && day <= w.toDay);
-  const hours = content.config.expedition.durationHours;
   const hints: string[] = [];
   if (sweepOnDay(game.seed, day, content) && known(game.radio.knownSweeps))
     hints.push('The radio said the rescue team is in your district today.');
   if (dropOnDay(game.seed, day, content) && known(game.radio.knownDrops))
     hints.push('Supplies were dropped nearby.');
-  const late = lateDeparture(game.tick, content)
-    ? `It is late: past ${String(content.config.expedition.latestDepartureHour)}:00 you will be out after dark, when the ruins are at their most dangerous. Getting hurt or killed is far more likely.`
+  const late = lateDeparture(game.tick, content, plan.hours)
+    ? `It is late: back after ${String(content.config.expedition.returnByHour)}:00 you will be out after dark, when the ruins are at their most dangerous. Getting hurt or killed is far more likely.`
     : null;
   return [
     ...(late ? [late] : []),
-    `You will be out among the ruins for about ${String(hours)} hours, with no food or water from the shelter.`,
+    `Once the hatch closes, the trip runs its full ${String(plan.hours)} hours: there is no coming back early.`,
     ...hints,
     'You may come back with supplies, with nothing, or hurt. You may not come back at all.',
   ].join(' ');
@@ -53,12 +60,16 @@ export function RadioPanel({
 }) {
   const store = useGameStore();
   const [confirming, setConfirming] = useState(false);
+  const [plan, setPlan] = useState<TripPlan>(() => defaultPlan(content));
   const radio = game.shelter.equipment.radio;
   const day = Math.floor(game.tick / 24);
   const lastMessage = [...game.events].reverse().find((e) => e.category === 'radio');
   const sweep = game.radio.knownSweeps.find((w) => w.toDay >= day);
   const drop = game.radio.knownDrops.find((w) => w.toDay >= day);
   const blocker = goOutsideBlocker(game, content);
+  // Missing supplies are worth saying out loud, not only in a tooltip.
+  const missing = blocker !== null && blocker === tripSuppliesBlocker(game, content);
+  const late = lateDeparture(game.tick, content, plan.hours);
   const status = !radio.installed
     ? null
     : radioWorks(game)
@@ -99,7 +110,7 @@ export function RadioPanel({
         type="button"
         className={styles.outside}
         disabled={blocker !== null}
-        title={blocker ?? 'A 10-hour trip into the ruins. Anything can happen.'}
+        title={blocker ?? 'A trip into the ruins: 2, 4 or 6 hours. Anything can happen.'}
         onClick={() => setConfirming(true)}
       >
         <Icon name="hatch" size={16} />
@@ -109,12 +120,13 @@ export function RadioPanel({
             ? `Sealed until day ${String(lockdownDays(content) + 1)}`
             : 'Go outside'}
       </button>
+      {missing && <p className={styles.hint}>{blocker}</p>}
       {confirming && (
         <StoryDialog
           scene="outside"
           kicker={`Day ${String(day + 1)}`}
-          title={lateDeparture(game.tick, content) ? 'Go out this late?' : 'Open the hatch?'}
-          text={tripWarning(game, content)}
+          title={late ? 'Go out this late?' : 'Open the hatch?'}
+          text={tripWarning(game, content, plan)}
           actions={
             <>
               <Button variant="ghost" data-autofocus onClick={() => setConfirming(false)}>
@@ -123,14 +135,16 @@ export function RadioPanel({
               <Button
                 onClick={() => {
                   setConfirming(false);
-                  store.goOutside();
+                  store.goOutside(plan);
                 }}
               >
-                {lateDeparture(game.tick, content) ? 'Go anyway' : 'Go outside'}
+                {late ? 'Go anyway' : `Go for ${String(plan.hours)} h`}
               </Button>
             </>
           }
-        />
+        >
+          <TripPlanner game={game} content={content} plan={plan} onChange={setPlan} />
+        </StoryDialog>
       )}
     </Panel>
   );

@@ -43,13 +43,16 @@ describe('Lockdown', () => {
     expect(later.events.some((e) => e.eventId === 'lockdown-over')).toBe(true);
   });
 
-  it('warns after noon, and a late trip is more dangerous', () => {
+  it('warns when the trip would end after dark, and a late trip is more dangerous', () => {
     const hour = (t: number) => getTimeInfo(t, content.scenario).hourOfDay;
     let s = run(newGame(['radio', 'foodLittle', 'waterLittle'], {}, content, 4), 21 * 24, content);
-    while (hour(s.tick) !== 12) s = run(s, 1, content);
-    expect(lateDeparture(s.tick, content)).toBe(false);
     while (hour(s.tick) !== 14) s = run(s, 1, content);
-    expect(lateDeparture(s.tick, content)).toBe(true);
+    // Back by 20:00 from a 6-hour trip, but not from a longer one.
+    expect(lateDeparture(s.tick, content, 6)).toBe(false);
+    expect(lateDeparture(s.tick, content, 2)).toBe(false);
+    while (hour(s.tick) !== 15) s = run(s, 1, content);
+    expect(lateDeparture(s.tick, content, 4)).toBe(false);
+    expect(lateDeparture(s.tick, content, 6)).toBe(true);
     // Still allowed, at a cost.
     expect(goOutsideBlocker(s, content)).toBeNull();
     const out = goOutside(s, content);

@@ -133,9 +133,14 @@ function play(seed: number): Outcome {
       const within = (w: { fromDay: number; toDay: number }) =>
         today >= w.fromDay && today <= w.toDay;
       const lowOnFood = state.resources.foodKcal < 60_000;
-      const worthIt =
-        state.radio.knownSweeps.some(within) || (lowOnFood && state.radio.knownDrops.some(within));
-      if (worthIt && goOutsideBlocker(state, content) === null) state = goOutside(state, content);
+      const sweep = state.radio.knownSweeps.some(within);
+      const worthIt = sweep || (lowOnFood && state.radio.knownDrops.some(within));
+      // A full-length trip: to be found on a sweep day, for supplies on a drop day.
+      if (worthIt && goOutsideBlocker(state, content) === null)
+        state = goOutside(state, content, {
+          hours: 6,
+          objective: sweep ? 'signals' : 'supplies',
+        });
       state = advance(state, 22, content).state;
     } else {
       state = advance(state, 24, content).state;

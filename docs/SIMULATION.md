@@ -108,22 +108,50 @@ open.
 ## Trips outside (`ExpeditionEngine.ts`)
 
 After the lockdown, nobody starves quietly underground. When food (< 300 kcal) or water (< 0.3 L) runs out, the
-survivor leaves at the next waking hour for a **10-hour trip**: no meals, no water from the
-stores, heating off, exposed to the outside temperature. On return one outcome is drawn:
+survivor leaves at the next waking hour for a **6-hour trip** (`expedition.durationHours`) for
+supplies: heating off, exposed to the outside temperature. On return one outcome is drawn:
 
 | Outcome  | Base weight | Effect                                                                 |
 | -------- | ----------- | ---------------------------------------------------------------------- |
-| cache    | 10          | a full pack: 90–100 % of 5 kg of food and water                        |
-| supplies | 26          | 50–85 % of a pack of food and water                                    |
-| scraps   | 22          | 15–40 % of a pack of whatever ran out                                  |
+| cache    | 10          | 75–90 % of the free room in the pack, in food and water                |
+| supplies | 26          | 40–65 % of the free room, in food and water                            |
+| scraps   | 22          | 12–30 % of the free room, in whatever ran out                          |
 | nothing  | 18          | empty-handed; must rest 16 h before the next trip                      |
 | injured  | 14          | +12–30 injury (−0.8 health per point at once), empty-handed; rest 16 h |
 | rescued  | 1.5         | **game won** — evacuated by a rescue convoy                            |
 | killed   | 3           | **game lost** — an accident in the ruins                               |
 
-The survivor carries at most **5 kg** back (`expedition.carryKg`; 1 L of water = 1 kg, 1 kg of
-food = 3,000 kcal). The load is split half and half, or 75 % towards whatever ran out. A trip
-buys a day or two of water, never weeks: the shelter has to be stocked before the disaster.
+The pack holds at most **8 kg** (`expedition.carryKg`; 1 L of water = 1 kg, 1 kg of food =
+3,000 kcal), the trip's own supplies included. The load is split half and half, or 75 % towards
+whatever ran out. A trip buys a day or two of water, never weeks: the shelter has to be stocked
+before the disaster.
+
+**Supplies** (`expedition.supplies`). Every trip takes **2 L of drinking water and a 1,000 kcal
+food ration** (≈ 2.3 kg) from the stores when the hatch opens. Outside, the survivor drinks
+0.3 L and eats 160 kcal an hour from the pack (instead of the meals at home); whatever is left
+comes back to the stores (water up to the tanks' capacity), unless the trip ended in rescue or
+death. A voluntary trip needs both in the stores — the Go outside button says what is missing
+otherwise; a forced trip takes what little there is.
+
+**Planning a voluntary trip.** Before opening the hatch the player chooses:
+
+- **How long** — 2, 4 or 6 hours (`expedition.durations`). Fixed once the trip starts: no turning
+  back early. The weights are tuned for `referenceHours` (6). With `share = hours / 6`, finds
+  (cache, supplies, scraps) scale by `share^0.6` and the pack fills by `√share` — more ground
+  covered finds more, but less than in proportion — while injury, death and rescue scale by
+  `share`: every hour outside is exposure. Each hour also has a 4 % chance of a small mishap
+  (`expedition.incidents`: a cut, a twisted ankle; +2–6 injury).
+- **What for** (`expedition.objectives`) — _Food, water & materials_ (equipment found 1.2× as
+  often), or _Rescue signals_: finds drop (cache ×0.25, supplies ×0.35, scraps ×0.8, nothing
+  ×1.2), the base rescue weight is ×1.8, radios are 4× as likely among the finds, and each hour has
+  a 12 % chance (2 % for supplies) of coming across signs of the rescue teams: the next sweep the
+  survivor did not know about is learned (it shows on the radio panel). A signal trip that comes
+  back leaves **signals** (`trips.signals`, +`share` each, at most 6): every later trip gains
+  +0.4 × signals × `share` rescue weight. Nothing is guaranteed: the objective shifts the odds.
+
+On return a **summary** pops up with the outcome (`trips.last`): objective, time outside, what was
+found, what was eaten and drunk, mishaps, health / energy / fatigue, the pack and its weight
+against the 8 kg, and discoveries (rescue signs, signals left, the relief crate).
 
 A good trip may also turn up **equipment** (`expedition.salvage`): 60 % of caches, 35 % of supplies,
 12 % of scraps. Its weight goes in the pack first and leaves less room for food and water, and
@@ -144,14 +172,18 @@ shelter panel.
 
 Adjustments: finds shrink 6 % per previous trip (areas get picked over); rescue gains +0.015 per
 survival day; death gains +0.1 per missing health point; injury gains with existing injuries and
-low physical condition. Leaving after `expedition.latestDepartureHour` (12:00) is allowed with a
-warning: the trip runs into the dark and the share of injury and death outcomes is multiplied by
+low physical condition. A trip that would end after `expedition.returnByHour` (20:00) is allowed
+with a warning: it runs into the dark and the share of injury and death outcomes is multiplied by
 `expedition.lateRiskMultiplier` (1.5). Departure and return pause playback and open a popup with an
 illustration of what happened.
 
-The player can also **go outside by choice** after the lockdown (daytime, awake, not hurt, at most
-once per 16 h), after confirming in a dialog that spells out the risks.
-Voluntary trips are recorded in the decision history so replays stay exact.
+The player can also **go outside by choice** after the lockdown (daytime, awake, not too weak, not
+right after an empty-handed or injured trip, with the supplies in the stores), after choosing the
+length and the objective in a dialog that spells out the risks and shows the pack.
+Voluntary trips are recorded in the decision history with their plan (`goOutside: {hours,
+objective}`; `true` in older saves means the default 6-hour supply trip) so replays stay exact.
+The hourly rolls outside (mishaps, rescue signs) are hashed by tick, so the game's random stream
+is not touched.
 
 ### The trip screen and the relief crate (`TripScreen.tsx`, `components/ads/`)
 
@@ -174,7 +206,7 @@ The world outside runs on a schedule derived from the seed, whether or not you o
   lockdown and then every 12–18 days. A trip made during a sweep adds +18 to the _rescued_ weight.
 - **Supply drops** — aid is dropped for 4 days, the first 0–4 days after the lockdown and then
   every 8–12 days.
-  During a drop, finding a cache or supplies is 2.5 times as likely (the pack still holds 5 kg).
+  During a drop, finding a cache or supplies is 2.5 times as likely (the pack still holds 8 kg).
 
 The radio (900 cr, hand-cranked so it needs no power, wears and can break) only _tells_ you about them. Every evening at
 20:00, if it works and you are inside, it announces a sweep 2 days ahead, the sweep itself, a new
