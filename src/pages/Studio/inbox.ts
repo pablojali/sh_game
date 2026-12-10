@@ -42,90 +42,38 @@ function layer(id: string, title: string, details: string, optional = false): In
  */
 export const SHELTER_LAYERS: InboxRequest[] = [
   layer(
-    'sky-day',
-    'Sky · day',
-    'Only the daytime sky, behind everything (it may fill the whole picture: the layers above cover it).',
-  ),
-  layer('sky-dusk', 'Sky · dusk', 'The sky at dawn and dusk.', true),
-  layer('sky-night', 'Sky · night', 'The night sky (a moon is welcome).'),
-  layer(
-    'base',
-    'Shelter · empty',
-    'The earth in cross-section and the shelter that is always there: walls, floor, ceiling, the hatch and its ladder, wiring, the empty shelving, table, chair, bed, bedside box and the tools on the floor. Without any equipment or supplies, and without light glows: lit evenly. The code darkens it at night and when the power is off.',
+    'water-1',
+    'Water · one barrel full',
+    'Like the barrels you sent (two blue, one grey): one blue and two grey. Shown with a third of the water or less.',
   ),
   layer(
-    'solar-panels',
-    'Solar panels',
-    'The panels on the surface and their cable down into the shelter.',
-  ),
-  layer(
-    'rain-collector',
-    'Rain collector',
-    'The funnel on the surface, its pipe down through the ceiling and the filters on the wall.',
-  ),
-  layer(
-    'ventilation',
-    'Ventilation',
-    'The air intake on the surface (cap and pipe) and the fan box in the ceiling. The code turns the fan when it runs.',
-  ),
-  layer(
-    'battery',
-    'Battery storage',
-    'The battery bank and the charge controller with its little display.',
+    'water-3',
+    'Water · three barrels full',
+    'All three barrels blue. Shown with two thirds of the water or more (with less, the two-barrel picture).',
   ),
   layer(
     'generator',
     'Backup generator',
-    'The generator (the big tank in the reference). The code adds exhaust and a shake when it runs.',
-  ),
-  layer('radio', 'Radio', 'The radio on the table. The code lights its dial when it is on.'),
-  layer(
-    'medical',
-    'Medical supplies',
-    'A first-aid case (not in the reference): somewhere free, on the bedside box or a wall.',
-  ),
-  layer('water-1', 'Water · 1st barrel', 'One blue barrel: shown while there is some water.'),
-  layer(
-    'water-2',
-    'Water · 2nd barrel',
-    'The second barrel: shown with a third of the water or more.',
-  ),
-  layer('water-3', 'Water · 3rd barrel', 'The third barrel: shown with two thirds or more.'),
-  layer(
-    'food-1',
-    'Food · bottom shelf',
-    'The boxes on the bottom shelf: shown while there is some food.',
+    'The generator, somewhere on the floor (the corner by the closet or under the stairs). Without it, the game shows only its exhaust on the stack when it runs.',
+    true,
   ),
   layer(
-    'food-2',
-    'Food · middle shelf',
-    'The boxes on the middle shelf: a third of the food or more.',
-  ),
-  layer('food-3', 'Food · top shelf', 'The boxes on the top shelf and on top: two thirds or more.'),
-  layer(
-    'lights',
-    'Ceiling lights on',
-    'Only the light of the two ceiling tubes: the bright tubes and the light they throw on the walls and floor, transparent elsewhere. Shown while there is power and the survivor is up.',
-  ),
-  layer(
-    'lantern',
-    'Lantern',
-    'The crank lantern by the ladder, unlit. It is found on a trip outside, so it is not there at the start.',
-  ),
-  layer(
-    'lantern-glow',
-    'Lantern · lit',
-    'Only the warm glow of the lit lantern (the lit glass and the light around it). The code flickers it.',
+    'sky-dusk',
+    'Sky · dusk',
+    'The sky at dawn and dusk. Without it, day and night are blended.',
+    true,
   ),
   layer(
     'cracks-1',
     'Damage · light',
-    'A few cracks in the walls and ceiling: shown when the structure is below 70%.',
+    'A few cracks in the walls and ceiling: shown when the structure is below 70%. Without it, the game draws thin cracks.',
+    true,
   ),
   layer(
     'cracks-2',
     'Damage · heavy',
     'More and wider cracks, fallen bits of concrete: shown below 40%, on top of the light ones.',
+    true,
   ),
   layer(
     'army',
@@ -137,12 +85,6 @@ export const SHELTER_LAYERS: InboxRequest[] = [
     'helicopter',
     'Rescue helicopter',
     'A rescue helicopter landed on the surface, by the hatch: when you are evacuated.',
-    true,
-  ),
-  layer(
-    'reference',
-    'The whole picture',
-    'Optional: everything together, as in the reference, to check the layers against.',
     true,
   ),
 ];

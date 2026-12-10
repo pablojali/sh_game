@@ -503,7 +503,7 @@
 
   .preview {
     flex: none;
-    aspect-ratio: 960 / 440;
+    aspect-ratio: 1376 / 768;
   }
 
   .detailCols {
