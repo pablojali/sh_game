@@ -66,8 +66,24 @@ describe('Food shortage', () => {
 
 describe('Sleep and activity', () => {
   it('accumulates fatigue on short sleep and recovers on long sleep', () => {
-    const short = run(newGame(SUPPLIES, { sleep: 'low' }, content), 24 * 7, content);
-    const long = run(newGame(SUPPLIES, { sleep: 'high' }, content), 24 * 7, content);
+    // The player is not offered the sleep choice (the options list can be empty): the engine
+    // still sleeps less or more when the options allow it.
+    const sleepy = {
+      ...content,
+      config: {
+        ...content.config,
+        decisionOptions: {
+          ...content.config.decisionOptions,
+          sleep: [
+            { value: 'low' as const, label: '6 h' },
+            { value: 'normal' as const, label: '8 h' },
+            { value: 'high' as const, label: '10 h' },
+          ],
+        },
+      },
+    };
+    const short = run(newGame(SUPPLIES, { sleep: 'low' }, sleepy), 24 * 7, sleepy);
+    const long = run(newGame(SUPPLIES, { sleep: 'high' }, sleepy), 24 * 7, sleepy);
     expect(short.human.fatigue).toBeGreaterThan(long.human.fatigue + 20);
   });
 
