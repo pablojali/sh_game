@@ -117,6 +117,30 @@ describe('Personal journal', () => {
     expect(text).toMatch(/ruins/);
     expect(text).toMatch(/came back with (a good load of food|a little food)/);
     expect(entry?.title).toBe('Out into the ruins');
+  });
+
+  it('writes the details of a signal trip: mishaps, rescue signs, signals left', () => {
+    const signals = quietContent((c) => {
+      const e = c.config.expedition;
+      for (const key of Object.keys(e.weights) as ExpeditionOutcome[])
+        e.weights[key] = key === 'nothing' ? 1e6 : 0;
+      e.rescuePerDay = 0;
+      e.deathPerMissingHealth = 0;
+      e.incidents.chancePerHour = 1;
+      e.objectives.signals.evidencePerHour = 1;
+      c.config.radio.sweeps.rescueWeight = 0;
+    });
+    let s = untilPage(newGame(undefined, {}, signals), signals);
+    s = run(s, 12, signals);
+    s = goOutside(s, signals, { hours: 2, objective: 'signals' });
+    expect(s.expedition).not.toBeNull();
+    s = untilPage(s, signals);
+    const text = journalEntries(s)[1]?.paragraphs.join(' ') ?? '';
+    expect(text).toMatch(/look for the rescue teams/);
+    expect(text).toMatch(/On the way, /);
+    expect(text).not.toMatch(/\bi \w/);
+    expect(text).toMatch(/army marker/);
+    expect(text).toMatch(/SOS in the rubble/);
 
     // The shipped earthquake: the first page tells of the quake itself.
     const quake = untilPage(newGame(undefined, {}, defaultContent, 7), defaultContent);

@@ -12,6 +12,5 @@ export const OBJECTIVES: Record<ExpeditionObjective, { label: string; text: stri
   },
 };
 
-export const kg = (x: number) => `${x.toFixed(1)} kg`;
 export const kcal = (x: number) => `${Math.round(x).toLocaleString('en-US')} kcal`;
 export const liters = (x: number) => `${x.toFixed(1)} L`;

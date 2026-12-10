@@ -225,6 +225,11 @@ interface Facts {
   kcal: number;
   waterL: number;
   finds: string[];
+  /** Trips to look for the rescue teams, mishaps on the way, what was seen and left out there. */
+  signalTrips: number;
+  mishaps: string[];
+  rescueSigns: ('marker' | 'tracks' | 'old')[];
+  signalsLeft: boolean;
   breakdowns: string[];
   repairs: string[];
   crack: boolean;
@@ -260,6 +265,10 @@ function gather(moments: EventLogEntry[], content: SimulationContent, firstPage:
     kcal: 0,
     waterL: 0,
     finds: [],
+    signalTrips: 0,
+    mishaps: [],
+    rescueSigns: [],
+    signalsLeft: false,
     breakdowns: [],
     repairs: [],
     crack: false,
@@ -296,13 +305,21 @@ function gather(moments: EventLogEntry[], content: SimulationContent, firstPage:
     else if (id === 'expedition-depart') {
       f.trips += 1;
       if (e.severity === 'critical') f.forcedTrips += 1;
+      if (e.message.includes('look for the rescue teams')) f.signalTrips += 1;
     } else if (id.startsWith('expedition-')) {
       f.outcomes.push(id.slice('expedition-'.length));
       for (const m of e.message.matchAll(/\(([\d,]+) kcal\)/g))
         f.kcal += Number(m[1]?.replace(/,/g, ''));
       for (const m of e.message.matchAll(/([\d.]+) L of water/g)) f.waterL += Number(m[1]);
-      const found = /You also found an? ([^(]+?) \(/.exec(e.message);
+      const found = /You also found an? ([^(:]+?)(?: \(|:)/.exec(e.message);
       if (found?.[1]) add(f.finds, found[1]);
+      const way = /On the way: ([^.]+)\./.exec(e.message);
+      for (const m of way?.[1]?.split('; ') ?? [])
+        add(f.mishaps, m.replace(/ \(health [^)]*\)$/, ''));
+      if (e.message.includes('painted army marker'))
+        add(f.rescueSigns, e.message.includes('right now') ? 'tracks' : 'marker');
+      else if (e.message.includes('burnt-out flare')) add(f.rescueSigns, 'old');
+      if (e.message.includes('You left signals')) f.signalsLeft = true;
     } else if (id.startsWith('breakdown-'))
       add(f.breakdowns, lower(e.title.replace(/ broke down$/, '')));
     else if (id.startsWith('repaired-')) add(f.repairs, lower(e.title.replace(/ repaired$/, '')));
@@ -353,12 +370,14 @@ function beats(
     const went =
       f.forcedTrips > 0
         ? 'With nothing left, I had no choice but to climb out and search the ruins.'
-        : f.trips > 1
-          ? `I went out into the ruins ${times(f.trips)}.`
-          : pick('trip-go', [
-              'I opened the hatch and went out into the ruins.',
-              'I climbed the ladder and went out to search the ruins.',
-            ]);
+        : f.signalTrips > 0 && f.trips === 1
+          ? 'I went out to look for the rescue teams and to leave signs that someone is down here.'
+          : f.trips > 1
+            ? `I went out into the ruins ${times(f.trips)}.`
+            : pick('trip-go', [
+                'I opened the hatch and went out into the ruins.',
+                'I climbed the ladder and went out to search the ruins.',
+              ]);
     const found: string[] = [];
     if (f.kcal > 0) found.push(f.kcal >= 4000 ? 'a good load of food' : 'a little food');
     if (f.waterL > 0) found.push(f.waterL >= 1.2 ? 'some water' : 'a few sips of water');
@@ -376,6 +395,26 @@ function beats(
         ' The rubble gave way under me and I limped home hurt, with nothing to show for it.';
     if (empty && found.length === 0)
       result += ' Everything nearby has been looted or buried. I came home with nothing.';
+    // The details of the trip: mishaps, signs of the rescue teams, signals left behind.
+    const firstPerson = (m: string) =>
+      m
+        .replace(/^You /, 'I ')
+        .replace(/\byour\b/g, 'my')
+        .replace(/\byou\b/g, 'me');
+    if (f.mishaps.length > 0)
+      result += ` On the way, ${list(f.mishaps.map(firstPerson).map((m) => (m.startsWith('I ') ? m : lower(m))))}.`;
+    if (f.rescueSigns.includes('tracks'))
+      result +=
+        ' I saw fresh tyre tracks and a painted army marker: a rescue team is searching this district right now.';
+    else if (f.rescueSigns.includes('marker'))
+      result +=
+        ' On a wall I found a painted army marker with a date: a rescue team will sweep this district.';
+    else if (f.rescueSigns.includes('old'))
+      result +=
+        ' All I found were old tyre tracks and a burnt-out flare. They came through here, but long ago.';
+    if (f.signalsLeft)
+      result +=
+        ' I spelled SOS in the rubble and left arrows pointing to the hatch, so they can find me.';
     beat(
       'trip',
       hurt

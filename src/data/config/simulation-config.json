@@ -335,9 +335,7 @@
     "carryKg": 8,
     "supplies": {
       "waterL": 2,
-      "rationKcal": 1000,
-      "drinkLPerHour": 0.3,
-      "eatKcalPerHour": 160
+      "rationKcal": 1000
     },
     "foodKcalPerKg": 3000,
     "findLoad": {

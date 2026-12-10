@@ -23,8 +23,8 @@ import { findSalvage, openReliefCrate } from './salvage.ts';
  * Nobody starves quietly underground: when food or drinking water runs out, the survivor has to
  * open the hatch and search the ruins. The player may also send them out, choosing how long (2,
  * 4 or 6 hours) and what for: food, water and useful things, or rescue signals. Every trip takes
- * 2 L of water and a food ration from the stores, carried in the 8 kg pack and eaten on the way;
- * what is left comes back. The outcome is drawn from weighted odds (see config.expedition): a
+ * 2 L of water and a food ration from the stores, carried in the 8 kg pack and all used up on the
+ * way. The outcome is drawn from weighted odds (see config.expedition): a
  * supply cache, some supplies, scraps, nothing, an injury, a rescue team — or death. Weak
  * survivors are more likely to die; areas get picked over trip after trip; rescue becomes more
  * likely as the months pass; longer trips find more but face more danger.
@@ -236,8 +236,10 @@ export function stepTrip(
   const cfg = content.config.expedition;
   const pack = trip.pack ?? { waterL: 0, foodKcal: 0 };
   const used = trip.used ?? { waterL: 0, foodKcal: 0 };
-  const waterL = Math.min(pack.waterL, cfg.supplies.drinkLPerHour);
-  const kcal = Math.min(pack.foodKcal, cfg.supplies.eatKcalPerHour);
+  // Spread over the hours left: everything packed is used up by the time the trip ends.
+  const hoursLeft = Math.max(1, trip.returnTick - draft.tick);
+  const waterL = pack.waterL / hoursLeft;
+  const kcal = pack.foodKcal / hoursLeft;
   trip.pack = { waterL: pack.waterL - waterL, foodKcal: pack.foodKcal - kcal };
   trip.used = { waterL: used.waterL + waterL, foodKcal: used.foodKcal + kcal };
 
@@ -360,19 +362,18 @@ export function maybeReturn(
   const hours = tripHours(trip);
   const objectiveId = trip.objective ?? 'supplies';
   const objective = cfg.objectives[objectiveId];
-  const left = trip.pack ?? { waterL: 0, foodKcal: 0 };
-  const leftKg = packWeight(left, content);
   const found: TripReport['found'] = [];
   const discoveries = [...(trip.discoveries ?? [])];
 
   const caps = getCapacities(draft.shelter.equipment, content, draft.shelter.salvage);
   const r = draft.resources;
-  // Whatever is out there, the survivor brings back only what fits in the pack (`carryKg`, less
-  // the supplies still in it), weighted towards what the shelter ran out of. A longer search
+  // Whatever is out there, the survivor brings back only what fits in the pack (`carryKg`),
+  // weighted towards what the shelter ran out of. A longer search
   // fills it more, a short one less.
   const find = (kind: 'cache' | 'supplies' | 'scraps', food: boolean, water: boolean) => {
     const range = cfg.findLoad[kind];
-    const room = Math.max(0, cfg.carryKg - leftKg);
+    // (The trip's supplies are used up by now: the whole pack is free.)
+    const room = cfg.carryKg;
     const fill = rng.range(range[0], range[1]) * Math.sqrt(hours / cfg.referenceHours);
     const load = room * Math.min(1, fill);
     // Equipment found on the way goes in the pack first and leaves less room for supplies.
@@ -395,7 +396,7 @@ export function maybeReturn(
     if (kcal > 0) found.push({ label: `Food (${kcal.toLocaleString('en-US')} kcal)`, kg: foodKg });
     if (liters > 0) found.push({ label: `Drinking water (${liters.toFixed(1)} L)`, kg: liters });
     const parts = [
-      kcal > 0 ? `${foodKg.toFixed(1)} kg of food (${kcal.toLocaleString('en-US')} kcal)` : '',
+      kcal > 0 ? `food (${kcal.toLocaleString('en-US')} kcal)` : '',
       liters > 0 ? `${liters.toFixed(1)} L of water` : '',
     ].filter(Boolean);
     const supplies = parts.join(' and ') || 'nothing more you could carry';
@@ -488,8 +489,9 @@ export function maybeReturn(
   const home = outcome !== 'rescued' && outcome !== 'killed';
   // The reward of the optional video: a relief crate on the way back (unless the trip ended it all).
   const first = logs[0];
+  let crate = '';
   if (trip.bonus && first && home) {
-    const crate = openReliefCrate(draft, content, trip.departedTick, caps.potableWaterL);
+    crate = openReliefCrate(draft, content, trip.departedTick, caps.potableWaterL);
     first.message = `${first.message} ${crate}`;
     discoveries.push(crate);
   }
@@ -502,22 +504,17 @@ export function maybeReturn(
       `You left signals for the rescue teams: SOS in the rubble, arrows to the hatch (${signals.toFixed(1)} of ${String(cfg.signals.maxSignals)}).`,
     );
   }
-  // What is left of the supplies comes back to the stores.
-  const returned = { waterL: 0, foodKcal: 0 };
-  if (home) {
-    returned.waterL = deposit(r, 'potableWaterL', left.waterL, caps.potableWaterL);
-    returned.foodKcal = left.foodKcal;
-    r.foodKcal += left.foodKcal;
-  }
+  // The log (and so the journal) tells the whole trip: mishaps, signs of rescue, signals left.
   const incidents = [...(trip.incidents ?? [])];
   if (first) {
     const extra = [
-      incidents.length > 0 ? `On the way: ${incidents.join('; ')}.` : '',
-      ...(trip.discoveries ?? []),
+      incidents.length > 0
+        ? `On the way: ${incidents.map((m) => m.charAt(0).toLowerCase() + m.slice(1)).join('; ')}.`
+        : '',
+      ...discoveries.filter((d) => d !== crate),
     ].filter(Boolean);
     if (extra.length > 0) first.message = `${first.message} ${extra.join(' ')}`;
   }
-  const carried = home ? packWeight(returned, content) : 0;
   draft.trips.last = {
     objective: objectiveId,
     reason: trip.reason,
@@ -526,8 +523,7 @@ export function maybeReturn(
     hours,
     found: home ? found : [],
     consumed: trip.used ?? { waterL: 0, foodKcal: 0 },
-    returned,
-    packKg: round1(carried + found.reduce((sum, f) => sum + f.kg, 0) * (home ? 1 : 0)),
+    packKg: home ? round1(found.reduce((sum, f) => sum + f.kg, 0)) : 0,
     capacityKg: cfg.carryKg,
     incidents,
     discoveries,

@@ -383,10 +383,10 @@ export interface SimulationConfig {
     /** The most the survivor can carry back from one trip, in kg (water: 1 kg per litre). */
     carryKg: number;
     /**
-     * What every trip takes from the shelter: drinking water and a food ration, eaten and drunk
-     * along the way. They take room in the pack; whatever is left comes back.
+     * What every trip takes from the shelter: drinking water and a food ration, all used up along
+     * the way (spread over the trip's hours). They take room in the pack.
      */
-    supplies: { waterL: number; rationKcal: number; drinkLPerHour: number; eatKcalPerHour: number };
+    supplies: { waterL: number; rationKcal: number };
     /** Energy in a kilo of scavenged food (tins, packets, dry goods). */
     foodKcalPerKg: number;
     /** How full the free room in the pack comes back (at `referenceHours`). */
