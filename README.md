@@ -212,7 +212,8 @@ the studio site); nothing there ships, since the builds only take `src` and `pub
 WebP, GIF, WebM, MP4 or MOV, up to 15 MB; uploading again replaces the file. Uploads show their preview
 (read back through `/api/studio/inbox/raw`), and the **shelter layers** (transparent PNGs the size
 of the whole shelter picture, 1376×768, checked before uploading) are stacked in a preview, with a
-switch per layer, to check that they line up.
+switch per layer, to check that they line up. `scripts/shelter-layers.py` turns them into the trimmed WebPs of
+`src/assets/shelter` and prints each one's position for `LAYER` in `ShelterView.tsx`.
 
 How the lock works: `functions/_middleware.ts` runs on every request of the studio site. Without a
 session it shows a key form; the right key sets a signed, HttpOnly session cookie for 30 days

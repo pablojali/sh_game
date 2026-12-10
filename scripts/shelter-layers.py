@@ -1,0 +1,68 @@
+"""Turns the studio's shelter layers (inbox/) into trimmed WebPs (src/assets/shelter) and prints
+where each one sits in the whole 1376x768 picture, for LAYER in ShelterView.tsx.
+
+Usage: python3 scripts/shelter-layers.py inbox src/assets/shelter /tmp/manifest.json
+"""
+import json, sys
+import numpy as np
+from PIL import Image, ImageFilter
+
+IN = sys.argv[1]; OUT = sys.argv[2]; MANIFEST = sys.argv[3]
+W, H = 1376, 768
+def rgba(name): return Image.open(f'{IN}/{name}').convert('RGBA')
+lit = np.asarray(Image.open(f'{IN}/shelter-lights.jpg').convert('RGB'))
+base = rgba('shelter-base.png'); bA = np.asarray(base)[..., 3]
+day = rgba('shelter-sky-day.png'); dA = np.asarray(day)[..., 3]
+manifest = {}
+
+def save(key, im, quality=86):
+    a = im.getchannel('A').point(lambda v: 0 if v < 8 else v)
+    im.putalpha(a)
+    box = a.getbbox()
+    im.crop(box).save(f'{OUT}/{key}.webp', 'WEBP', quality=quality, method=6)
+    manifest[key] = {'x': box[0], 'y': box[1], 'w': box[2] - box[0], 'h': box[3] - box[1]}
+
+def from_lit(mask):
+    return Image.fromarray(np.dstack([lit, (mask * 255).astype(np.uint8)]), 'RGBA')
+
+# Day sky, its bottom edge carried down so it meets the ground everywhere.
+d = np.asarray(day).copy()
+for x in range(W):
+    col = np.where(d[:, x, 3] > 200)[0]
+    if len(col):
+        y = col.max(); d[y:220, x] = d[y, x]; d[y:220, x, 3] = 255
+save('sky-day', Image.fromarray(d, 'RGBA'))
+# Night sky: the lit picture where the shelter layer is not.
+night = from_lit((bA < 128) & (np.arange(H)[:, None] < 220))
+save('sky-night', night)
+# Ground rim and hatch housing: covered by neither the day sky nor the shelter.
+rim = (bA < 128) & (dA < 128) & (np.arange(H)[:, None] < 220) & (np.arange(H)[:, None] > 90)
+save('rim', from_lit(rim))
+save('base', base)
+# Lights on: the lit picture over the shelter.
+save('lit', from_lit(bA >= 128), quality=84)
+for key in ['solar-panels', 'rain-collector', 'ventilation', 'battery', 'radio', 'medical',
+            'water-1', 'water-2', 'water-3', 'generator', 'food-1', 'food-2', 'food-3',
+            'cracks-1', 'cracks-2', 'lantern-glow']:
+    try:
+        save(key, rgba(f'shelter-{key}.png'))
+    except FileNotFoundError:
+        pass
+save('hatch-open', rgba('door-opened.png'))
+
+# Lantern: the object on the shelf, cut by its outline from the dark lantern picture.
+L = np.asarray(rgba('shelter-lantern.png')).astype(float); B = np.asarray(base).astype(float)
+k = 0.7
+diff = np.abs(L[..., :3] - k * B[..., :3]).sum(-1)
+x0, y0, x1, y1 = 662, 404, 712, 484
+mask = np.zeros((H, W), bool)
+for y in range(y0, y1):
+    xs = np.where(diff[y, x0:x1] > 45)[0]
+    if len(xs) >= 2: mask[y, x0 + xs.min(): x0 + xs.max() + 1] = True
+m = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
+rgb = np.clip(L[..., :3] / k, 0, 255).astype(np.uint8)
+lan = Image.fromarray(np.dstack([rgb, np.asarray(m)]), 'RGBA')
+save('lantern', lan)
+
+open(MANIFEST, 'w').write(json.dumps(manifest, indent=2))
+print(json.dumps(manifest))
