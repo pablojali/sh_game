@@ -205,6 +205,12 @@ two places only:
   stored only in Cloudflare), and _Commit all to main_ commits every edited file to GitHub in one
   commit (all or nothing) through `functions/api/studio`, which redeploys both sites.
 
+**Uploads for Claude** (Tools in the Studio sidebar): the pictures and videos Claude asked for
+(listed in `src/pages/Studio/inbox.ts`), each with an upload button. Files are kept as they are in
+`inbox/` at the root of the repository (written to disk on the dev server, committed to `main` on
+the studio site); nothing there ships, since the builds only take `src` and `public`. PNG, JPG,
+WebP, GIF, WebM, MP4 or MOV, up to 15 MB; uploading again replaces the file.
+
 How the lock works: `functions/_middleware.ts` runs on every request of the studio site. Without a
 session it shows a key form; the right key sets a signed, HttpOnly session cookie for 30 days
 (changing the key signs everyone out; `/studio-logout` signs out). Wrong keys are slowed down, and

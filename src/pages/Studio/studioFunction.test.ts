@@ -20,7 +20,14 @@ function mockFetch({ moves = 0 } = {}) {
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     calls.push({ url, ...(init ? { init } : {}) });
     const method = init?.method ?? 'GET';
+    if (url.includes('/contents/inbox?'))
+      return Response.json([
+        { name: 'README.md', size: 300, sha: 'r', type: 'file' },
+        { name: 'woman-walk.mp4', size: 5000, sha: 'v', type: 'file' },
+        { name: 'avatar-man.png', size: 900, sha: 'p', type: 'file' },
+      ]);
     if (url.includes('/contents/')) return Response.json({ sha: 'old-sha' });
+    if (method === 'POST' && url.endsWith('/git/blobs')) return Response.json({ sha: 'blob-sha' });
     if (url.includes('/git/ref/heads/')) return Response.json({ object: { sha: head } });
     if (method === 'GET' && url.includes('/git/commits/'))
       return Response.json({ tree: { sha: `tree-of-${url.split('/').at(-1) ?? ''}` } });
@@ -305,5 +312,67 @@ describe('studio save function', () => {
     const body = (await res.json()) as { error: string };
     expect(body.error).toContain('401 Bad credentials');
     expect(body.error).toContain('wrong or expired');
+  });
+});
+
+describe('studio inbox', () => {
+  // The first bytes of a WebM (EBML header) and of a PNG, as base64.
+  const webm = btoa(String.fromCharCode(0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0, 0, 0, 0, 0));
+  const png = btoa(String.fromCharCode(0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 0));
+  const upload = async (body: object) =>
+    save({
+      request: req('/api/studio/inbox', {
+        cookie: await newSession(KEY),
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+      env,
+      params: { route: ['inbox'] },
+    });
+
+  it('lists what has been uploaded, without the readme', async () => {
+    mockFetch();
+    const res = await save({
+      request: req('/api/studio/inbox', { cookie: await newSession(KEY) }),
+      env,
+      params: { route: ['inbox'] },
+    });
+    expect(await res.json()).toEqual({
+      files: [
+        { name: 'woman-walk.mp4', size: 5000, sha: 'v' },
+        { name: 'avatar-man.png', size: 900, sha: 'p' },
+      ],
+    });
+  });
+
+  it('commits the file as it is, replacing an earlier upload of the same name', async () => {
+    mockFetch();
+    const res = await upload({ name: 'woman-walk', base64: webm });
+    expect(res.status).toBe(200);
+    expect(posted('/git/blobs')).toEqual([{ content: webm, encoding: 'base64' }]);
+    const [tree] = posted('/git/trees');
+    expect(tree?.tree).toEqual([
+      { path: 'inbox/woman-walk.webm', mode: '100644', type: 'blob', sha: 'blob-sha' },
+      { path: 'inbox/woman-walk.mp4', mode: '100644', type: 'blob', sha: null },
+    ]);
+    expect(String(posted('/git/commits')[0]?.message)).toContain('inbox/woman-walk.webm');
+  });
+
+  it('keeps other names, and a same-type upload simply replaces the file', async () => {
+    mockFetch();
+    await upload({ name: 'avatar-man', base64: png });
+    const [tree] = posted('/git/trees');
+    expect(tree?.tree).toEqual([
+      { path: 'inbox/avatar-man.png', mode: '100644', type: 'blob', sha: 'blob-sha' },
+    ]);
+  });
+
+  it('takes only pictures and videos, under a plain name', async () => {
+    mockFetch();
+    const text = btoa('hello, this is not a picture');
+    expect((await upload({ name: 'notes', base64: text })).status).toBe(400);
+    expect((await upload({ name: '../src/x', base64: png })).status).toBe(400);
+    expect((await upload({ name: 'Woman Walk', base64: png })).status).toBe(400);
+    expect(posted('/git/trees')).toEqual([]);
   });
 });

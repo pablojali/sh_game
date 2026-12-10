@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
-import { access, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { access, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import pkg from './package.json' with { type: 'json' };
 import { readFiles } from './functions/api/studio/[[route]]';
+import { INBOX_DIR, readInboxUpload, sameName } from './studio-server/inbox';
 
 /**
  * Dev server only: the Studio's save endpoint, writing an edited data file back into src/data.
@@ -24,11 +25,19 @@ function studioSave(): Plugin {
           res.setHeader('content-type', 'application/json');
           res.end(JSON.stringify(body));
         };
+        const inbox = fileURLToPath(new URL(`./${INBOX_DIR}/`, import.meta.url));
         if (req.method === 'GET' && req.url === '/info') {
           reply(200, { target: 'disk' });
           return;
         }
-        if (req.method !== 'POST' || (req.url !== '/save' && req.url !== '/upload')) {
+        if (req.method === 'GET' && req.url === '/inbox') {
+          void inboxFiles(inbox).then((files) => reply(200, { files }));
+          return;
+        }
+        if (
+          req.method !== 'POST' ||
+          (req.url !== '/save' && req.url !== '/upload' && req.url !== '/inbox')
+        ) {
           reply(404, { error: 'Not found' });
           return;
         }
@@ -38,6 +47,17 @@ function studioSave(): Plugin {
         req.on('end', () => {
           void (async () => {
             try {
+              if (req.url === '/inbox') {
+                const file = readInboxUpload(JSON.parse(body));
+                const name = `${file.name}.${file.ext}`;
+                await mkdir(inbox, { recursive: true });
+                for (const old of await inboxFiles(inbox))
+                  if (sameName(old.name, file.name) && old.name !== name)
+                    await rm(join(inbox, old.name));
+                await writeFile(join(inbox, name), Buffer.from(file.base64, 'base64'));
+                reply(200, { ok: true, message: `Saved ${INBOX_DIR}/${name}.` });
+                return;
+              }
               if (req.url === '/upload') {
                 const { dir, name, base64 } = JSON.parse(body) as Record<string, unknown>;
                 const bytes = checkUpload(dir, name, base64);
@@ -144,6 +164,15 @@ function offlineShell(enabled: boolean): Plugin {
       await writeFile(join(outDir, 'sw.js'), sw);
     },
   };
+}
+
+/** The files in the local inbox folder. */
+async function inboxFiles(dir: string): Promise<{ name: string; size: number }[]> {
+  const names = await readdir(dir).catch(() => [] as string[]);
+  const files = names.filter((n) => n !== 'README.md' && !n.startsWith('.'));
+  return Promise.all(
+    files.map(async (name) => ({ name, size: (await stat(join(dir, name))).size })),
+  );
 }
 
 /** Same rules as the studio site's function: a WebP picture, under 1.5 MB, into a known folder. */

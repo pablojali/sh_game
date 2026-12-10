@@ -19,6 +19,8 @@ import {
 } from '@/data/files';
 import { writeOverride } from '@/data/overrides';
 import { advance, createGame, EQUIPMENT_IDS } from '@/engine';
+import { Inbox } from './Inbox';
+import { fileFor, INBOX_REQUESTS, listInbox } from './inbox';
 import { Field } from './JsonForm';
 import { getIn, humanize, same, setIn, stringLeaves, type Json, type JsonPath } from './json';
 import { MediaLibrary } from './media';
@@ -125,8 +127,18 @@ export function StudioPage() {
   const [target, setTarget] = useState<SaveTarget>({ target: 'none' });
   const [mediaVersion, setMediaVersion] = useState(0);
   const [saving, setSaving] = useState(false);
+  /** Uploads asked for that have not arrived (null until known). */
+  const [inboxMissing, setInboxMissing] = useState<number | null>(null);
   /** Files committed this session (still waiting for the deploy that ships them). */
   const [saved, setSaved] = useState<Partial<Values>>({});
+  useEffect(() => {
+    if (target.target === 'none') return;
+    listInbox()
+      .then((files) =>
+        setInboxMissing(INBOX_REQUESTS.filter((r) => !r.optional && !fileFor(files, r.id)).length),
+      )
+      .catch(() => setInboxMissing(null));
+  }, [target.target]);
   useEffect(() => {
     void saveTarget().then((t) => {
       setTarget(t);
@@ -307,6 +319,16 @@ export function StudioPage() {
               <span className={styles.navTitle}>Tools</span>
               <button
                 type="button"
+                className={sectionId === 'inbox' ? styles.navActive : undefined}
+                onClick={() => go('inbox')}
+              >
+                Uploads for Claude
+                {inboxMissing !== null && inboxMissing > 0 && (
+                  <span className={styles.count}>{inboxMissing}</span>
+                )}
+              </button>
+              <button
+                type="button"
                 className={sectionId === 'search' ? styles.navActive : undefined}
                 onClick={() => go('search')}
               >
@@ -455,6 +477,23 @@ export function StudioPage() {
                   setStatus({ kind: 'ok', text });
                 }}
               />
+            </>
+          ) : sectionId === 'inbox' ? (
+            <>
+              <header className={styles.head}>
+                <div>
+                  <p className={styles.kicker}>Tools · inbox/</p>
+                  <h1>Uploads for Claude</h1>
+                  <p className={styles.help}>
+                    Pictures and videos Claude asked for. Each one is saved as it is in the inbox
+                    folder of the repository
+                    {target.target === 'github' ? ` (a commit on ${target.branch})` : ''}; nothing
+                    there ships with the game. Uploading again replaces the file. Tell Claude when
+                    they are in.
+                  </p>
+                </div>
+              </header>
+              <Inbox target={target} onCount={setInboxMissing} />
             </>
           ) : sectionId === 'search' ? (
             <SearchAll drafts={drafts} onChange={edit} onOpen={go} />

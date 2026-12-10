@@ -1,8 +1,11 @@
 import { signedIn } from '../../../studio-server/auth';
+import { INBOX_DIR, readInboxUpload, sameName } from '../../../studio-server/inbox';
 
 /**
- * Cloudflare Pages Function for the private studio site: `GET /api/studio/info` and
- * `POST /api/studio/save`, which commits the edited data files to GitHub, all in one commit.
+ * Cloudflare Pages Function for the private studio site: `GET /api/studio/info`,
+ * `POST /api/studio/save`, which commits the edited data files to GitHub, all in one commit,
+ * `POST /api/studio/upload` (a picture for the game) and `GET`/`POST /api/studio/inbox` (files
+ * uploaded for Claude, see studio-server/inbox.ts).
  *
  * Both sites deploy this repository, so this function exists on the public game too. It answers
  * 404 there: it only runs where the studio project's secrets are set, and only for a signed-in
@@ -67,6 +70,11 @@ export async function onRequest({ request, env, params }: Context): Promise<Resp
   }
 
   if (route === 'upload' && request.method === 'POST') return upload(request, gh, repo, branch);
+  if (route === 'inbox' && request.method === 'GET') {
+    const files = await inboxFiles(gh, repo, branch);
+    return 'error' in files ? json(502, files) : json(200, { files });
+  }
+  if (route === 'inbox' && request.method === 'POST') return toInbox(request, gh, repo, branch);
   if (route !== 'save' || request.method !== 'POST') return json(404, { error: 'Not found' });
 
   let files: { path: string; text: string }[];
@@ -128,6 +136,36 @@ async function commitFiles(
       ? `Studio: update ${paths[0]}\n\nEdited in the content studio.`
       : `Studio: update ${String(paths.length)} data files\n\nEdited in the content studio:\n${paths.map((p) => `- ${p}`).join('\n')}`;
 
+  const what = paths.length === 1 ? (paths[0] ?? '') : `${String(paths.length)} files`;
+  return commitEntries(
+    gh,
+    api,
+    branch,
+    files.map((f, i) => ({ path: paths[i] ?? '', mode: '100644', type: 'blob', content: f.text })),
+    message,
+    what,
+    ' Both sites redeploy in a minute or two.',
+  );
+}
+
+type TreeEntry = { path: string; mode: '100644'; type: 'blob' } & (
+  { content: string } | { sha: string | null }
+);
+
+/**
+ * One commit on the branch with these tree entries on top of its tree (a null sha deletes the
+ * path), then a fast-forward of the branch. If the branch moved meanwhile, it starts again on
+ * top of it.
+ */
+async function commitEntries(
+  gh: ReturnType<typeof github>,
+  api: string,
+  branch: string,
+  entries: TreeEntry[],
+  message: string,
+  what: string,
+  after = '',
+): Promise<Response> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const ref = await gh(`${api}/git/ref/heads/${encodeURIComponent(branch)}`);
     if (!ref.ok) return json(502, { error: `GitHub, reading ${branch}: ${await describe(ref)}` });
@@ -139,15 +177,7 @@ async function commitFiles(
 
     const tree = await gh(`${api}/git/trees`, {
       method: 'POST',
-      body: JSON.stringify({
-        base_tree: baseTree,
-        tree: files.map((f, i) => ({
-          path: paths[i],
-          mode: '100644',
-          type: 'blob',
-          content: f.text,
-        })),
-      }),
+      body: JSON.stringify({ base_tree: baseTree, tree: entries }),
     });
     if (!tree.ok) return json(502, { error: `GitHub refused the files: ${await describe(tree)}` });
     const treeSha = ((await tree.json()) as { sha: string }).sha;
@@ -169,18 +199,77 @@ async function commitFiles(
       method: 'PATCH',
       body: JSON.stringify({ sha, force: false }),
     });
-    if (move.ok) {
-      const what = paths.length === 1 ? paths[0] : `${String(paths.length)} files`;
+    if (move.ok)
       return json(200, {
         ok: true,
-        message: `Committed ${what} to ${branch} (${sha.slice(0, 7)}). Both sites redeploy in a minute or two.`,
+        message: `Committed ${what} to ${branch} (${sha.slice(0, 7)}).${after}`,
       });
-    }
     // 422: the branch moved since it was read (another commit landed): try again on top of it.
     if (move.status !== 422)
       return json(502, { error: `GitHub refused to update ${branch}: ${await describe(move)}` });
   }
   return json(502, { error: `${branch} kept changing; try again in a moment.` });
+}
+
+/** The files in the inbox folder on the branch (none when the folder does not exist yet). */
+async function inboxFiles(
+  gh: ReturnType<typeof github>,
+  repo: string,
+  branch: string,
+): Promise<{ name: string; size: number; sha: string }[] | { error: string }> {
+  const res = await gh(
+    `https://api.github.com/repos/${repo}/contents/${INBOX_DIR}?ref=${encodeURIComponent(branch)}`,
+  );
+  if (res.status === 404) return [];
+  if (!res.ok) return { error: `GitHub, reading ${INBOX_DIR}: ${await describe(res)}` };
+  const list = (await res.json()) as { name: string; size: number; sha: string; type: string }[];
+  return list
+    .filter((f) => f.type === 'file' && f.name !== 'README.md')
+    .map(({ name, size, sha }) => ({ name, size, sha }));
+}
+
+/** Adds a file to the inbox, replacing any earlier upload with the same name, in one commit. */
+async function toInbox(
+  request: Request,
+  gh: ReturnType<typeof github>,
+  repo: string,
+  branch: string,
+): Promise<Response> {
+  let file: { name: string; base64: string; ext: string };
+  try {
+    file = readInboxUpload(await request.json());
+  } catch (e) {
+    return json(400, { error: e instanceof Error ? e.message : 'Bad request' });
+  }
+  const api = `https://api.github.com/repos/${repo}`;
+  const existing = await inboxFiles(gh, repo, branch);
+  if ('error' in existing) return json(502, existing);
+  const blob = await gh(`${api}/git/blobs`, {
+    method: 'POST',
+    body: JSON.stringify({ content: file.base64, encoding: 'base64' }),
+  });
+  if (!blob.ok) return json(502, { error: `GitHub refused the file: ${await describe(blob)}` });
+  const sha = ((await blob.json()) as { sha: string }).sha;
+  const path = `${INBOX_DIR}/${file.name}.${file.ext}`;
+  const stale = existing.filter(
+    (f) => sameName(f.name, file.name) && `${INBOX_DIR}/${f.name}` !== path,
+  );
+  return commitEntries(
+    gh,
+    api,
+    branch,
+    [
+      { path, mode: '100644', type: 'blob', sha },
+      ...stale.map((f) => ({
+        path: `${INBOX_DIR}/${f.name}`,
+        mode: '100644' as const,
+        type: 'blob' as const,
+        sha: null,
+      })),
+    ],
+    `Studio: upload ${path}\n\nUploaded to the inbox in the content studio.`,
+    path,
+  );
 }
 
 /** Adds or replaces a picture: src/assets/<intro|avatars>/<name>.webp. */
