@@ -9,7 +9,6 @@ import radioImg from '@/assets/shelter/radio.webp';
 import rain_collectorImg from '@/assets/shelter/rain-collector.webp';
 import rimImg from '@/assets/shelter/rim.webp';
 import sky_dayImg from '@/assets/shelter/sky-day.webp';
-import sky_nightImg from '@/assets/shelter/sky-night.webp';
 import solar_panelsImg from '@/assets/shelter/solar-panels.webp';
 import ventilationImg from '@/assets/shelter/ventilation.webp';
 import water_2Img from '@/assets/shelter/water-2.webp';
@@ -52,13 +51,20 @@ const IN = { x: 100, y: 288, w: 1200, h: 366 };
 const SKY_CROP = 60;
 /** Below this the picture is only earth: what is mirrored under it when the panel is taller. */
 const EARTH_FROM = 690;
-/** Above this the picture is only sky: what is mirrored over it. */
-const SKY_ONLY = 125;
+/** The colour along the top of the sky picture: the sky carries on in it above the picture. */
+const SKY_TOP = '#a0d4f4';
+/** How far down the sky picture fades in from that colour. */
+const SKY_FEATHER = 28;
+/** Stars at night [x, y, r], spread over the sky and the bleed above it (fixed, not random). */
+const STARS: [number, number, number][] = Array.from({ length: 70 }, (_, i) => [
+  (i * 397 + 53) % 1376,
+  ((i * 211 + 17) % 440) - 310,
+  0.9 + (i % 3) * 0.45,
+]);
 
 /** Each layer, trimmed to its part, and where that part sits in the whole picture. */
 const LAYER = {
   'sky-day': { src: sky_dayImg, x: 0, y: 0, w: 1376, h: 220 },
-  'sky-night': { src: sky_nightImg, x: 0, y: 0, w: 1376, h: 157 },
   rim: { src: rimImg, x: 0, y: 131, w: 1376, h: 26 },
   base: { src: baseImg, x: 0, y: 157, w: 1376, h: 611 },
   lit: { src: litImg, x: 0, y: 157, w: 1376, h: 611 },
@@ -248,7 +254,7 @@ export function ShelterView({
   const preview = m.mode === 'preview';
   const it = m.items;
   const phase = phaseOf(m.hourOfDay);
-  const nightOpacity = phase === 'night' ? 1 : phase === 'dusk' ? 0.55 : 0;
+  const nightOpacity = phase === 'night' ? 0.8 : phase === 'dusk' ? 0.4 : 0;
   const crackCount = Math.min(CRACKS.length, Math.ceil(Math.max(0, 95 - m.structural) / 10));
   const cold = m.temperatureC < 15 ? Math.min(0.3, (15 - m.temperatureC) / 25) : 0;
   const warm = m.temperatureC > 25 ? Math.min(0.3, (m.temperatureC - 25) / 25) : 0;
@@ -287,9 +293,10 @@ export function ShelterView({
           <stop offset="0.35" stopColor={C.lamp} stopOpacity="0.2" />
           <stop offset="1" stopColor={C.lamp} stopOpacity="0" />
         </radialGradient>
-        <clipPath id="sv-sky">
-          <rect x="0" y="0" width={W} height={SKY_ONLY} />
-        </clipPath>
+        <linearGradient id="sv-sky-feather" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={SKY_TOP} stopOpacity="1" />
+          <stop offset="1" stopColor={SKY_TOP} stopOpacity="0" />
+        </linearGradient>
         <clipPath id="sv-earth">
           <rect x="0" y={EARTH_FROM} width={W} height={H - EARTH_FROM} />
         </clipPath>
@@ -298,35 +305,41 @@ export function ShelterView({
         </clipPath>
       </defs>
 
-      {/* Bleed: when the panel is not the picture's shape, the sky and the earth carry on past its
-          edges, mirrored (meet keeps the whole picture in view; what lies outside the viewBox
-          still shows inside the panel). */}
+      {/* Bleed: when the panel is not the picture's shape, the picture carries on past its edges
+          (meet keeps the whole picture in view; what lies outside the viewBox still shows inside
+          the panel): plain sky above, which the sky picture fades into, and the earth mirrored
+          below. */}
       <rect x={-W} y={-H} width={W * 3} height={H * 3} fill="#1d1211" />
-      <rect x={-W} y={-H} width={W * 3} height={H + GROUND_Y} fill="#9fd3f4" />
+      <rect x={-W} y={-H} width={W * 3} height={H + GROUND_Y} fill={SKY_TOP} />
+      <g transform={`translate(0 ${String(2 * H)}) scale(1 -1)`} clipPath="url(#sv-earth)">
+        <Layer id="base" />
+      </g>
+      {/* Sky: the one picture, darkened at night and warmed at dusk, with stars at night */}
+      <Layer id="sky-day" />
+      <rect x={-W} y="0" width={W * 3} height={SKY_FEATHER} fill="url(#sv-sky-feather)" />
       <rect
         x={-W}
         y={-H}
         width={W * 3}
-        height={H + GROUND_Y}
-        fill="#010511"
+        height={H + GROUND_Y + 10}
+        fill="#040a1c"
         opacity={nightOpacity}
         className={styles.fade}
       />
-      <g transform="scale(1 -1)" clipPath="url(#sv-sky)">
-        <Layer id="sky-day" />
-        <Layer id="sky-night" opacity={nightOpacity} className={styles.fade} />
-      </g>
-      <g transform={`translate(0 ${String(2 * H)}) scale(1 -1)`} clipPath="url(#sv-earth)">
-        <Layer id="base" />
-      </g>
-      {/* Sky: day, with the night sky over it at dusk and at night */}
-      <Layer id="sky-day" />
-      <Layer
-        id="sky-night"
-        opacity={phase === 'night' ? 1 : phase === 'dusk' ? 0.55 : 0}
+      <rect
+        x={-W}
+        y={-H}
+        width={W * 3}
+        height={H + GROUND_Y + 10}
+        fill="#c26a2a"
+        opacity={phase === 'dusk' ? 0.22 : 0}
         className={styles.fade}
       />
-      {phase === 'dusk' && <rect width={W} height={GROUND_Y + 10} fill="#c26a2a" opacity="0.16" />}
+      <g fill="#e9eefc" opacity={phase === 'night' ? 0.85 : 0} className={styles.fade}>
+        {STARS.map(([x, y, r], i) => (
+          <circle key={i} cx={x} cy={y} r={r} />
+        ))}
+      </g>
 
       {/* Everything on and under the ground shakes when a quake hits (keyed, so each new shock
           replays the animation). */}
@@ -601,7 +614,7 @@ const OFF_SCREEN = { x: -80, y: GROUND_Y };
  */
 const FIGURE_H = 205;
 /** Size of the survivor inside the shelter (the sprites are drawn at FIGURE_H). */
-const PERSON_SCALE = 1;
+const PERSON_SCALE = 1.3;
 const FIGURE_W = Math.round((FIGURE_H * 157) / 320);
 const WALK_FRAMES = 20;
 /** Asleep on the lower bunk, head to the left, resting on the same mattress line. */

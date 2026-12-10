@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Button } from '@/components/common/Button';
 import { INBOX_MAX_BYTES } from '../../../studio-server/inbox';
 import {
   ACCEPT,
@@ -8,8 +9,8 @@ import {
   rawUrl,
   SHELTER_CANVAS,
   SHELTER_LAYERS,
+  saveToInbox,
   sizeLabel,
-  uploadToInbox,
   type InboxFile,
   type InboxRequest,
 } from './inbox';
@@ -26,10 +27,48 @@ const OTHER: InboxRequest = {
 
 const GROUPS = [...new Set(INBOX_REQUESTS.map((r) => r.group))];
 
-/** Uploads for Claude: what was asked for, what has arrived, and an upload per item. */
+/** A file picked in the studio, not saved yet. */
+interface Staged {
+  file: File;
+  url: string;
+  video: boolean;
+}
+
+type ItemState = 'staged' | 'received' | 'inGame' | 'missing' | 'optional';
+
+const STATE_LABEL: Record<ItemState, string> = {
+  staged: 'ready to save',
+  received: 'uploaded · waiting for Claude',
+  inGame: 'in the game',
+  missing: 'missing',
+  optional: 'optional',
+};
+
+const stateOf = (
+  r: InboxRequest,
+  files: InboxFile[] | null,
+  staged: Record<string, Staged>,
+): ItemState =>
+  staged[r.id]
+    ? 'staged'
+    : files && fileFor(files, r.id)
+      ? 'received'
+      : r.current || r.inGame
+        ? 'inGame'
+        : r.optional
+          ? 'optional'
+          : 'missing';
+
+/**
+ * Uploads for Claude: what the game uses now, what has arrived, what is still missing. Picked
+ * files wait in the page until Save, which commits them all together.
+ */
 export function Inbox({ target, onCount }: { target: SaveTarget; onCount: (n: number) => void }) {
   const [files, setFiles] = useState<InboxFile[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [staged, setStaged] = useState<Record<string, Staged>>({});
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   const refresh = useCallback(() => {
     listInbox()
@@ -43,15 +82,101 @@ export function Inbox({ target, onCount }: { target: SaveTarget; onCount: (n: nu
     if (target.target !== 'none') refresh();
   }, [target.target, refresh]);
   useEffect(() => {
-    if (files) onCount(INBOX_REQUESTS.filter((r) => !r.optional && !fileFor(files, r.id)).length);
+    if (files) onCount(INBOX_REQUESTS.filter((r) => stateOf(r, files, {}) === 'missing').length);
   }, [files, onCount]);
+
+  const names = Object.keys(staged);
+  // Leaving the page with picked files that are not saved asks first.
+  useEffect(() => {
+    if (names.length === 0) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [names.length]);
+
+  const stage = (id: string, file: File) => {
+    setSaved(null);
+    setStaged((s) => {
+      if (s[id]) URL.revokeObjectURL(s[id].url);
+      return {
+        ...s,
+        [id]: { file, url: URL.createObjectURL(file), video: file.type.startsWith('video/') },
+      };
+    });
+  };
+  const unstage = (id: string) =>
+    setStaged((s) => {
+      const { [id]: gone, ...rest } = s;
+      if (gone) URL.revokeObjectURL(gone.url);
+      return rest;
+    });
+  const discard = () => {
+    for (const s of Object.values(staged)) URL.revokeObjectURL(s.url);
+    setStaged({});
+  };
+  const save = () => {
+    setSaving(true);
+    setSaved(null);
+    saveToInbox(Object.entries(staged).map(([name, s]) => ({ name, file: s.file })))
+      .then((text) => {
+        setSaved({ kind: 'ok', text });
+        discard();
+        refresh();
+      })
+      .catch((e: unknown) =>
+        setSaved({ kind: 'error', text: e instanceof Error ? e.message : String(e) }),
+      )
+      .finally(() => setSaving(false));
+  };
 
   if (target.target === 'none')
     return <p className={styles.muted}>Uploading needs the dev server or the studio site.</p>;
 
+  const states = INBOX_REQUESTS.map((r) => ({ r, state: stateOf(r, files, staged) }));
+  const count = (st: ItemState) => states.filter((x) => x.state === st).length;
+  const missing = states.filter((x) => x.state === 'missing').map((x) => x.r);
+  const others = files?.filter((f) => !INBOX_REQUESTS.some((r) => fileFor([f], r.id))) ?? [];
+
   return (
     <div className={styles.form}>
       {error && <p className={styles.error}>{error}</p>}
+      {files && (
+        <section className={styles.inboxSummary}>
+          <p>
+            <span data-state="inGame">{count('inGame')} in the game</span>
+            <span data-state="received">{count('received')} uploaded, waiting for Claude</span>
+            <span data-state="missing">{missing.length} missing</span>
+            {count('optional') > 0 && (
+              <span data-state="optional">{count('optional')} optional, not sent</span>
+            )}
+          </p>
+          {missing.length > 0 && (
+            <p className={styles.muted}>Still missing: {missing.map((r) => r.title).join(' · ')}</p>
+          )}
+        </section>
+      )}
+
+      {(names.length > 0 || saved) && (
+        <div className={styles.inboxSave} data-kind={saved?.kind}>
+          {names.length > 0 ? (
+            <>
+              <span>
+                {names.length === 1 ? '1 file' : `${String(names.length)} files`} ready to save
+                {target.target === 'github' ? ' (one commit to GitHub)' : ' (to the inbox folder)'}
+              </span>
+              <Button variant="ghost" onClick={discard} disabled={saving}>
+                Discard
+              </Button>
+              <Button onClick={save} disabled={saving}>
+                {saving ? 'Saving…' : 'Save'}
+              </Button>
+            </>
+          ) : (
+            <span>{saved?.text}</span>
+          )}
+        </div>
+      )}
+
       {GROUPS.map((group) => (
         <section key={group} className={styles.inboxGroup}>
           <h2>{group}</h2>
@@ -60,41 +185,45 @@ export function Inbox({ target, onCount }: { target: SaveTarget; onCount: (n: nu
               <p className={styles.muted}>
                 Every layer is a PNG of exactly {SHELTER_CANVAS.w}×{SHELTER_CANVAS.h} pixels,
                 transparent except for its own part, drawn exactly where it goes in the whole
-                picture (export each one from the same canvas). The preview stacks what has arrived,
-                in the order of the list.
+                picture (export each one from the same canvas). The preview stacks the uploads
+                waiting for Claude, in the order of the list.
               </p>
               {files && <LayerStack files={files} />}
             </>
           )}
           <div className={styles.inbox}>
-            {INBOX_REQUESTS.filter((r) => r.group === group).map((r) => (
-              <InboxItem
-                key={r.id}
-                request={r}
-                received={files ? fileFor(files, r.id) : undefined}
-                onDone={refresh}
-              />
-            ))}
+            {states
+              .filter(({ r }) => r.group === group)
+              .map(({ r, state }) => (
+                <InboxItem
+                  key={r.id}
+                  request={r}
+                  state={state}
+                  received={files ? fileFor(files, r.id) : undefined}
+                  staged={staged[r.id]}
+                  onStage={(file) => stage(r.id, file)}
+                  onUnstage={() => unstage(r.id)}
+                  disabled={saving}
+                />
+              ))}
           </div>
         </section>
       ))}
       <section className={styles.inboxGroup}>
         <h2>Other</h2>
         <div className={styles.inbox}>
-          <InboxItem request={OTHER} onDone={refresh} />
+          <OtherItem onStage={stage} disabled={saving} />
         </div>
       </section>
-      {files && files.some((f) => !INBOX_REQUESTS.some((r) => fileFor([f], r.id))) && (
+      {others.length > 0 && (
         <section className={styles.extra}>
           <h2>Also in the inbox</h2>
           <ul className={styles.inboxOthers}>
-            {files
-              .filter((f) => !INBOX_REQUESTS.some((r) => fileFor([f], r.id)))
-              .map((f) => (
-                <li key={f.name}>
-                  <code>{f.name}</code> <small className={styles.muted}>{sizeLabel(f.size)}</small>
-                </li>
-              ))}
+            {others.map((f) => (
+              <li key={f.name}>
+                <code>{f.name}</code> <small className={styles.muted}>{sizeLabel(f.size)}</small>
+              </li>
+            ))}
           </ul>
         </section>
       )}
@@ -102,140 +231,190 @@ export function Inbox({ target, onCount }: { target: SaveTarget; onCount: (n: nu
   );
 }
 
+/** Checks a picked file against the request; returns why it cannot be used, if it cannot. */
+async function problemWith(request: InboxRequest, file: File): Promise<string | null> {
+  if (file.size > INBOX_MAX_BYTES)
+    return `${sizeLabel(file.size)} is over the ${sizeLabel(INBOX_MAX_BYTES)} limit. A shorter clip or a smaller size will do.`;
+  if (request.canvas) {
+    const size = await imageSize(file).catch(() => null);
+    const { w, h } = request.canvas;
+    if (!size) return 'This file does not open as a picture.';
+    if (size.w !== w || size.h !== h)
+      return `This picture is ${String(size.w)}×${String(size.h)}; a layer must be exactly ${String(w)}×${String(h)}, the size of the whole picture.`;
+  }
+  return null;
+}
+
 function InboxItem({
   request,
+  state,
   received,
-  onDone,
+  staged,
+  onStage,
+  onUnstage,
+  disabled,
 }: {
   request: InboxRequest;
+  state: ItemState;
   received?: InboxFile | undefined;
-  onDone: () => void;
+  staged?: Staged | undefined;
+  onStage: (file: File) => void;
+  onUnstage: () => void;
+  disabled: boolean;
 }) {
-  const free = request.id === '';
-  const [name, setName] = useState('');
-  const [preview, setPreview] = useState<{ url: string; video: boolean } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
-  const id = free ? name : request.id;
-
-  useEffect(
-    () => () => {
-      if (preview) URL.revokeObjectURL(preview.url);
-    },
-    [preview],
-  );
-
-  const send = async (file: File) => {
-    setMessage(null);
-    if (file.size > INBOX_MAX_BYTES) {
-      setMessage({
-        kind: 'error',
-        text: `${sizeLabel(file.size)} is over the ${sizeLabel(INBOX_MAX_BYTES)} limit. A shorter clip or a smaller size will do.`,
-      });
-      return;
-    }
-    if (request.canvas) {
-      const size = await imageSize(file).catch(() => null);
-      const { w, h } = request.canvas;
-      if (!size || size.w !== w || size.h !== h) {
-        setMessage({
-          kind: 'error',
-          text: size
-            ? `This picture is ${String(size.w)}×${String(size.h)}; a layer must be exactly ${String(w)}×${String(h)}, the size of the whole picture. Nothing was uploaded.`
-            : 'This file does not open as a picture. Nothing was uploaded.',
-        });
-        return;
-      }
-    }
-    setPreview({ url: URL.createObjectURL(file), video: file.type.startsWith('video/') });
-    setBusy(true);
-    uploadToInbox(id, file)
-      .then((text) => {
-        setMessage({ kind: 'ok', text });
-        onDone();
-      })
-      .catch((e: unknown) =>
-        setMessage({ kind: 'error', text: e instanceof Error ? e.message : String(e) }),
-      )
-      .finally(() => setBusy(false));
-  };
+  const [problem, setProblem] = useState<string | null>(null);
+  const shown = staged
+    ? { url: staged.url, video: staged.video }
+    : received
+      ? { url: rawUrl(received), video: /\.(webm|mp4|mov)$/.test(received.name) }
+      : request.current
+        ? { url: request.current, video: false }
+        : null;
 
   return (
-    <section className={styles.inboxItem} data-received={received ? 'yes' : 'no'}>
+    <section className={styles.inboxItem} data-state={state}>
       <header>
         <h2>{request.title}</h2>
         <span className={styles.inboxKind}>{request.kind}</span>
-        {request.inGame ? (
-          <span className={styles.inboxKind}>in the game</span>
-        ) : (
-          request.optional && <span className={styles.inboxKind}>optional</span>
-        )}
+        <span className={styles.inboxBadge} data-state={state}>
+          {STATE_LABEL[state]}
+        </span>
       </header>
       <p className={styles.muted}>{request.details}</p>
-      {(preview ?? received) && (
+      {shown && (
         <div className={styles.inboxPreview}>
-          {(preview ? preview.video : /\.(webm|mp4|mov)$/.test(received?.name ?? '')) ? (
-            <video
-              src={preview?.url ?? (received ? rawUrl(received) : undefined)}
-              autoPlay
-              loop
-              muted
-              playsInline
-            />
+          {shown.video ? (
+            <video src={shown.url} autoPlay loop muted playsInline />
           ) : (
-            <img src={preview?.url ?? (received ? rawUrl(received) : undefined)} alt="" />
+            <img src={shown.url} alt="" />
           )}
         </div>
       )}
       <p className={styles.inboxState}>
-        {busy ? (
-          'Uploading…'
-        ) : received ? (
+        {state === 'staged' ? (
           <>
-            Received: <code>{received.name}</code> · {sizeLabel(received.size)}
+            New: <code>{staged?.file.name}</code> · {sizeLabel(staged?.file.size ?? 0)} · not saved
+            yet
           </>
-        ) : free ? (
-          ''
-        ) : request.inGame ? (
-          'In the game · upload a new one to replace it'
+        ) : state === 'received' ? (
+          <>
+            Uploaded: <code>{received?.name}</code> · {sizeLabel(received?.size ?? 0)}
+          </>
+        ) : state === 'inGame' ? (
+          request.current ? (
+            'What the game shows now'
+          ) : (
+            'In the game'
+          )
         ) : (
-          'Waiting for it'
+          'Not sent yet'
         )}
       </p>
-      {free && (
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>Name</span>
-          <input
-            type="text"
-            value={name}
-            placeholder="e.g. woman-cough"
-            onChange={(e) =>
-              setName(
-                e.target.value
-                  .toLowerCase()
-                  .replace(/[^a-z0-9-]+/g, '-')
-                  .slice(0, 40),
-              )
-            }
-          />
-        </label>
-      )}
-      <label className={styles.inboxPick} data-disabled={busy || !id ? 'yes' : 'no'}>
-        {received ? 'Replace…' : 'Choose a file…'}
-        <input
-          type="file"
-          accept={ACCEPT[request.kind]}
-          disabled={busy || !id}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = '';
-            if (file) void send(file);
+      <div className={styles.inboxActions}>
+        <FilePick
+          label={state === 'missing' || state === 'optional' ? 'Choose a file…' : 'Replace…'}
+          request={request}
+          disabled={disabled}
+          onPick={(file) => {
+            setProblem(null);
+            void problemWith(request, file).then((p) => (p ? setProblem(p) : onStage(file)));
           }}
         />
+        {staged && (
+          <button
+            type="button"
+            className={styles.inboxPick}
+            onClick={onUnstage}
+            disabled={disabled}
+          >
+            Undo
+          </button>
+        )}
+      </div>
+      {problem && <p className={styles.error}>{problem}</p>}
+    </section>
+  );
+}
+
+function FilePick({
+  label,
+  request,
+  disabled,
+  onPick,
+}: {
+  label: string;
+  request: InboxRequest;
+  disabled: boolean;
+  onPick: (file: File) => void;
+}) {
+  return (
+    <label className={styles.inboxPick} data-disabled={disabled ? 'yes' : 'no'}>
+      {label}
+      <input
+        type="file"
+        accept={ACCEPT[request.kind]}
+        disabled={disabled}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) onPick(file);
+        }}
+      />
+    </label>
+  );
+}
+
+/** Anything not on the list, under a name of the user's choosing. */
+function OtherItem({
+  onStage,
+  disabled,
+}: {
+  onStage: (id: string, file: File) => void;
+  disabled: boolean;
+}) {
+  const [name, setName] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <section className={styles.inboxItem}>
+      <header>
+        <h2>{OTHER.title}</h2>
+        <span className={styles.inboxKind}>{OTHER.kind}</span>
+      </header>
+      <p className={styles.muted}>{OTHER.details}</p>
+      <label className={styles.field}>
+        <span className={styles.fieldLabel}>Name</span>
+        <input
+          type="text"
+          value={name}
+          placeholder="e.g. woman-cough"
+          onChange={(e) =>
+            setName(
+              e.target.value
+                .toLowerCase()
+                .replace(/[^a-z0-9-]+/g, '-')
+                .slice(0, 40),
+            )
+          }
+        />
       </label>
-      {message && (
-        <p className={message.kind === 'error' ? styles.error : styles.muted}>{message.text}</p>
-      )}
+      <div className={styles.inboxActions}>
+        <FilePick
+          label="Choose a file…"
+          request={OTHER}
+          disabled={disabled || !name}
+          onPick={(file) => {
+            setProblem(null);
+            void problemWith(OTHER, file).then((p) => {
+              if (p) setProblem(p);
+              else {
+                onStage(name, file);
+                setName('');
+              }
+            });
+          }}
+        />
+      </div>
+      {problem && <p className={styles.error}>{problem}</p>}
     </section>
   );
 }

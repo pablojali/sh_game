@@ -485,11 +485,11 @@ export function StudioPage() {
                   <p className={styles.kicker}>Tools · inbox/</p>
                   <h1>Uploads for Claude</h1>
                   <p className={styles.help}>
-                    Pictures and videos Claude asked for. Each one is saved as it is in the inbox
-                    folder of the repository
-                    {target.target === 'github' ? ` (a commit on ${target.branch})` : ''}; nothing
-                    there ships with the game. Uploading again replaces the file. Tell Claude when
-                    they are in.
+                    Pictures and videos for the game. Each card shows what the game uses now, an
+                    upload waiting for Claude, or that it is missing. Pick files, then Save: they go
+                    together to the inbox folder of the repository
+                    {target.target === 'github' ? ` (one commit on ${target.branch})` : ''}, which
+                    never ships with the game. Tell Claude when they are in.
                   </p>
                 </div>
               </header>

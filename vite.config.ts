@@ -10,7 +10,7 @@ import {
   INBOX_DIR,
   INBOX_FILE,
   INBOX_TYPES,
-  readInboxUpload,
+  readInboxUploads,
   sameName,
 } from './studio-server/inbox';
 
@@ -69,14 +69,18 @@ function studioSave(): Plugin {
           void (async () => {
             try {
               if (req.url === '/inbox') {
-                const file = readInboxUpload(JSON.parse(body));
-                const name = `${file.name}.${file.ext}`;
+                const files = readInboxUploads(JSON.parse(body));
                 await mkdir(inbox, { recursive: true });
-                for (const old of await inboxFiles(inbox))
-                  if (sameName(old.name, file.name) && old.name !== name)
-                    await rm(join(inbox, old.name));
-                await writeFile(join(inbox, name), Buffer.from(file.base64, 'base64'));
-                reply(200, { ok: true, message: `Saved ${INBOX_DIR}/${name}.` });
+                const saved: string[] = [];
+                for (const file of files) {
+                  const name = `${file.name}.${file.ext}`;
+                  for (const old of await inboxFiles(inbox))
+                    if (sameName(old.name, file.name) && old.name !== name)
+                      await rm(join(inbox, old.name));
+                  await writeFile(join(inbox, name), Buffer.from(file.base64, 'base64'));
+                  saved.push(`${INBOX_DIR}/${name}`);
+                }
+                reply(200, { ok: true, message: `Saved ${saved.join(', ')}.` });
                 return;
               }
               if (req.url === '/upload') {

@@ -43,6 +43,30 @@ export function readInboxUpload(body: unknown): { name: string; base64: string; 
   return { name, base64, ext };
 }
 
+/** Most files saved in one commit, and their total size in bytes. */
+export const INBOX_MAX_FILES = 12;
+export const INBOX_MAX_TOTAL = 60_000_000;
+
+/**
+ * Checks a save from the studio: `{ files: [{ name, base64 }, …] }`, saved together in one commit
+ * (a single `{ name, base64 }` is taken too). Throws a message for the studio to show.
+ */
+export function readInboxUploads(body: unknown): { name: string; base64: string; ext: string }[] {
+  const list = (body ?? {}) as { files?: unknown };
+  const files = Array.isArray(list.files)
+    ? list.files.map(readInboxUpload)
+    : [readInboxUpload(body)];
+  if (files.length === 0) throw new Error('No file');
+  if (files.length > INBOX_MAX_FILES)
+    throw new Error(`At most ${String(INBOX_MAX_FILES)} files at a time`);
+  if (new Set(files.map((f) => f.name)).size !== files.length)
+    throw new Error('Two files with the same name');
+  const total = files.reduce((n, f) => n + (f.base64.length * 3) / 4, 0);
+  if (total > INBOX_MAX_TOTAL + 3 * files.length)
+    throw new Error(`Over ${String(INBOX_MAX_TOTAL / 1_000_000)} MB together: save them in parts`);
+  return files;
+}
+
 /** The inbox files with this name and another extension: an upload replaces them. */
 export const sameName = (file: string, name: string) =>
   file.slice(0, file.lastIndexOf('.')) === name;
