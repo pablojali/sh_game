@@ -28,6 +28,32 @@ export const INBOX_REQUESTS: InboxRequest[] = [
     details:
       'The woman lying asleep on her side, head to the left, whole body, transparent background (PNG, WebP or a short WebM).',
   },
+  {
+    id: 'woman-sit',
+    title: 'Woman · sitting, eating',
+    kind: 'video',
+    details:
+      'The woman sitting on a low stool, seen from the side and facing left, eating from a can or bowl. Whole body and the stool in frame, transparent background (WebM with alpha), the camera does not move, a few seconds that loop. Shown at mealtimes.',
+  },
+  {
+    id: 'man-sit',
+    title: 'Man · sitting, eating',
+    kind: 'video',
+    details: 'The man, the same as the woman above.',
+  },
+  {
+    id: 'woman-repair',
+    title: 'Woman · kneeling, repairing',
+    kind: 'video',
+    details:
+      'The woman kneeling, seen from the side and facing left, working with a tool on something low in front of her. Whole body in frame, transparent background (WebM with alpha), the camera does not move, a few seconds that loop. Shown during maintenance hours.',
+  },
+  {
+    id: 'man-repair',
+    title: 'Man · kneeling, repairing',
+    kind: 'video',
+    details: 'The man, the same as the woman above.',
+  },
 ];
 
 export const ACCEPT: Record<InboxRequest['kind'], string> = {
