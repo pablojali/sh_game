@@ -90,11 +90,9 @@ export interface TripReport {
   hours: number;
   /** What was brought back, one line each (food, water, equipment). */
   found: { label: string; kg: number }[];
-  /** Supplies eaten and drunk on the way. */
+  /** Supplies eaten and drunk on the way (all of them). */
   consumed: TripPack;
-  /** Supplies brought back to the shelter. */
-  returned: TripPack;
-  /** The pack on the way back, and the most it can hold. */
+  /** What the pack carried back, and the most it can hold. */
   packKg: number;
   capacityKg: number;
   incidents: string[];

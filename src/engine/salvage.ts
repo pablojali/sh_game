@@ -199,7 +199,7 @@ export function findSalvage(
   return {
     kg: item.kg,
     name: item.name.charAt(0).toUpperCase() + item.name.slice(1),
-    text: `You also found ${article} ${item.name} (${String(item.kg)} kg): ${effect}.`,
+    text: `You also found ${article} ${item.name}: ${effect}.`,
   };
 }
 

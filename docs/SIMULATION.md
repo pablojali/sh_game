@@ -127,10 +127,9 @@ whatever ran out. A trip buys a day or two of water, never weeks: the shelter ha
 before the disaster.
 
 **Supplies** (`expedition.supplies`). Every trip takes **2 L of drinking water and a 1,000 kcal
-food ration** (≈ 2.3 kg) from the stores when the hatch opens. Outside, the survivor drinks
-0.3 L and eats 160 kcal an hour from the pack (instead of the meals at home); whatever is left
-comes back to the stores (water up to the tanks' capacity), unless the trip ended in rescue or
-death. A voluntary trip needs both in the stores — the Go outside button says what is missing
+food ration** (≈ 2.3 kg) from the stores when the hatch opens. Outside, the survivor lives off
+the pack instead of the meals at home: the supplies are spread over the trip's hours and always
+all used up, however long it lasts — nothing comes back. A voluntary trip needs both in the stores — the Go outside button says what is missing
 otherwise; a forced trip takes what little there is.
 
 **Planning a voluntary trip.** Before opening the hatch the player chooses:
@@ -150,8 +149,10 @@ otherwise; a forced trip takes what little there is.
   +0.4 × signals × `share` rescue weight. Nothing is guaranteed: the objective shifts the odds.
 
 On return a **summary** pops up with the outcome (`trips.last`): objective, time outside, what was
-found, what was eaten and drunk, mishaps, health / energy / fatigue, the pack and its weight
-against the 8 kg, and discoveries (rescue signs, signals left, the relief crate).
+found, mishaps, health / energy / fatigue, and discoveries (rescue signs, signals left, the relief
+crate). The same details go into the outcome's log entry, and from there into the **journal**:
+the next page tells the trip in the first person (what it was for, what was found, the mishaps on
+the way, the army markers or old tracks seen, the SOS left in the rubble).
 
 A good trip may also turn up **equipment** (`expedition.salvage`): 60 % of caches, 35 % of supplies,
 12 % of scraps. Its weight goes in the pack first and leaves less room for food and water, and

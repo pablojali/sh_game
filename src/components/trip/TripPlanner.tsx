@@ -1,12 +1,12 @@
-import { logTimestamp, packWeight, tripSupplies } from '@/engine';
+import { logTimestamp, tripSupplies } from '@/engine';
 import type { ExpeditionObjective } from '@/types/config.types';
 import type { SimulationContent, SimulationState, TripPlan } from '@/types/simulation.types';
-import { OBJECTIVES, kcal, kg, liters } from './tripText';
+import { OBJECTIVES, kcal, liters } from './tripText';
 import styles from './Trip.module.css';
 
 /**
- * Before a trip: how long (fixed once the hatch closes behind the survivor), what for, and the
- * pack with the supplies every trip takes.
+ * Before a trip: how long (fixed once the hatch closes behind the survivor) and what for. Every
+ * trip takes the same supplies, all used up on the way.
  */
 export function TripPlanner({
   game,
@@ -21,9 +21,6 @@ export function TripPlanner({
 }) {
   const cfg = content.config.expedition;
   const supplies = tripSupplies(content);
-  const waterKg = supplies.waterL;
-  const foodKg = supplies.foodKcal / cfg.foodKcalPerKg;
-  const total = packWeight(supplies, content);
   const objectives = Object.keys(cfg.objectives) as ExpeditionObjective[];
 
   return (
@@ -67,38 +64,10 @@ export function TripPlanner({
         </div>
       </fieldset>
 
-      <fieldset className={styles.group}>
-        <legend>Backpack</legend>
-        <ul className={styles.pack}>
-          <li>
-            <span>Drinking water · {liters(supplies.waterL)}</span>
-            <span>{kg(waterKg)}</span>
-          </li>
-          <li>
-            <span>Food ration · {kcal(supplies.foodKcal)}</span>
-            <span>{kg(foodKg)}</span>
-          </li>
-        </ul>
-        <Meter value={total} max={cfg.carryKg} />
-        <p className={styles.note}>
-          Taken from the shelter now and eaten on the way; what is left comes back. The free room is
-          for what you find.
-        </p>
-      </fieldset>
-    </div>
-  );
-}
-
-/** Carried weight against the pack's capacity. */
-export function Meter({ value, max }: { value: number; max: number }) {
-  return (
-    <div className={styles.meter}>
-      <div className={styles.track} aria-hidden="true">
-        <div style={{ width: `${String(Math.min(100, (value / max) * 100))}%` }} />
-      </div>
-      <span>
-        {kg(value)} / {kg(max)}
-      </span>
+      <p className={styles.note}>
+        You take {liters(supplies.waterL)} of drinking water and a {kcal(supplies.foodKcal)} food
+        ration from the shelter. They are all used up on the way.
+      </p>
     </div>
   );
 }

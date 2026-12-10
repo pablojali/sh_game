@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { logTimestamp } from '@/engine';
 import type { SimulationContent, TripReport } from '@/types/simulation.types';
-import { Meter } from './TripPlanner';
-import { OBJECTIVES, kcal, kg, liters } from './tripText';
+import { OBJECTIVES } from './tripText';
 import styles from './Trip.module.css';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -25,12 +24,10 @@ function List({ items, empty }: { items: string[]; empty: string }) {
   );
 }
 
-const supplyLine = (p: { waterL: number; foodKcal: number }) =>
-  [p.waterL > 0 ? `${liters(p.waterL)} water` : '', p.foodKcal > 0 ? kcal(p.foodKcal) : '']
-    .filter(Boolean)
-    .join(' · ') || 'Nothing';
-
-/** What a trip came to: shown with the popup when the survivor is back (or is not). */
+/**
+ * What a trip came to: shown with the popup when the survivor is back (or is not). The same
+ * details go into the log, and from there into the journal.
+ */
 export function TripSummary({
   report,
   content,
@@ -40,8 +37,6 @@ export function TripSummary({
 }) {
   const from = logTimestamp(report.departedTick, content).time;
   const to = logTimestamp(report.departedTick + report.hours, content).time;
-  const home = report.outcome !== 'killed' && report.outcome !== 'rescued';
-  const returned = supplyLine(report.returned);
   return (
     <dl className={styles.summary}>
       <Row label="Objective">
@@ -53,24 +48,14 @@ export function TripSummary({
         {report.hours} h · {from} – {to}
       </Row>
       <Row label="Found">
-        <List items={report.found.map((f) => `${f.label} · ${kg(f.kg)}`)} empty="Nothing" />
+        <List items={report.found.map((f) => f.label)} empty="Nothing" />
       </Row>
-      <Row label="Consumed">{supplyLine(report.consumed)}</Row>
       <Row label="Injuries">
         <List items={report.incidents} empty="None along the way" />
       </Row>
       <Row label="Condition">
         Health {report.health} · Energy {report.energy} · Fatigue {report.fatigue}
       </Row>
-      {home && (
-        <Row label="Backpack">
-          <Meter value={report.packKg} max={report.capacityKg} />
-          <span className={returned === 'Nothing' ? styles.none : undefined}>
-            {report.found.length > 0 ? 'What you found, and ' : ''}
-            supplies left over: {returned === 'Nothing' ? 'none' : returned}
-          </span>
-        </Row>
-      )}
       {report.discoveries.length > 0 && (
         <Row label="Discoveries">
           <List items={report.discoveries} empty="" />

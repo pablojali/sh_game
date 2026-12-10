@@ -62,7 +62,7 @@ describe('Planning a trip', () => {
     expect(goOutside(s0, content, { hours: 9, objective: 'supplies' })).toBe(s0);
   });
 
-  it('lasts exactly the chosen hours, and the leftovers come back', () => {
+  it('lasts exactly the chosen hours and uses up all the supplies on the way', () => {
     for (const hours of content.config.expedition.durations) {
       const out = goOutside(morning(content), content, { hours, objective: 'supplies' });
       const almost = run(out, hours - 1, content);
@@ -71,12 +71,10 @@ describe('Planning a trip', () => {
       expect(back.expedition).toBeNull();
       const report = back.trips.last!;
       expect(report.hours).toBe(hours);
-      // Drunk and eaten on the way, the rest returned: nothing made up or lost.
-      expect(report.consumed.waterL + report.returned.waterL).toBeCloseTo(supplies.waterL);
-      expect(report.consumed.foodKcal + report.returned.foodKcal).toBeCloseTo(supplies.rationKcal);
-      expect(report.consumed.waterL).toBeCloseTo(
-        Math.min(supplies.waterL, hours * supplies.drinkLPerHour),
-      );
+      // All of it drunk and eaten on the way, however long the trip: nothing comes back.
+      expect(report.consumed.waterL).toBeCloseTo(supplies.waterL);
+      expect(report.consumed.foodKcal).toBeCloseTo(supplies.rationKcal);
+      expect(almost.expedition!.pack!.waterL).toBeCloseTo(supplies.waterL / hours);
     }
   });
 
@@ -90,7 +88,7 @@ describe('Planning a trip', () => {
       const out = goOutside(s0, cache, { hours: 6, objective: 'supplies' });
       const report = run(out, 6, cache).trips.last!;
       const found = report.found.reduce((sum, f) => sum + f.kg, 0);
-      expect(found + packWeight(report.returned, cache)).toBeLessThanOrEqual(carryKg + 0.1);
+      expect(found).toBeLessThanOrEqual(carryKg + 0.1);
       expect(report.packKg).toBeLessThanOrEqual(report.capacityKg + 0.1);
       expect(report.capacityKg).toBe(carryKg);
     }
@@ -132,6 +130,10 @@ describe('Planning a trip', () => {
     expect(back.trips.signals).toBeGreaterThan(0);
     expect(back.radio.knownSweeps).toEqual([rescueSweeps(back.seed, c)[0]]);
     expect(back.trips.last!.discoveries.join(' ')).toMatch(/army marker/);
+    // The trip's details are in the log, for the journal.
+    const log = back.events.filter((e) => e.eventId === 'expedition-nothing').at(-1)!.message;
+    expect(log).toMatch(/army marker/);
+    expect(log).toMatch(/You left signals/);
     // Signals left behind make later trips likelier to end in rescue.
     const withSignals = quietContent();
     const later = goOutside(
