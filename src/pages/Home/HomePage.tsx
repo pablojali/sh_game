@@ -5,6 +5,7 @@ import { ROUTES } from '@/app/routes/paths';
 import badge from '@/assets/badge.webp';
 import { Button } from '@/components/common/Button';
 import { Panel } from '@/components/common/Panel';
+import { PastJournals } from '@/components/journal/JournalArchive';
 import styles from './HomePage.module.css';
 
 export function HomePage() {
@@ -51,6 +52,8 @@ export function HomePage() {
           </Button>
         )}
       </div>
+
+      {ready && <PastJournals />}
     </div>
   );
 }

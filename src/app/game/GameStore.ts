@@ -1,4 +1,5 @@
 import {
+  abandonJournal,
   advance,
   advanceDay,
   advanceHour,
@@ -18,7 +19,12 @@ import {
 } from '@/engine';
 import type { EquipmentId } from '@/types/shelter.types';
 import type { JournalMood } from '@/types/journal.types';
-import type { DailyDecisions, SimulationContent, SimulationState } from '@/types/simulation.types';
+import type {
+  DailyDecisions,
+  Gender,
+  SimulationContent,
+  SimulationState,
+} from '@/types/simulation.types';
 import type { GameSaves } from '@/app/persistence/gameSaves';
 import { summarize } from '@/app/persistence/summary';
 
@@ -174,9 +180,9 @@ export class GameStore {
     }
   }
 
-  startNewGame(seed: number, purchased: EquipmentId[]): void {
+  startNewGame(seed: number, purchased: EquipmentId[], gender: Gender = 'male'): void {
     this.#stopLoop();
-    const game = createGame({ seed, purchased }, this.#content);
+    const game = createGame({ seed, purchased, gender }, this.#content);
     this.#clearHolds();
     this.#set({
       game,
@@ -197,8 +203,10 @@ export class GameStore {
   async abandonGame(): Promise<void> {
     this.#stopLoop();
     this.#clearHolds();
-    const game = this.#snapshot.game;
-    // A finished game keeps its outcome; only one still running is recorded as abandoned.
+    const current = this.#snapshot.game;
+    // A finished game keeps its outcome; only one still running is recorded as abandoned, with a
+    // last page in its journal.
+    const game = current?.status === 'running' ? abandonJournal(current, this.#content) : current;
     if (game?.status === 'running') {
       const summary = { ...summarize(game), status: 'abandoned' as const };
       this.#saving = this.#saving

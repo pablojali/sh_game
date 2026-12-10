@@ -62,8 +62,8 @@ const range = (e: JournalEntry) =>
   e.fromDay === e.toDay ? `Day ${String(e.toDay)}` : `Days ${String(e.fromDay)}–${String(e.toDay)}`;
 
 /**
- * The personal journal: pages written every third day, newest first, each with the player's
- * optional mood and reflection. Time stands still while it is open (the store holds playback).
+ * The journal of the game being played: time stands still while it is open (the store holds
+ * playback), and the player can add their mood and reflection to any page.
  */
 export function JournalDialog({
   game,
@@ -73,20 +73,54 @@ export function JournalDialog({
   entryId: string | null;
 }) {
   const store = useGameStore();
+  return (
+    <JournalBook
+      game={game}
+      entryId={entryId}
+      closeTitle="Close (time resumes)"
+      onClose={() => store.closeJournal()}
+      onSave={(id, mood, note) => store.saveJournalEntry(id, mood, note)}
+    />
+  );
+}
+
+/**
+ * The personal journal: pages written every third day, newest first, each with the player's
+ * optional mood and reflection. Without `onSave` it is read-only (a finished game's chronicle).
+ */
+export function JournalBook({
+  game,
+  entryId,
+  onClose,
+  onSave,
+  closeTitle = 'Close',
+  subtitle = 'My thoughts. My story. My survival.',
+}: {
+  game: SimulationState;
+  entryId: string | null;
+  onClose: () => void;
+  onSave?: ((entryId: string, mood: JournalMood | null, reflection: string) => void) | undefined;
+  closeTitle?: string;
+  subtitle?: string;
+}) {
   const entries = journalEntries(game);
   const newestFirst = [...entries].reverse();
   const [selected, setSelected] = useState(entryId ?? newestFirst[0]?.id ?? null);
   const entry = entries.find((e) => e.id === selected) ?? newestFirst[0] ?? null;
   const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') store.closeJournal();
+      if (event.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [store]);
+  }, []);
 
   const nextPageDay = (game.journal?.dueDay ?? 2) + 1;
 
@@ -99,15 +133,15 @@ export function JournalDialog({
           </span>
           <div className={styles.heading}>
             <h2>Personal journal</h2>
-            <p>My thoughts. My story. My survival.</p>
+            <p>{subtitle}</p>
           </div>
           <button
             ref={closeRef}
             type="button"
             className={styles.close}
             aria-label="Close the journal"
-            title="Close (time resumes)"
-            onClick={() => store.closeJournal()}
+            title={closeTitle}
+            onClick={onClose}
           >
             <Icon name="close" size={22} />
           </button>
@@ -127,7 +161,9 @@ export function JournalDialog({
                       <span className={styles.when}>
                         {range(e)} · {journalDateLabel(e)}
                       </span>
-                      <span className={styles.preview}>{e.title}</span>
+                      <span className={styles.preview}>
+                        {e.ending ? `The end · ${e.title}` : e.title}
+                      </span>
                       {(e.mood ?? e.reflection) && (
                         <span className={styles.annotated} title="You added your thoughts">
                           ✎
@@ -143,7 +179,7 @@ export function JournalDialog({
                   : 'The journal is complete.'}
               </p>
             </nav>
-            <JournalPage key={entry.id} entry={entry} />
+            <JournalPage key={entry.id} entry={entry} onSave={onSave} />
           </div>
         ) : (
           <div className={styles.empty}>
@@ -159,15 +195,20 @@ export function JournalDialog({
   );
 }
 
-function JournalPage({ entry }: { entry: JournalEntry }) {
-  const store = useGameStore();
+function JournalPage({
+  entry,
+  onSave,
+}: {
+  entry: JournalEntry;
+  onSave: ((entryId: string, mood: JournalMood | null, reflection: string) => void) | undefined;
+}) {
   const [mood, setMood] = useState<JournalMood | null>(entry.mood);
   const [note, setNote] = useState(entry.reflection);
   const changed = mood !== entry.mood || note.trim() !== entry.reflection;
   const [saved, setSaved] = useState(false);
 
   const save = () => {
-    store.saveJournalEntry(entry.id, mood, note);
+    onSave?.(entry.id, mood, note);
     setSaved(true);
   };
 
@@ -205,52 +246,67 @@ function JournalPage({ entry }: { entry: JournalEntry }) {
         </details>
       )}
 
-      <section className={styles.thoughts} aria-label="My thoughts">
-        <h4>My thoughts today…</h4>
-        <div className={styles.moods} role="radiogroup" aria-label="Mood">
-          {JOURNAL_MOODS.map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={mood === m}
-              onClick={() => {
-                setMood(mood === m ? null : m);
+      {!onSave ? (
+        (entry.mood ?? entry.reflection) && (
+          <section className={styles.thoughts} aria-label="My thoughts">
+            <h4>My thoughts…</h4>
+            {entry.mood && (
+              <p className={styles.chosenMood}>
+                <Face of={entry.mood} />
+                {MOOD_LABEL[entry.mood]}
+              </p>
+            )}
+            {entry.reflection && <p className={styles.reflection}>{entry.reflection}</p>}
+          </section>
+        )
+      ) : (
+        <section className={styles.thoughts} aria-label="My thoughts">
+          <h4>My thoughts today…</h4>
+          <div className={styles.moods} role="radiogroup" aria-label="Mood">
+            {JOURNAL_MOODS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={mood === m}
+                onClick={() => {
+                  setMood(mood === m ? null : m);
+                  setSaved(false);
+                }}
+              >
+                <Face of={m} />
+                {MOOD_LABEL[m]}
+              </button>
+            ))}
+          </div>
+          <div className={styles.write}>
+            <textarea
+              value={note}
+              maxLength={REFLECTION_MAX}
+              rows={2}
+              placeholder="Add a personal note… (optional)"
+              aria-label="Personal note"
+              onChange={(e) => {
+                setNote(e.target.value);
                 setSaved(false);
               }}
-            >
-              <Face of={m} />
-              {MOOD_LABEL[m]}
-            </button>
-          ))}
-        </div>
-        <div className={styles.write}>
-          <textarea
-            value={note}
-            maxLength={REFLECTION_MAX}
-            rows={2}
-            placeholder="Add a personal note… (optional)"
-            aria-label="Personal note"
-            onChange={(e) => {
-              setNote(e.target.value);
-              setSaved(false);
-            }}
-          />
-          <Button onClick={save} disabled={!changed}>
-            <Icon name="pencil" size={16} />
-            {saved && !changed ? 'Saved' : 'Save entry'}
-          </Button>
-        </div>
-        {entry.editedAt && (
-          <p className={styles.edited}>
-            Last written{' '}
-            {new Date(entry.editedAt).toLocaleString(undefined, {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            })}
-          </p>
-        )}
-      </section>
+            />
+            <Button onClick={save} disabled={!changed}>
+              <Icon name="pencil" size={16} />
+              {saved && !changed ? 'Saved' : 'Save entry'}
+            </Button>
+          </div>
+          {entry.editedAt && (
+            <p className={styles.edited}>
+              Last written{' '}
+              {new Date(entry.editedAt).toLocaleString(undefined, {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              })}
+            </p>
+          )}
+        </section>
+      )}
     </article>
   );
 }

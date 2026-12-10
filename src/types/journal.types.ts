@@ -12,6 +12,9 @@ export const JOURNAL_MOODS: readonly JournalMood[] = [
   'calm',
 ];
 
+/** How the story ended, on the journal's last page. */
+export type JournalEnding = 'survived' | 'rescued' | 'abandoned';
+
 /** The survivor's state when the page was written, read from the simulation. */
 export type JournalCondition = 'steady' | 'strained' | 'weak' | 'critical';
 
@@ -51,6 +54,8 @@ export interface JournalEntry {
   reflection: string;
   /** Real time of the player's last edit (ISO), supplied by the caller. */
   editedAt: string | null;
+  /** Set on the last page, written when the story ends (absent on regular pages). */
+  ending?: JournalEnding;
 }
 
 /** Figures at the start of the period, to tell how the survivor fared over it. */

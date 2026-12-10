@@ -18,18 +18,20 @@ import { EQUIPMENT_ICON } from '@/components/icons/equipmentIcons';
 import { ShelterView } from '@/components/shelter/ShelterView';
 import { previewShelterModel } from '@/components/shelter/shelterViewModel';
 import type { EquipmentDefinition, EquipmentId } from '@/types/shelter.types';
+import type { Gender } from '@/types/simulation.types';
 import styles from './PreparePage.module.css';
 
 export function PreparePage() {
   const [params] = useSearchParams();
   const scenarioId = params.get('scenario') ?? '';
+  const gender = params.get('survivor') === 'female' ? 'female' : 'male';
   const scenario = scenarioList.find((s) => s.id === scenarioId && s.available);
   const content = contentByScenario[scenarioId];
   if (!scenario || !content) return <Navigate to={ROUTES.newGame} replace />;
-  return <Preparation scenarioName={scenario.name} />;
+  return <Preparation scenarioName={scenario.name} gender={gender} />;
 }
 
-function Preparation({ scenarioName }: { scenarioName: string }) {
+function Preparation({ scenarioName, gender }: { scenarioName: string; gender: Gender }) {
   const store = useGameStore();
   const { game } = useGame();
   const navigate = useNavigate();
@@ -122,7 +124,7 @@ function Preparation({ scenarioName }: { scenarioName: string }) {
   };
 
   const start = () => {
-    store.startNewGame(seed, selection);
+    store.startNewGame(seed, selection, gender);
     void navigate(ROUTES.play);
   };
 

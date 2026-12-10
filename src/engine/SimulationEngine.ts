@@ -3,6 +3,7 @@ import type {
   AdvanceResult,
   DailyDecisions,
   GameStatus,
+  Gender,
   SimulationContent,
   SimulationState,
 } from '../types/simulation.types.ts';
@@ -83,6 +84,8 @@ export interface NewGameOptions {
   seed: number;
   purchased: readonly EquipmentId[];
   budget?: number;
+  /** The survivor (default: a man). Changes no rule, only who the story is about. */
+  gender?: Gender;
 }
 
 export function createGame(options: NewGameOptions, content: SimulationContent): SimulationState {
@@ -146,6 +149,7 @@ export function createGame(options: NewGameOptions, content: SimulationContent):
     radio: { knownSweeps: [], knownDrops: [], messagesHeard: 0, reportsHeard: 0 },
     trips: { count: 0, nextAllowedTick: 0 },
     disaster: { aftershocks: 0, lastAftershockTick: null },
+    character: { gender: options.gender === 'female' ? 'female' : 'male' },
   };
 
   const rng = new RandomGenerator(draft.rngState);

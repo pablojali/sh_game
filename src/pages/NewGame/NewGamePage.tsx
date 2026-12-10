@@ -6,11 +6,14 @@ import { formatCredits } from '@/app/format';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/icons/Icon';
 import { DISASTER_IMAGES } from '@/components/illustrations/disasterImages';
+import { SURVIVOR_AVATARS, SURVIVOR_LABEL } from '@/components/illustrations/survivorAvatars';
+import type { Gender } from '@/types/simulation.types';
 import styles from './NewGamePage.module.css';
 
 export function NewGamePage() {
   const navigate = useNavigate();
   const [selected, setSelected] = useState<string | null>(null);
+  const [survivor, setSurvivor] = useState<Gender | null>(null);
 
   return (
     <div className={styles.page}>
@@ -80,13 +83,50 @@ export function NewGamePage() {
       </div>
 
       <footer className={styles.footer}>
+        <div className={styles.survivors} role="radiogroup" aria-label="Your survivor">
+          <span className={styles.survivorLabel}>Your survivor</span>
+          {(['male', 'female'] as const).map((g) => (
+            <button
+              key={g}
+              type="button"
+              role="radio"
+              aria-checked={survivor === g}
+              className={styles.survivor}
+              onClick={() => setSurvivor(g)}
+            >
+              <span className={styles.avatar}>
+                {SURVIVOR_AVATARS[g] ? (
+                  <img src={SURVIVOR_AVATARS[g]} alt="" />
+                ) : (
+                  <Silhouette gender={g} />
+                )}
+              </span>
+              {SURVIVOR_LABEL[g]}
+            </button>
+          ))}
+        </div>
         <Button
-          disabled={!selected}
-          onClick={() => void navigate(`${ROUTES.prepare}?scenario=${selected ?? ''}`)}
+          disabled={!selected || !survivor}
+          onClick={() =>
+            void navigate(`${ROUTES.prepare}?scenario=${selected ?? ''}&survivor=${survivor ?? ''}`)
+          }
         >
           Continue
         </Button>
       </footer>
     </div>
+  );
+}
+
+/** Placeholder portrait until the survivor pictures are in. */
+function Silhouette({ gender }: { gender: Gender }) {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="17" r="9" fill="currentColor" />
+      {gender === 'female' && (
+        <path d="M14 20c0-10 4-14 10-14s10 4 10 14l-3 6H17z" fill="currentColor" />
+      )}
+      <path d="M8 46c0-10 7-16 16-16s16 6 16 16z" fill="currentColor" />
+    </svg>
   );
 }

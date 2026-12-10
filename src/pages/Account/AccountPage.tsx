@@ -9,6 +9,7 @@ import { readConsent, writeConsent } from '@/app/privacy/consent';
 import { ROUTES } from '@/app/routes/paths';
 import { Button } from '@/components/common/Button';
 import { Panel } from '@/components/common/Panel';
+import { ReadJournalButton } from '@/components/journal/JournalArchive';
 import { dataValues } from '@/data/files';
 import styles from './AccountPage.module.css';
 
@@ -135,6 +136,7 @@ export function AccountPage() {
                     Continue
                   </Button>
                 )}
+                {s.summary.status !== 'running' && <ReadJournalButton record={s} />}
               </li>
             ))}
           </ul>

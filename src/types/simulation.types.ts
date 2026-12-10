@@ -90,6 +90,13 @@ export interface ShelterSetup {
   purchased: EquipmentId[];
 }
 
+export type Gender = 'male' | 'female';
+
+/** Who the survivor is, chosen at the start. */
+export interface CharacterState {
+  gender: Gender;
+}
+
 /** Complete, serialisable game state. Everything the engine needs lives here. */
 export interface SimulationState {
   schemaVersion: number;
@@ -127,6 +134,8 @@ export interface SimulationState {
   };
   /** The personal journal: a page every third day. Absent in saves from before it existed. */
   journal?: JournalState;
+  /** The survivor chosen at the start. Absent in saves from before the choice: a man. */
+  character?: CharacterState;
 }
 
 /** All static content the engine runs on. Swap it to change scenario or tuning. */
