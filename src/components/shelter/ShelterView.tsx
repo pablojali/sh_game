@@ -11,12 +11,14 @@ import rimImg from '@/assets/shelter/rim.webp';
 import sky_dayImg from '@/assets/shelter/sky-day.webp';
 import solar_panelsImg from '@/assets/shelter/solar-panels.webp';
 import ventilationImg from '@/assets/shelter/ventilation.webp';
+import water_1Img from '@/assets/shelter/water-1.webp';
 import water_2Img from '@/assets/shelter/water-2.webp';
 import water_3Img from '@/assets/shelter/water-3.webp';
 import sleeperFemaleImg from '@/assets/survivor/sleep-female.webp';
 import sleeperImg from '@/assets/survivor/sleep.webp';
 import repairFemaleImg from '@/assets/survivor/repair-female.webp';
 import repairMaleImg from '@/assets/survivor/repair-male.webp';
+import sitFemaleImg from '@/assets/survivor/sit-female.webp';
 import sitMaleImg from '@/assets/survivor/sit-male.webp';
 import standFemaleImg from '@/assets/survivor/stand-female.webp';
 import standImg from '@/assets/survivor/stand.webp';
@@ -82,6 +84,7 @@ const LAYER = {
   battery: { src: batteryImg, x: 832, y: 529, w: 81, h: 96 },
   radio: { src: radioImg, x: 657, y: 499, w: 50, h: 39 },
   medical: { src: medicalImg, x: 128, y: 590, w: 74, h: 65 },
+  'water-1': { src: water_1Img, x: 366, y: 516, w: 172, h: 106 },
   'water-2': { src: water_2Img, x: 366, y: 516, w: 172, h: 106 },
   'water-3': { src: water_3Img, x: 366, y: 516, w: 172, h: 106 },
   'hatch-open': { src: hatch_openImg, x: 142, y: 47, w: 167, h: 110 },
@@ -648,15 +651,14 @@ const SPRITES: Record<Gender, Record<SpritePose, Strip | null> & { walk: Strip; 
   male: {
     walk: { href: walkImg, fw: 157, fh: 320, frames: 20, seconds: 1.6 },
     stand: { href: standImg, fw: 157, fh: 320, frames: 1, seconds: 0 },
-    sit: { href: sitMaleImg, fw: 139, fh: 243, frames: 16, seconds: 3.1, alternate: true },
-    repair: { href: repairMaleImg, fw: 145, fh: 224, frames: 20, seconds: 5, alternate: true },
+    sit: { href: sitMaleImg, fw: 163, fh: 285, frames: 16, seconds: 3.1, alternate: true },
+    repair: { href: repairMaleImg, fw: 169, fh: 262, frames: 20, seconds: 5, alternate: true },
   },
   female: {
     walk: { href: walkFemaleImg, fw: 157, fh: 320, frames: 20, seconds: 1.3 },
     stand: { href: standFemaleImg, fw: 157, fh: 320, frames: 1, seconds: 0 },
-    // Her sitting clip has not arrived: she eats standing at the table.
-    sit: null,
-    repair: { href: repairFemaleImg, fw: 144, fh: 224, frames: 20, seconds: 5, alternate: true },
+    sit: { href: sitFemaleImg, fw: 163, fh: 285, frames: 16, seconds: 3.2, alternate: true },
+    repair: { href: repairFemaleImg, fw: 169, fh: 262, frames: 20, seconds: 5, alternate: true },
   },
 };
 /** Sprite pixels to view units. */

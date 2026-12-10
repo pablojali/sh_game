@@ -65,7 +65,7 @@ for who in ['man', 'woman']:
     g = 'male' if who == 'man' else 'female'
     if os.path.exists(f'{IN}/{who}-sit.webm'):
         sit = frames(f'{who}-sit')
-        strip(f'sit-{g}', pick_ends(sit, 0, len(sit) - 1, 16), round(STAND_H * 0.76))
+        strip(f'sit-{g}', pick_ends(sit, 0, len(sit) - 1, 16), round(STAND_H * 0.89))
     if os.path.exists(f'{IN}/{who}-repair.webm'):
         rep = frames(f'{who}-repair')
-        strip(f'repair-{g}', pick_ends(rep, 0, 120, 20), round(STAND_H * 0.7))
+        strip(f'repair-{g}', pick_ends(rep, 0, 120, 20), round(STAND_H * 0.82))

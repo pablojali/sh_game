@@ -14,10 +14,12 @@ import shelterRainCollector from '@/assets/shelter/rain-collector.webp';
 import shelterSkyDay from '@/assets/shelter/sky-day.webp';
 import shelterSolarPanels from '@/assets/shelter/solar-panels.webp';
 import shelterVentilation from '@/assets/shelter/ventilation.webp';
+import shelterWater1 from '@/assets/shelter/water-1.webp';
 import shelterWater2 from '@/assets/shelter/water-2.webp';
 import shelterWater3 from '@/assets/shelter/water-3.webp';
 import manRepair from '@/assets/survivor/repair-male.webp';
 import womanRepair from '@/assets/survivor/repair-female.webp';
+import womanSit from '@/assets/survivor/sit-female.webp';
 import manSit from '@/assets/survivor/sit-male.webp';
 import manSleep from '@/assets/survivor/sleep.webp';
 import womanSleep from '@/assets/survivor/sleep-female.webp';
@@ -138,10 +140,11 @@ export const SHELTER_LAYERS: InboxRequest[] = [
     'The crank lantern found outside: lit on the shelf when the lights are off.',
     shelterLantern,
   ),
-  layer(
+  inGameLayer(
     'water-1',
     'Water · one barrel full',
-    'Like the barrels you sent (two blue, one grey): one blue and two grey. Shown with a third of the water or less.',
+    'One blue barrel and two grey: shown with a third of the water or less.',
+    shelterWater1,
   ),
   inGameLayer(
     'water-3',
@@ -256,11 +259,15 @@ export const INBOX_REQUESTS: InboxRequest[] = [
   },
   {
     id: 'woman-sit',
+    current: womanSit,
+    currentFrames: 16,
+    inGame: true,
+    optional: true,
     title: 'Woman · sitting, eating',
     group: SURVIVOR,
     kind: 'video',
     details:
-      'The woman sitting on a chair like the man, seen from the side and facing left, eating or with her hands busy. Whole body and the chair in frame, transparent background (WebM with alpha), the camera does not move. Shown at mealtimes; until it arrives she eats standing.',
+      'The woman sitting on a chair like the man, seen from the side and facing left, eating or with her hands busy. Whole body and the chair in frame, transparent background (WebM with alpha), the camera does not move. Shown at mealtimes; it is played forth and back.',
   },
   {
     id: 'man-sit',
