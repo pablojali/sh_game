@@ -28,10 +28,18 @@ export function PreparePage() {
   const scenario = scenarioList.find((s) => s.id === scenarioId && s.available);
   const content = contentByScenario[scenarioId];
   if (!scenario || !content) return <Navigate to={ROUTES.newGame} replace />;
-  return <Preparation scenarioName={scenario.name} gender={gender} />;
+  return <Preparation scenarioId={scenarioId} scenarioName={scenario.name} gender={gender} />;
 }
 
-function Preparation({ scenarioName, gender }: { scenarioName: string; gender: Gender }) {
+function Preparation({
+  scenarioId,
+  scenarioName,
+  gender,
+}: {
+  scenarioId: string;
+  scenarioName: string;
+  gender: Gender;
+}) {
   const store = useGameStore();
   const { game } = useGame();
   const navigate = useNavigate();
@@ -134,13 +142,17 @@ function Preparation({ scenarioName, gender }: { scenarioName: string; gender: G
         <button
           type="button"
           className={styles.back}
-          onClick={() => void navigate(ROUTES.newGame)}
+          onClick={() =>
+            void navigate(
+              `${ROUTES.newGame}?scenario=${scenarioId}&step=survivor&survivor=${gender}`,
+            )
+          }
           aria-label="Back"
         >
           <Icon name="back" size={22} />
         </button>
         <div className={styles.heading}>
-          <p className={styles.kicker}>New game · Step 2 of 2 · {scenarioName}</p>
+          <p className={styles.kicker}>New game · Step 3 of 3 · {scenarioName}</p>
           <h1 className={styles.title}>Prepare the shelter</h1>
         </div>
         <div className={styles.budget} aria-label="Budget">

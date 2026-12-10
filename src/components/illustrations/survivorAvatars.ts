@@ -1,8 +1,8 @@
 import type { Gender } from '@/types/simulation.types';
-import female from '@/assets/survivors/female.webp';
-import male from '@/assets/survivors/male.webp';
+import femaleFull from '@/assets/survivors/female-full.webp';
+import maleFull from '@/assets/survivors/male-full.webp';
 
-/** Portraits for the survivor choice at the start of a game. */
-export const SURVIVOR_AVATARS: Record<Gender, string> = { male, female };
+/** The survivor standing, whole body, for the survivor choice at the start of a game. */
+export const SURVIVOR_FULL: Record<Gender, string> = { male: maleFull, female: femaleFull };
 
 export const SURVIVOR_LABEL: Record<Gender, string> = { male: 'Man', female: 'Woman' };
