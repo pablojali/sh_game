@@ -183,14 +183,6 @@ export const SHELTER_LAYERS: InboxRequest[] = [
     'An army truck and soldiers on the surface, by the hatch: the last day.',
     true,
   ),
-  layer(
-    'helicopter',
-    'Rescue helicopter',
-    'A rescue helicopter landed on the surface, by the hatch, its rotors turning: when you are evacuated. A video (WebM with alpha), framed like the layers: the whole picture, transparent except for the helicopter, at 1376×768 or any size of the same shape (1920×1072, 1280×714…). The camera does not move; a few seconds that loop. A still picture is fine too.',
-    true,
-    undefined,
-    'picture or video',
-  ),
 ];
 
 export const INBOX_REQUESTS: InboxRequest[] = [
@@ -308,6 +300,15 @@ export const INBOX_REQUESTS: InboxRequest[] = [
     details: 'The man, the same as the woman above.',
   },
   ...SHELTER_LAYERS,
+  {
+    id: 'helicopter',
+    title: 'Rescue helicopter',
+    group: 'On the surface',
+    kind: 'video',
+    optional: true,
+    details:
+      'The rescue helicopter seen from the side, rotors turning, transparent background (WebM with alpha), any size (720×1280 is fine). The camera does not move; a few seconds that loop. Claude places it on the surface by the hatch when you are evacuated.',
+  },
 ];
 
 export const ACCEPT: Record<InboxRequest['kind'], string> = {
