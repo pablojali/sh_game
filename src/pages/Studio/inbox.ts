@@ -3,6 +3,24 @@
  * repository as they are; Claude turns them into game assets and then takes them off this list.
  */
 
+import shelterBase from '@/assets/shelter/base.webp';
+import shelterBattery from '@/assets/shelter/battery.webp';
+import shelterHatchOpen from '@/assets/shelter/hatch-open.webp';
+import shelterLantern from '@/assets/shelter/lantern.webp';
+import shelterLit from '@/assets/shelter/lit.webp';
+import shelterMedical from '@/assets/shelter/medical.webp';
+import shelterRadio from '@/assets/shelter/radio.webp';
+import shelterRainCollector from '@/assets/shelter/rain-collector.webp';
+import shelterSkyDay from '@/assets/shelter/sky-day.webp';
+import shelterSolarPanels from '@/assets/shelter/solar-panels.webp';
+import shelterVentilation from '@/assets/shelter/ventilation.webp';
+import shelterWater2 from '@/assets/shelter/water-2.webp';
+import manSleep from '@/assets/survivor/sleep.webp';
+import womanSleep from '@/assets/survivor/sleep-female.webp';
+import manStand from '@/assets/survivor/stand.webp';
+import womanFull from '@/assets/survivors/female-full.webp';
+import manFull from '@/assets/survivors/male-full.webp';
+
 export interface InboxRequest {
   /** File name in the inbox, without extension. */
   id: string;
@@ -13,6 +31,8 @@ export interface InboxRequest {
   optional?: boolean;
   /** Already in the game: an upload replaces it. */
   inGame?: boolean;
+  /** What the game shows for it now (a picture), to compare before replacing it. */
+  current?: string;
   /** Heading the request is listed under. */
   group: string;
   /** A layer of a picture: exactly this size, transparent around its part. */
@@ -26,7 +46,13 @@ const SURVIVOR = 'Survivor';
 const SHELTER = 'Shelter layers';
 
 /** A shelter layer request (a transparent PNG the size of the whole picture). */
-function layer(id: string, title: string, details: string, optional = false): InboxRequest {
+function layer(
+  id: string,
+  title: string,
+  details: string,
+  optional = false,
+  current?: string,
+): InboxRequest {
   return {
     id: `shelter-${id}`,
     title,
@@ -34,15 +60,77 @@ function layer(id: string, title: string, details: string, optional = false): In
     group: SHELTER,
     canvas: SHELTER_CANVAS,
     details,
-    ...(optional ? { optional } : {}),
+    ...(optional || current ? { optional: true } : {}),
+    ...(current ? { inGame: true, current } : {}),
   };
 }
+
+/** A layer that is in the game already: an upload replaces it. */
+const inGameLayer = (id: string, title: string, details: string, current: string) =>
+  layer(id, title, details, true, current);
 
 /**
  * Back to front: the order they are stacked in, in the studio preview and in the game. The code
  * shows each one when it applies (installed, stocked, lit, night…) and animates it.
  */
 export const SHELTER_LAYERS: InboxRequest[] = [
+  inGameLayer(
+    'sky-day',
+    'Sky',
+    'The sky over the ground. The game darkens it at night and warms it at dusk.',
+    shelterSkyDay,
+  ),
+  inGameLayer(
+    'base',
+    'Shelter · lights off',
+    'The whole shelter and the ground, as seen with the lights off.',
+    shelterBase,
+  ),
+  inGameLayer(
+    'lights',
+    'Shelter · lights on',
+    'The same picture with the ceiling lights on: shown while the survivor is up and there is power.',
+    shelterLit,
+  ),
+  inGameLayer(
+    'water-2',
+    'Water · two barrels full',
+    'Two blue barrels and a grey one: shown with between a third and two thirds of the water.',
+    shelterWater2,
+  ),
+  inGameLayer('battery', 'Battery bank', 'Shown once the battery is installed.', shelterBattery),
+  inGameLayer('radio', 'Radio', 'Shown once the radio is installed.', shelterRadio),
+  inGameLayer('medical', 'Medical kit', 'Shown with medical supplies in stock.', shelterMedical),
+  inGameLayer(
+    'rain-collector',
+    'Rain collector',
+    'The funnel and pipes: shown once it is installed.',
+    shelterRainCollector,
+  ),
+  inGameLayer(
+    'solar-panels',
+    'Solar panels',
+    'On the surface: shown once they are installed.',
+    shelterSolarPanels,
+  ),
+  inGameLayer(
+    'ventilation',
+    'Ventilation',
+    'The air stack: shown once it is installed.',
+    shelterVentilation,
+  ),
+  inGameLayer(
+    'hatch-open',
+    'Hatch · open',
+    'The hatch open: when the survivor goes out or comes back.',
+    shelterHatchOpen,
+  ),
+  inGameLayer(
+    'lantern',
+    'Lantern',
+    'The crank lantern found outside: lit on the shelf when the lights are off.',
+    shelterLantern,
+  ),
   layer(
     'water-1',
     'Water · one barrel full',
@@ -94,6 +182,7 @@ export const SHELTER_LAYERS: InboxRequest[] = [
 export const INBOX_REQUESTS: InboxRequest[] = [
   {
     id: 'man-sleep',
+    current: manSleep,
     title: 'Man · asleep',
     group: SURVIVOR,
     kind: 'picture',
@@ -103,7 +192,19 @@ export const INBOX_REQUESTS: InboxRequest[] = [
       'The man lying asleep on his side, head to the left, whole body, transparent background (PNG or WebP).',
   },
   {
+    id: 'woman-sleep',
+    current: womanSleep,
+    title: 'Woman · asleep',
+    group: SURVIVOR,
+    kind: 'picture',
+    inGame: true,
+    optional: true,
+    details:
+      'The woman lying asleep on her side, head to the left, whole body, transparent background (PNG or WebP). Lying in any direction is fine: she is turned to fit the bunk.',
+  },
+  {
     id: 'man-walk',
+    current: manStand,
     title: 'Man · walking',
     group: SURVIVOR,
     kind: 'video',
@@ -114,23 +215,25 @@ export const INBOX_REQUESTS: InboxRequest[] = [
   },
   {
     id: 'avatar-man',
-    title: 'Man · portrait',
+    current: manFull,
+    title: 'Man · standing',
     group: SURVIVOR,
     kind: 'picture',
     inGame: true,
     optional: true,
     details:
-      'The man standing, whole body, transparent background (PNG or WebP). His face is used in the survivor choice.',
+      'The man standing, whole body, transparent background (PNG or WebP). Shown whole in the survivor choice.',
   },
   {
     id: 'avatar-woman',
-    title: 'Woman · portrait',
+    current: womanFull,
+    title: 'Woman · standing',
     group: SURVIVOR,
     kind: 'picture',
     inGame: true,
     optional: true,
     details:
-      'The woman standing, whole body, transparent background (PNG or WebP). Her face is used in the survivor choice.',
+      'The woman standing, whole body, transparent background (PNG or WebP). Shown whole in the survivor choice.',
   },
   {
     id: 'woman-walk',
@@ -139,14 +242,6 @@ export const INBOX_REQUESTS: InboxRequest[] = [
     kind: 'video',
     details:
       'The woman walking in place, seen from the side and facing left like the man, whole body in frame, transparent background (WebM with alpha). Two steps or more that loop; the camera does not move. Her standing frame is taken from it.',
-  },
-  {
-    id: 'woman-sleep',
-    title: 'Woman · asleep',
-    group: SURVIVOR,
-    kind: 'picture or video',
-    details:
-      'The woman lying asleep on her side, head to the left, whole body, transparent background (PNG, WebP or a short WebM).',
   },
   {
     id: 'woman-sit',
@@ -206,15 +301,25 @@ export async function listInbox(): Promise<InboxFile[]> {
   return body.files ?? [];
 }
 
-export async function uploadToInbox(name: string, file: Blob): Promise<string> {
+async function base64Of(file: Blob): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000)
     bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** Saves the files to the inbox together, in one commit on the studio site. */
+export async function saveToInbox(files: { name: string; file: Blob }[]): Promise<string> {
+  const payload = {
+    files: await Promise.all(
+      files.map(async ({ name, file }) => ({ name, base64: await base64Of(file) })),
+    ),
+  };
   const res = await fetch('/api/studio/inbox', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name, base64: btoa(bin) }),
+    body: JSON.stringify(payload),
   });
   const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
   if (!res.ok) throw new Error(body.error ?? res.statusText);

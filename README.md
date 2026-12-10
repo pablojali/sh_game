@@ -206,10 +206,13 @@ two places only:
   commit (all or nothing) through `functions/api/studio`, which redeploys both sites.
 
 **Uploads for Claude** (Tools in the Studio sidebar): the pictures and videos Claude asked for
-(listed in `src/pages/Studio/inbox.ts`), each with an upload button. Files are kept as they are in
-`inbox/` at the root of the repository (written to disk on the dev server, committed to `main` on
-the studio site); nothing there ships, since the builds only take `src` and `public`. PNG, JPG,
-WebP, GIF, WebM, MP4 or MOV, up to 15 MB; uploading again replaces the file. Uploads show their preview
+(listed in `src/pages/Studio/inbox.ts`). Each card shows its state: _in the game_ (with what the game
+uses now), _uploaded, waiting for Claude_, _missing_ or _optional_, and a summary on top lists what is
+missing. Picked files wait in the page (_ready to save_, with an Undo) until **Save**, which sends
+them all together: kept as they are in `inbox/` at the root of the repository (written to disk on
+the dev server, one commit on `main` on the studio site); nothing there ships, since the builds
+only take `src` and `public`. PNG, JPG, WebP, GIF, WebM, MP4 or MOV, up to 15 MB each (12 files,
+60 MB per save); saving again under a name replaces the file. Uploads show their preview
 (read back through `/api/studio/inbox/raw`), and the **shelter layers** (transparent PNGs the size
 of the whole shelter picture, 1376×768, checked before uploading) are stacked in a preview, with a
 switch per layer, to check that they line up. `scripts/shelter-layers.py` turns them into the trimmed WebPs of

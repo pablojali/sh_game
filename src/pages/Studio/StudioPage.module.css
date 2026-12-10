@@ -769,8 +769,100 @@
   border-radius: var(--radius-sm);
 }
 
-.inboxItem[data-received='yes'] {
+.inboxItem[data-state='inGame'],
+.inboxItem[data-state='received'] {
   border-left-color: var(--color-good);
+}
+
+.inboxItem[data-state='optional'] {
+  border-left-color: var(--color-border-strong);
+}
+
+.inboxItem[data-state='staged'] {
+  border-left-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.inboxBadge {
+  padding: 1px var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  border-radius: 999px;
+  border: 1px solid currentcolor;
+}
+
+.inboxBadge[data-state='inGame'],
+.inboxSummary [data-state='inGame'] {
+  color: var(--color-good);
+}
+
+.inboxBadge[data-state='received'],
+.inboxSummary [data-state='received'] {
+  color: #7fb3e0;
+}
+
+.inboxBadge[data-state='missing'],
+.inboxSummary [data-state='missing'] {
+  color: var(--color-danger);
+}
+
+.inboxBadge[data-state='staged'] {
+  color: var(--color-accent);
+}
+
+.inboxBadge[data-state='optional'],
+.inboxSummary [data-state='optional'] {
+  color: var(--color-text-muted);
+}
+
+.inboxSummary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.inboxSummary p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.inboxSave {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+}
+
+.inboxSave > span {
+  flex: 1;
+}
+
+.inboxSave[data-kind='ok'] {
+  border-color: var(--color-good);
+}
+
+.inboxSave[data-kind='error'] {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.inboxActions {
+  display: flex;
+  gap: var(--space-2);
 }
 
 .inboxItem header {
@@ -804,10 +896,6 @@
   color: var(--color-text-muted);
 }
 
-.inboxItem[data-received='yes'] .inboxState {
-  color: var(--color-good);
-}
-
 .inboxPreview {
   display: grid;
   place-items: center;
@@ -836,7 +924,13 @@
   border-radius: var(--radius-sm);
 }
 
-.inboxPick[data-disabled='yes'] {
+button.inboxPick {
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.inboxPick[data-disabled='yes'],
+button.inboxPick:disabled {
   cursor: default;
   opacity: 0.5;
 }

@@ -3,7 +3,7 @@ import {
   INBOX_DIR,
   INBOX_FILE,
   INBOX_TYPES,
-  readInboxUpload,
+  readInboxUploads,
   sameName,
 } from '../../../studio-server/inbox';
 
@@ -250,47 +250,53 @@ async function inboxFiles(
     .map(({ name, size, sha }) => ({ name, size, sha }));
 }
 
-/** Adds a file to the inbox, replacing any earlier upload with the same name, in one commit. */
+/**
+ * Adds files to the inbox, each replacing any earlier upload with the same name, all in one
+ * commit.
+ */
 async function toInbox(
   request: Request,
   gh: ReturnType<typeof github>,
   repo: string,
   branch: string,
 ): Promise<Response> {
-  let file: { name: string; base64: string; ext: string };
+  let files: { name: string; base64: string; ext: string }[];
   try {
-    file = readInboxUpload(await request.json());
+    files = readInboxUploads(await request.json());
   } catch (e) {
     return json(400, { error: e instanceof Error ? e.message : 'Bad request' });
   }
   const api = `https://api.github.com/repos/${repo}`;
   const existing = await inboxFiles(gh, repo, branch);
   if ('error' in existing) return json(502, existing);
-  const blob = await gh(`${api}/git/blobs`, {
-    method: 'POST',
-    body: JSON.stringify({ content: file.base64, encoding: 'base64' }),
-  });
-  if (!blob.ok) return json(502, { error: `GitHub refused the file: ${await describe(blob)}` });
-  const sha = ((await blob.json()) as { sha: string }).sha;
-  const path = `${INBOX_DIR}/${file.name}.${file.ext}`;
-  const stale = existing.filter(
-    (f) => sameName(f.name, file.name) && `${INBOX_DIR}/${f.name}` !== path,
-  );
+  const entries: TreeEntry[] = [];
+  const paths: string[] = [];
+  for (const file of files) {
+    const blob = await gh(`${api}/git/blobs`, {
+      method: 'POST',
+      body: JSON.stringify({ content: file.base64, encoding: 'base64' }),
+    });
+    if (!blob.ok)
+      return json(502, { error: `GitHub refused ${file.name}: ${await describe(blob)}` });
+    const sha = ((await blob.json()) as { sha: string }).sha;
+    const path = `${INBOX_DIR}/${file.name}.${file.ext}`;
+    paths.push(path);
+    entries.push({ path, mode: '100644', type: 'blob', sha });
+    for (const f of existing)
+      if (sameName(f.name, file.name) && `${INBOX_DIR}/${f.name}` !== path)
+        entries.push({ path: `${INBOX_DIR}/${f.name}`, mode: '100644', type: 'blob', sha: null });
+  }
+  const title =
+    paths.length === 1
+      ? `Studio: upload ${paths[0] ?? ''}`
+      : `Studio: upload ${String(paths.length)} files to the inbox`;
   return commitEntries(
     gh,
     api,
     branch,
-    [
-      { path, mode: '100644', type: 'blob', sha },
-      ...stale.map((f) => ({
-        path: `${INBOX_DIR}/${f.name}`,
-        mode: '100644' as const,
-        type: 'blob' as const,
-        sha: null,
-      })),
-    ],
-    `Studio: upload ${path}\n\nUploaded to the inbox in the content studio.`,
-    path,
+    entries,
+    `${title}\n\nUploaded to the inbox in the content studio:\n${paths.map((p) => `- ${p}`).join('\n')}`,
+    paths.length === 1 ? (paths[0] ?? '') : `${String(paths.length)} files`,
   );
 }
 

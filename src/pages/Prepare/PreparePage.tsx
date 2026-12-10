@@ -51,7 +51,10 @@ function Preparation({
 
   const summary = useMemo(() => summarizeSelection(selection, content), [selection, content]);
   const projection = useMemo(() => projectShelter(selection, content), [selection, content]);
-  const model = useMemo(() => previewShelterModel(selection, content), [selection, content]);
+  const model = useMemo(
+    () => previewShelterModel(selection, content, gender),
+    [selection, content, gender],
+  );
   const detail = content.catalog.find((c) => c.id === focused);
   const seed = Number.parseInt(seedText, 10);
   const seedValid = Number.isFinite(seed) && seed >= 0;

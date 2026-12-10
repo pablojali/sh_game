@@ -3,14 +3,14 @@ where each one sits in the whole 1376x768 picture, for LAYER in ShelterView.tsx.
 
 Usage: python3 scripts/shelter-layers.py inbox src/assets/shelter /tmp/manifest.json
 """
-import json, sys
+import glob, json, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
 IN = sys.argv[1]; OUT = sys.argv[2]; MANIFEST = sys.argv[3]
 W, H = 1376, 768
 def rgba(name): return Image.open(f'{IN}/{name}').convert('RGBA')
-lit = np.asarray(Image.open(f'{IN}/shelter-lights.jpg').convert('RGB'))
+lit = np.asarray(Image.open(sorted(glob.glob(f'{IN}/shelter-lights.*'))[0]).convert('RGB'))
 base = rgba('shelter-base.png'); bA = np.asarray(base)[..., 3]
 day = rgba('shelter-sky-day.png'); dA = np.asarray(day)[..., 3]
 manifest = {}
@@ -32,9 +32,7 @@ for x in range(W):
     if len(col):
         y = col.max(); d[y:220, x] = d[y, x]; d[y:220, x, 3] = 255
 save('sky-day', Image.fromarray(d, 'RGBA'))
-# Night sky: the lit picture where the shelter layer is not.
-night = from_lit((bA < 128) & (np.arange(H)[:, None] < 220))
-save('sky-night', night)
+# (No night sky picture: the game darkens the day sky and adds stars.)
 # Ground rim and hatch housing: covered by neither the day sky nor the shelter.
 rim = (bA < 128) & (dA < 128) & (np.arange(H)[:, None] < 220) & (np.arange(H)[:, None] > 90)
 save('rim', from_lit(rim))
@@ -48,7 +46,8 @@ for key in ['solar-panels', 'rain-collector', 'ventilation', 'battery', 'radio',
         save(key, rgba(f'shelter-{key}.png'))
     except FileNotFoundError:
         pass
-save('hatch-open', rgba('door-opened.png'))
+import os
+save('hatch-open', rgba('shelter-hatch-open.png' if os.path.exists(f'{IN}/shelter-hatch-open.png') else 'door-opened.png'))
 
 # Lantern: the object on the shelf, cut by its outline from the dark lantern picture.
 L = np.asarray(rgba('shelter-lantern.png')).astype(float); B = np.asarray(base).astype(float)
