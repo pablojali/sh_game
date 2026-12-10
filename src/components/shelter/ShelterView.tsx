@@ -878,7 +878,7 @@ const OFF_SCREEN = { x: -60, y: GROUND_Y - 2 };
 const FIGURE_H = 232;
 const FIGURE_W = Math.round((FIGURE_H * 157) / 320);
 const WALK_FRAMES = 20;
-const SLEEPER = { x: 62, y: FLOOR - 78, w: 120, h: Math.round((120 * 200) / 727) };
+const SLEEPER = { x: 62, y: FLOOR - 78, w: 120, h: Math.round((120 * 200) / 724) };
 
 /**
  * The survivor. They walk between spots (CSS transition, walk cycle) and stand still once there;

@@ -15,47 +15,18 @@ export interface InboxRequest {
 
 export const INBOX_REQUESTS: InboxRequest[] = [
   {
-    id: 'avatar-man',
-    title: 'Man · portrait',
-    kind: 'picture',
-    details:
-      'The man standing, whole body, on a transparent background (PNG or WebP). Used for his face in the survivor choice.',
-  },
-  {
-    id: 'avatar-woman',
-    title: 'Woman · portrait',
-    kind: 'picture',
-    details:
-      'The woman standing, whole body, on a transparent background (PNG or WebP). Used for her face in the survivor choice.',
-  },
-  {
     id: 'woman-walk',
     title: 'Woman · walking',
     kind: 'video',
     details:
-      'The woman walking in place, seen from the side, whole body in frame, transparent background (WebM with alpha). One or two seconds that loop; the camera does not move. Her standing frame is taken from it.',
+      'The woman walking in place, seen from the side and facing left like the man, whole body in frame, transparent background (WebM with alpha). Two steps or more that loop; the camera does not move. Her standing frame is taken from it.',
   },
   {
     id: 'woman-sleep',
     title: 'Woman · asleep',
     kind: 'picture or video',
     details:
-      'The woman lying asleep on her side, whole body, transparent background (PNG, WebP or a short WebM).',
-  },
-  {
-    id: 'man-walk',
-    title: 'Man · walking',
-    kind: 'video',
-    optional: true,
-    details:
-      'Only to give both the same look: the man walking, as above. The game keeps his current sprite otherwise.',
-  },
-  {
-    id: 'man-sleep',
-    title: 'Man · asleep',
-    kind: 'picture or video',
-    optional: true,
-    details: 'Only to give both the same look: the man asleep, as above.',
+      'The woman lying asleep on her side, head to the left, whole body, transparent background (PNG, WebP or a short WebM).',
   },
 ];
 
