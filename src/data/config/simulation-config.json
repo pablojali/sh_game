@@ -314,8 +314,10 @@
     "lockdownFraction": 0.3333,
     "foodTriggerKcal": 300,
     "waterTriggerL": 0.3,
-    "durationHours": 10,
-    "latestDepartureHour": 12,
+    "durationHours": 6,
+    "durations": [2, 4, 6],
+    "referenceHours": 6,
+    "returnByHour": 20,
     "lateRiskMultiplier": 1.5,
     "retryAfterHours": 16,
     "weights": {
@@ -330,14 +332,58 @@
     "rescuePerDay": 0.015,
     "deathPerMissingHealth": 0.1,
     "depletionPerTrip": 0.06,
-    "carryKg": 5,
+    "carryKg": 8,
+    "supplies": {
+      "waterL": 2,
+      "rationKcal": 1000,
+      "drinkLPerHour": 0.3,
+      "eatKcalPerHour": 160
+    },
     "foodKcalPerKg": 3000,
     "findLoad": {
-      "cache": [0.9, 1],
-      "supplies": [0.5, 0.85],
-      "scraps": [0.15, 0.4]
+      "cache": [0.75, 0.9],
+      "supplies": [0.4, 0.65],
+      "scraps": [0.12, 0.3]
     },
     "injury": [12, 30],
+    "incidents": {
+      "chancePerHour": 0.04,
+      "injury": [2, 6]
+    },
+    "objectives": {
+      "supplies": {
+        "outcomes": {
+          "cache": 1,
+          "supplies": 1,
+          "scraps": 1,
+          "nothing": 1,
+          "injured": 1,
+          "rescued": 1,
+          "killed": 1
+        },
+        "salvageChance": 1.2,
+        "radioWeight": 1,
+        "evidencePerHour": 0.02
+      },
+      "signals": {
+        "outcomes": {
+          "cache": 0.25,
+          "supplies": 0.35,
+          "scraps": 0.8,
+          "nothing": 1.2,
+          "injured": 1,
+          "rescued": 1.8,
+          "killed": 1
+        },
+        "salvageChance": 0.6,
+        "radioWeight": 4,
+        "evidencePerHour": 0.12
+      }
+    },
+    "signals": {
+      "rescueWeightPerSignal": 0.4,
+      "maxSignals": 6
+    },
     "salvage": {
       "chance": {
         "cache": 0.6,

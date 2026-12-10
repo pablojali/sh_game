@@ -6,7 +6,9 @@ import { ADS, rewardedSource } from '@/components/ads/ads';
 import { useOnline } from '@/app/player/playerContext';
 import { RewardedVideo } from '@/components/ads/RewardedVideo';
 import { Icon } from '@/components/icons/Icon';
-import type { SimulationState } from '@/types/simulation.types';
+import type { SimulationContent, SimulationState } from '@/types/simulation.types';
+import { logTimestamp } from '@/engine';
+import { OBJECTIVES } from '@/components/trip/tripText';
 import { Scene } from './Scene';
 import styles from './TripScreen.module.css';
 
@@ -16,7 +18,13 @@ import styles from './TripScreen.module.css';
  * back (tools, batteries, radios, lanterns or rations). Then the trip plays out and its outcome
  * comes up as usual.
  */
-export function TripScreen({ game }: { game: SimulationState }) {
+export function TripScreen({
+  game,
+  content,
+}: {
+  game: SimulationState;
+  content: SimulationContent;
+}) {
   const store = useGameStore();
   // Ads only online and only real ones: offline or unconfigured, the trip simply plays out.
   const online = useOnline();
@@ -51,8 +59,9 @@ export function TripScreen({ game }: { game: SimulationState }) {
   const line = t.lines[Math.min(t.lines.length - 1, Math.floor(progress * t.lines.length))] ?? '';
   const reason =
     trip?.reason === 'voluntary'
-      ? 'You chose to search the ruins.'
+      ? OBJECTIVES[trip.objective ?? 'supplies'].label
       : `You ran out of ${trip?.reason === 'both' ? 'food and water' : (trip?.reason ?? 'supplies')}.`;
+  const back = trip ? ` · back ${logTimestamp(trip.returnTick, content).time}` : '';
 
   return (
     <div className={styles.backdrop}>
@@ -66,7 +75,10 @@ export function TripScreen({ game }: { game: SimulationState }) {
           <Scene id="outside" />
         </div>
         <div className={styles.body}>
-          <p className={styles.kicker}>Outside · {reason}</p>
+          <p className={styles.kicker}>
+            Outside · {reason}
+            {back}
+          </p>
           <h2 className={styles.title}>{waiting ? t.title : t.returningTitle}</h2>
           <p key={line} className={styles.line} aria-live="polite">
             {waiting ? line : t.returningText}

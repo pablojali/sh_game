@@ -180,21 +180,25 @@ export function findSalvage(
   rng: RandomGenerator,
   outcome: 'cache' | 'supplies' | 'scraps',
   packKg: number,
-): { kg: number; text: string } | null {
+  bias: { salvageChance: number; radioWeight: number } = { salvageChance: 1, radioWeight: 1 },
+): { kg: number; text: string; name: string } | null {
   const cfg = content.config.expedition.salvage;
-  const lucky = rng.chance(cfg.chance[outcome]);
+  const lucky = rng.chance(Math.min(1, cfg.chance[outcome] * bias.salvageChance));
   const roll = rng.next();
   if (!lucky) return null;
   const pool = cfg.items.filter((i) => i.kg <= packKg && useful(i, draft, content));
-  const total = pool.reduce((sum, i) => sum + i.weight, 0);
+  // The trip's objective favours some finds (a signal trip looks for ways to call for help).
+  const weight = (i: SalvageItem) => (i.radio ? i.weight * bias.radioWeight : i.weight);
+  const total = pool.reduce((sum, i) => sum + weight(i), 0);
   if (total <= 0) return null;
   let left = roll * total;
-  const item = pool.find((i) => (left -= i.weight) < 0) ?? pool.at(-1);
+  const item = pool.find((i) => (left -= weight(i)) < 0) ?? pool.at(-1);
   if (!item) return null;
   const effect = apply(item, draft, content);
   const article = /^[aeiou]/i.test(item.name) ? 'an' : 'a';
   return {
     kg: item.kg,
+    name: item.name.charAt(0).toUpperCase() + item.name.slice(1),
     text: `You also found ${article} ${item.name} (${String(item.kg)} kg): ${effect}.`,
   };
 }

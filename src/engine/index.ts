@@ -15,7 +15,14 @@ export {
 export { inLockdown, lockdownDays } from './lockdown.ts';
 export { crankBlocker, lanternCharge, lanternLit, lanternOn, salvageOf } from './salvage.ts';
 export { medicalBlocker } from './HumanEngine.ts';
-export { lateDeparture } from './ExpeditionEngine.ts';
+export {
+  defaultPlan,
+  lateDeparture,
+  packWeight,
+  tripHours,
+  tripSupplies,
+  tripSuppliesBlocker,
+} from './ExpeditionEngine.ts';
 export {
   JOURNAL_DAYS,
   REFLECTION_MAX,

@@ -71,6 +71,22 @@ export const SECTIONS: Section[] = [
     help: 'The cards on the new-game screen. Only available ones can be played.',
   },
   {
+    id: 'trips',
+    group: 'Rewards',
+    label: 'Trips outside',
+    file: 'simulationConfig',
+    focus: [
+      ['expedition', 'durations'],
+      ['expedition', 'returnByHour'],
+      ['expedition', 'carryKg'],
+      ['expedition', 'supplies'],
+      ['expedition', 'objectives'],
+      ['expedition', 'signals'],
+      ['expedition', 'incidents'],
+    ],
+    help: 'Trip lengths the player can choose (hours), the hour trips should be back by, the backpack (kg) and the water and food ration every trip takes. Objectives multiply the outcome weights (cache, supplies, scraps, nothing, injured, rescued, killed), the chance of finding equipment and of radios among the finds, and the hourly chance of finding signs of the rescue teams. Signals: rescue weight each signal left outside adds to later trips.',
+  },
+  {
     id: 'rewards',
     group: 'Rewards',
     label: 'Finds & relief crate',

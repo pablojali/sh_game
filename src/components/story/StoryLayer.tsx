@@ -12,6 +12,7 @@ import { EventToasts } from './EventToasts';
 import { IntroSequence } from './IntroSequence';
 import { StoryDialog } from './StoryDialog';
 import { TripScreen } from './TripScreen';
+import { TripSummary } from '@/components/trip/TripSummary';
 
 const lastSeq = (game: SimulationState) => game.events.at(-1)?.seq ?? 0;
 
@@ -85,12 +86,16 @@ export function StoryLayer({
   };
   const more = queue.length - 1;
   const { action, ...dialogProps } = story ?? { text: '' };
+  // Back from a trip (or not): the summary of what happened out there.
+  const report = game.trips.last;
+  const summary =
+    current && report && current.eventId === `expedition-${report.outcome}` ? report : null;
 
   return (
     <>
       <EventToasts game={game} content={content} />
       {!story && game.expedition && game.status === 'running' && (
-        <TripScreen key={game.expedition.departedTick} game={game} />
+        <TripScreen key={game.expedition.departedTick} game={game} content={content} />
       )}
       {!story && journal && <JournalDialog game={game} entryId={journal.entryId} />}
       {story && (
@@ -102,7 +107,9 @@ export function StoryLayer({
               {action ?? (story.speaker ? 'Over and out' : 'Continue')}
             </Button>
           }
-        />
+        >
+          {summary && <TripSummary report={summary} content={content} />}
+        </StoryDialog>
       )}
     </>
   );

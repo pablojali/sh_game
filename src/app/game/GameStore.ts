@@ -24,6 +24,7 @@ import type {
   Gender,
   SimulationContent,
   SimulationState,
+  TripPlan,
 } from '@/types/simulation.types';
 import type { GameSaves } from '@/app/persistence/gameSaves';
 import { summarize } from '@/app/persistence/summary';
@@ -298,11 +299,11 @@ export class GameStore {
     void this.save();
   }
 
-  /** Sends the survivor outside (from the next hour) if allowed. */
-  goOutside(): void {
+  /** Sends the survivor outside (from the next hour) with the chosen plan, if allowed. */
+  goOutside(plan?: TripPlan): void {
     const game = this.#snapshot.game;
     if (!game) return;
-    this.#set({ game: goOutside(game, this.#content) });
+    this.#set({ game: goOutside(game, this.#content, plan) });
     void this.save();
   }
 

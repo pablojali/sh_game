@@ -2,7 +2,12 @@ import type { ActivityLevel, HumanState, SleepPriority } from './human.types.ts'
 import type { EquipmentDefinition, EquipmentId, ShelterState } from './shelter.types.ts';
 import type { ResourceState } from './resource.types.ts';
 import type { EventDefinition, EventLogEntry } from './event.types.ts';
-import type { ScenarioDefinition, SimulationConfig } from './config.types.ts';
+import type {
+  ExpeditionObjective,
+  ExpeditionOutcome,
+  ScenarioDefinition,
+  SimulationConfig,
+} from './config.types.ts';
 import type { JournalState } from './journal.types.ts';
 import type { SpeakerId } from './story.types.ts';
 
@@ -31,8 +36,11 @@ export interface DailyDecisions {
 export interface DecisionRecord {
   tick: number;
   decisions: DailyDecisions;
-  /** The player sent the survivor outside at this tick. */
-  goOutside?: boolean;
+  /**
+   * The player sent the survivor outside at this tick: the chosen plan (`true` in older saves:
+   * the default plan).
+   */
+  goOutside?: boolean | TripPlan;
   /** Medical units the player used by hand at this tick. */
   useMedical?: number;
   /** The player watched the optional video during a trip: a relief crate on the way back. */
@@ -61,7 +69,44 @@ export interface RadioState {
   reportsHeard?: number;
 }
 
-/** A forced trip outside the shelter (food or water ran out). */
+/** What the player chose before a trip: how long, and what for. */
+export interface TripPlan {
+  hours: number;
+  objective: ExpeditionObjective;
+}
+
+/** Water and food carried in the pack (the trip's supplies). */
+export interface TripPack {
+  waterL: number;
+  foodKcal: number;
+}
+
+/** What happened on the last trip, for the summary when the survivor comes back. */
+export interface TripReport {
+  objective: ExpeditionObjective;
+  reason: ExpeditionState['reason'];
+  outcome: ExpeditionOutcome;
+  departedTick: number;
+  hours: number;
+  /** What was brought back, one line each (food, water, equipment). */
+  found: { label: string; kg: number }[];
+  /** Supplies eaten and drunk on the way. */
+  consumed: TripPack;
+  /** Supplies brought back to the shelter. */
+  returned: TripPack;
+  /** The pack on the way back, and the most it can hold. */
+  packKg: number;
+  capacityKg: number;
+  incidents: string[];
+  discoveries: string[];
+  /** Signals left outside so far (signal trips). */
+  signals: number;
+  health: number;
+  energy: number;
+  fatigue: number;
+}
+
+/** A trip outside the shelter: forced (food or water ran out) or chosen by the player. */
 export interface ExpeditionState {
   /** What ran out, or `voluntary` when the player chose to go out. */
   reason: 'food' | 'water' | 'both' | 'voluntary';
@@ -69,8 +114,17 @@ export interface ExpeditionState {
   returnTick: number;
   /** A relief crate waits on the way back (the reward of the optional video). */
   bonus?: boolean;
-  /** Left after the safe hour: more likely to get hurt or killed. */
+  /** Back after the safe hour: more likely to get hurt or killed. */
   late?: boolean;
+  /** What the trip is for (absent in older saves: supplies). */
+  objective?: ExpeditionObjective;
+  /** Supplies still in the pack (absent in older saves: none). */
+  pack?: TripPack;
+  /** Supplies eaten and drunk so far. */
+  used?: TripPack;
+  /** Mishaps and discoveries so far, for the summary. */
+  incidents?: string[];
+  discoveries?: string[];
 }
 
 export interface WeatherState {
@@ -126,8 +180,11 @@ export interface SimulationState {
   expedition: ExpeditionState | null;
   /** What the radio has told the survivor (announced windows, in survival day indices). */
   radio: RadioState;
-  /** Trips made so far, and the earliest tick for the next one. */
-  trips: { count: number; nextAllowedTick: number };
+  /**
+   * Trips made so far and the earliest tick for the next one; signals left outside and the
+   * summary of the last trip (both absent in older saves).
+   */
+  trips: { count: number; nextAllowedTick: number; signals?: number; last?: TripReport };
   disaster: {
     aftershocks: number;
     lastAftershockTick: number | null;

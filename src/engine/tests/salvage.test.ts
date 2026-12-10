@@ -50,8 +50,10 @@ describe('Equipment found outside', () => {
   it('with a power station, the noon surplus keeps the lights on into the evening', () => {
     const content = finding(['foldingSolar', 'powerStation']);
     let s = trip(start(content), content);
-    s = trip({ ...s, trips: { ...s.trips, nextAllowedTick: 0 } }, content);
-    expect(salvageOf(s.shelter).found).toHaveLength(2);
+    // Keep searching until both the panel and the power station turned up.
+    for (let i = 0; i < 8 && new Set(salvageOf(s.shelter).found).size < 2; i++)
+      s = trip({ ...s, trips: { ...s.trips, nextAllowedTick: 0 } }, content);
+    expect(new Set(salvageOf(s.shelter).found).size).toBe(2);
     s = run(s, hoursUntilNextDay(s.tick), content); // Midnight,
     s = { ...s, resources: { ...s.resources, batteryWh: 0 } }; // with a flat battery.
     let charged = 0;
