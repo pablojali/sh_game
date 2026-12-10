@@ -6,11 +6,14 @@ import { formatCredits } from '@/app/format';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/icons/Icon';
 import { DISASTER_IMAGES } from '@/components/illustrations/disasterImages';
+import { SURVIVOR_AVATARS, SURVIVOR_LABEL } from '@/components/illustrations/survivorAvatars';
+import type { Gender } from '@/types/simulation.types';
 import styles from './NewGamePage.module.css';
 
 export function NewGamePage() {
   const navigate = useNavigate();
   const [selected, setSelected] = useState<string | null>(null);
+  const [survivor, setSurvivor] = useState<Gender | null>(null);
 
   return (
     <div className={styles.page}>
@@ -80,9 +83,29 @@ export function NewGamePage() {
       </div>
 
       <footer className={styles.footer}>
+        <div className={styles.survivors} role="radiogroup" aria-label="Your survivor">
+          <span className={styles.survivorLabel}>Your survivor</span>
+          {(['male', 'female'] as const).map((g) => (
+            <button
+              key={g}
+              type="button"
+              role="radio"
+              aria-checked={survivor === g}
+              className={styles.survivor}
+              onClick={() => setSurvivor(g)}
+            >
+              <span className={styles.avatar}>
+                <img src={SURVIVOR_AVATARS[g]} alt="" />
+              </span>
+              {SURVIVOR_LABEL[g]}
+            </button>
+          ))}
+        </div>
         <Button
-          disabled={!selected}
-          onClick={() => void navigate(`${ROUTES.prepare}?scenario=${selected ?? ''}`)}
+          disabled={!selected || !survivor}
+          onClick={() =>
+            void navigate(`${ROUTES.prepare}?scenario=${selected ?? ''}&survivor=${survivor ?? ''}`)
+          }
         >
           Continue
         </Button>

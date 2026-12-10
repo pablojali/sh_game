@@ -22,5 +22,6 @@ export {
   journalDateLabel,
   journalEntries,
   journalOf,
+  abandonJournal,
   writeReflection,
 } from './journal.ts';

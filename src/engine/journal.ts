@@ -3,6 +3,7 @@ import {
   JOURNAL_MOODS,
   type JournalBaseline,
   type JournalCondition,
+  type JournalEnding,
   type JournalEntry,
   type JournalMoment,
   type JournalMood,
@@ -75,6 +76,10 @@ export function maybeWriteJournal(
 ): JournalEntry | null {
   draft.journal ??= startJournal(draft, draft.tick, time.dayIndex);
   const journal = draft.journal;
+  if (journal.entries.at(-1)?.ending) return null;
+  // The story ended this hour (out of the shelter alive): the last page.
+  if (draft.status === 'survived' || draft.status === 'rescued')
+    return writeLastPage(draft, content, time, draft.status);
   const fellAsleep = draft.human.asleep && !wasAsleep;
   if (!fellAsleep || draft.status !== 'running' || time.dayIndex < journal.dueDay) return null;
   const entry = composeEntry(draft, content, time, journal);
@@ -84,6 +89,41 @@ export function maybeWriteJournal(
   while (journal.dueDay <= time.dayIndex) journal.dueDay += JOURNAL_DAYS;
   journal.baseline = baselineOf(draft);
   return entry;
+}
+
+function writeLastPage(
+  draft: SimulationState,
+  content: SimulationContent,
+  time: TimeInfo,
+  ending: JournalEnding,
+): JournalEntry {
+  const journal = (draft.journal ??= startJournal(draft, draft.tick, time.dayIndex));
+  const entry = composeEntry(draft, content, time, journal, ending);
+  journal.entries.push(entry);
+  journal.sinceTick = draft.tick + 1;
+  journal.fromDay = time.dayIndex + 1;
+  journal.baseline = baselineOf(draft);
+  return entry;
+}
+
+/**
+ * The player leaves a game still running: the journal gets a last page about the days since the
+ * previous one, written at the current hour. Unchanged state if the game is over or the journal
+ * already has its last page.
+ */
+export function abandonJournal(
+  state: SimulationState,
+  content: SimulationContent,
+): SimulationState {
+  if (state.status !== 'running' || state.journal?.entries.at(-1)?.ending) return state;
+  const draft = structuredClone(state);
+  writeLastPage(
+    draft,
+    content,
+    getTimeInfo(Math.max(0, draft.tick - 1), content.scenario),
+    'abandoned',
+  );
+  return draft;
 }
 
 /**
@@ -611,6 +651,7 @@ function composeEntry(
   content: SimulationContent,
   time: TimeInfo,
   journal: JournalState,
+  ending?: JournalEnding,
 ): JournalEntry {
   const period = journal.entries.length;
   const pick: Chooser = (key, variants) =>
@@ -630,6 +671,17 @@ function composeEntry(
   );
   const condition = conditionOf(draft);
   const toDay = time.dayNumber;
+  if (ending) {
+    const last = lastWords(draft, journal, ending, toDay, pick);
+    const story = chosen.filter((b) => !(ending === 'rescued' && b.key === 'trip'));
+    return {
+      ...pageBase(draft, time, journal, period, logged),
+      title: last.title,
+      paragraphs: [last.opening, story.map((b) => b.text).join(' '), last.closing].filter(Boolean),
+      condition,
+      ending,
+    };
+  }
   const paragraphs = [
     [
       opening(facts, period, hard.length > 0, toDay, pick),
@@ -641,6 +693,25 @@ function composeEntry(
       .join(' '),
     [...summary(draft, content, journal, condition, pick), closing(draft, content, pick)].join(' '),
   ].filter(Boolean);
+  return {
+    ...pageBase(draft, time, journal, period, logged),
+    title:
+      lead?.title ??
+      (facts.firstPage
+        ? 'The first days'
+        : pick('title-quiet', ['Quiet days', 'The routine', 'Holding on'])),
+    paragraphs,
+    condition,
+  };
+}
+
+function pageBase(
+  draft: SimulationState,
+  time: TimeInfo,
+  journal: JournalState,
+  period: number,
+  logged: EventLogEntry[],
+): Omit<JournalEntry, 'title' | 'paragraphs' | 'condition'> {
   const moments: JournalMoment[] = logged.map((e) => ({
     tick: e.tick,
     eventId: e.eventId,
@@ -651,22 +722,60 @@ function composeEntry(
   return {
     id: `journal-${String(period)}`,
     period,
-    fromDay: journal.fromDay + 1,
-    toDay,
+    fromDay: Math.min(journal.fromDay + 1, time.dayNumber),
+    toDay: time.dayNumber,
     date: `${String(time.year)}-${pad(time.month)}-${pad(time.day)}`,
     fromTick: journal.sinceTick,
     toTick: draft.tick,
     createdTick: draft.tick,
-    title:
-      lead?.title ??
-      (facts.firstPage
-        ? 'The first days'
-        : pick('title-quiet', ['Quiet days', 'The routine', 'Holding on'])),
-    paragraphs,
     moments,
-    condition,
     mood: null,
     reflection: '',
     editedAt: null,
+  };
+}
+
+/** Opening, closing and title of the last page. */
+function lastWords(
+  draft: SimulationState,
+  journal: JournalState,
+  ending: JournalEnding,
+  day: number,
+  pick: Chooser,
+): { title: string; opening: string; closing: string } {
+  const trips = draft.trips.count;
+  const pages = journal.entries.length + 1;
+  const tally = `${count(day).replace(/^./, (c) => c.toUpperCase())} days underground, ${
+    trips === 0
+      ? 'not one trip outside'
+      : trips === 1
+        ? 'one trip into the ruins'
+        : `${count(trips)} trips into the ruins`
+  }, ${count(pages)} ${pages === 1 ? 'page' : 'pages'} in this journal.`;
+  if (ending === 'survived')
+    return {
+      title: 'Out of the shelter',
+      opening: pick('end-survived', [
+        `Three knocks on the hatch this morning, and a voice: the army. After ${String(day)} days, it is over.`,
+        `They came. Soldiers at the hatch, daylight on the ladder. ${String(day)} days, and I am still here to climb out.`,
+      ]),
+      closing: `${tally} I am taking this journal with me. I want to remember how I got through.`,
+    };
+  if (ending === 'rescued')
+    return {
+      title: 'Rescued',
+      opening: pick('end-rescued', [
+        'A rescue convoy saw my signal in the ruins. I am writing this in the back of a truck, leaving the disaster zone behind.',
+        'I was out searching when the convoy found me. I never went back down. I am safe.',
+      ]),
+      closing: `${tally} The shelter kept me alive. I hope I never see it again.`,
+    };
+  return {
+    title: 'The last page',
+    opening: pick('end-abandoned', [
+      'This is the last page I will write down here.',
+      'I am putting this journal away. I have nothing left to say to it.',
+    ]),
+    closing: `${tally} Whatever happens next will not be written here.`,
   };
 }

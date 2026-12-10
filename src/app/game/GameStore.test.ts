@@ -4,6 +4,7 @@ import { advance, serializeGame } from '../../engine/index.ts';
 import { createMemoryStore } from '../persistence/documentStore.ts';
 import { SessionSaves } from '../persistence/gameSaves.ts';
 import { PlayerRepository } from '../persistence/PlayerRepository.ts';
+import { sessionGame } from '../../components/journal/archive.ts';
 import { GameStore } from './GameStore.ts';
 
 function setup() {
@@ -270,5 +271,24 @@ describe('GameStore journal', () => {
     expect(entries[0]).toMatchObject({ mood: 'tired', reflection: 'Long night.' });
     expect(entries[0]?.editedAt).toMatch(/^\d{4}-/);
     expect(reloaded.getSnapshot().journal).toBeNull();
+  });
+});
+
+describe('GameStore journal of a finished game', () => {
+  it('abandoning writes the last page into the saved game, readable from the saves', async () => {
+    const { repo, open } = setup();
+    const store = open();
+    await store.init();
+    store.startNewGame(8, ['foodLittle', 'waterLittle'], 'female');
+    for (let i = 0; i < 20 && !store.getSnapshot().journal; i++) store.stepDay();
+    store.closeJournal();
+    await store.abandonGame();
+    const [session] = await repo.listSessions();
+    expect(session?.summary.status).toBe('abandoned');
+    const game = session ? sessionGame(session) : null;
+    expect(game?.character).toEqual({ gender: 'female' });
+    const pages = game?.journal?.entries ?? [];
+    expect(pages.length).toBeGreaterThanOrEqual(2);
+    expect(pages.at(-1)?.ending).toBe('abandoned');
   });
 });

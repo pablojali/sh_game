@@ -224,6 +224,18 @@ awake only delays the page to the next sleep; the following page stays on the ca
   Nothing is simulated while it is open; closing it resumes the night at the previous speed. The
   book button in the status bar opens it any time (the count is the number of pages), and the end
   screen offers it to read the whole story.
+- **Last page.** A game that ends gets a final page (`ending` on the entry): 'Out of the shelter'
+  when the army comes (`survived`), 'Rescued' when a trip outside ends in rescue (`rescued`), and
+  'The last page' when the player abandons the game (`abandonJournal`, applied by the store before
+  the summary is saved). It covers the days since the previous page and closes with a tally (days
+  underground, trips, pages). No page follows it. Death gets no last page: the journal stops
+  where the survivor stopped writing.
+- **Past games.** Finished games keep their journal in the save. The home page lists the
+  journals of the last finished games ("Journals of past games") and the account page offers a
+  "Journal" button on each finished session; both open the journal read-only, with the moods and
+  reflections the player wrote.
+- **Survivor.** The player picks a man or a woman next to the disaster (`createGame({ gender })`,
+  stored in `state.character`). It changes the avatar only: the pages are the same for both.
 
 ## The end
 

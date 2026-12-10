@@ -53,6 +53,9 @@ browser is asked to keep the storage persistent (`navigator.storage.persist()`).
 the journal existed loads with an empty journal; its first page is written on the next third day
 of the calendar and covers the days from loading. A new game always starts with a blank journal.
 
+**Survivor in older saves.** `state.character` (the survivor's gender) is optional too. A game
+saved before it existed loads as a man.
+
 **Migration.** Versions before this one kept a single save in IndexedDB `saves/current` (or
 localStorage `shelter-survival:current`). It is imported as a session and left where it was. If it
 cannot be read yet it is tried again on the next start, and a game already imported (same scenario

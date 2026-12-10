@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ExpeditionOutcome } from '../../types/config.types.ts';
 import type { SimulationContent, SimulationState } from '../../types/simulation.types.ts';
-import { journalEntries, journalOf, writeReflection } from '../journal.ts';
+import { abandonJournal, journalEntries, journalOf, writeReflection } from '../journal.ts';
 import { deserializeGame, serializeGame } from '../SaveSerializer.ts';
-import { advance, goOutside, replay } from '../SimulationEngine.ts';
+import { advance, createGame, goOutside, replay } from '../SimulationEngine.ts';
 import { getTimeInfo } from '../TimeEngine.ts';
 import { defaultContent, newGame, quietContent, run } from './helpers.ts';
 
@@ -216,5 +216,58 @@ describe('Personal journal', () => {
         expect(text).toMatch(/\b(I|me|my)\b/);
       }
     }
+  });
+
+  it('ends with a last page when the survivor is rescued at the hatch', () => {
+    const short = quietContent((c) => {
+      c.scenario.durationDays = 5;
+    });
+    const s = run(newGame(undefined, {}, short), 6 * 24, short);
+    expect(s.status).toBe('survived');
+    const last = journalEntries(s).at(-1);
+    expect(last).toMatchObject({ ending: 'survived', title: 'Out of the shelter', toDay: 5 });
+    expect(last?.fromDay).toBe(4);
+    expect(last?.paragraphs.join(' ')).toMatch(/five days underground/i);
+    expect(journalEntries(s).filter((e) => e.ending)).toHaveLength(1);
+  });
+
+  it('ends with a last page when a trip outside ends in a rescue', () => {
+    const rescue = quietContent((c) => {
+      for (const key of Object.keys(c.config.expedition.weights) as ExpeditionOutcome[])
+        c.config.expedition.weights[key] = key === 'rescued' ? 1e6 : 0;
+      c.config.expedition.rescuePerDay = 0;
+    });
+    let s = untilPage(newGame(undefined, {}, rescue), rescue);
+    s = goOutside(run(s, 12, rescue), rescue);
+    s = run(s, 24, rescue);
+    expect(s.status).toBe('rescued');
+    const last = journalEntries(s).at(-1);
+    expect(last).toMatchObject({ ending: 'rescued', title: 'Rescued', period: 1 });
+    expect(last?.moments.map((m) => m.eventId)).toContain('expedition-rescued');
+  });
+
+  it('ends with a last page when the player abandons the game, only once', () => {
+    const s = run(untilPage(newGame(undefined, {}, content), content), 30, content);
+    const left = abandonJournal(s, content);
+    const last = journalEntries(left).at(-1);
+    expect(last).toMatchObject({ ending: 'abandoned', title: 'The last page', period: 1 });
+    expect(last?.fromDay).toBe(4);
+    expect(last?.toDay).toBe(getTimeInfo(s.tick - 1, content.scenario).dayNumber);
+    expect(abandonJournal(left, content)).toBe(left);
+    expect(journalEntries(s)).toHaveLength(1); // Not mutated.
+    // A finished game is not abandoned.
+    expect(abandonJournal({ ...s, status: 'deceased' }, content).journal).toBe(s.journal);
+    // No regular page after the last one.
+    expect(journalEntries(run(left, 6 * 24, content)).at(-1)?.ending).toBe('abandoned');
+  });
+
+  it('records the survivor chosen at the start, a man by default', () => {
+    const woman = createGame({ seed: 3, purchased: [], gender: 'female' }, content);
+    expect(woman.character).toEqual({ gender: 'female' });
+    expect(createGame({ seed: 3, purchased: [] }, content).character).toEqual({ gender: 'male' });
+    // Same rules, same story either way.
+    const pagesOf = (g: SimulationState) => journalEntries(run(g, 7 * 24, content));
+    const man = createGame({ seed: 3, purchased: [], gender: 'male' }, content);
+    expect(pagesOf(woman)).toEqual(pagesOf(man));
   });
 });
