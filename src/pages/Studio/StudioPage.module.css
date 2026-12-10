@@ -980,7 +980,8 @@ button.inboxPick:disabled {
   border-radius: var(--radius-sm);
 }
 
-.layerCanvas img {
+.layerCanvas img,
+.layerCanvas video {
   position: absolute;
   inset: 0;
   width: 100%;

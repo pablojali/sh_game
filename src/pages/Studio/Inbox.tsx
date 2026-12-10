@@ -236,8 +236,16 @@ async function problemWith(request: InboxRequest, file: File): Promise<string | 
   if (file.size > INBOX_MAX_BYTES)
     return `${sizeLabel(file.size)} is over the ${sizeLabel(INBOX_MAX_BYTES)} limit. A shorter clip or a smaller size will do.`;
   if (request.canvas) {
-    const size = await imageSize(file).catch(() => null);
     const { w, h } = request.canvas;
+    if (file.type.startsWith('video/')) {
+      // A video layer may be any size of the whole picture's shape: it is scaled to fit.
+      const size = await videoSize(file).catch(() => null);
+      if (!size) return 'This file does not open as a video here (WebM, MP4 or MOV).';
+      if (Math.abs(size.w / size.h / (w / h) - 1) > 0.02)
+        return `This video is ${String(size.w)}×${String(size.h)}; a layer must have the shape of the whole picture, ${String(w)}×${String(h)} or the same proportions (1920×1072, 1280×714…).`;
+      return null;
+    }
+    const size = await imageSize(file).catch(() => null);
     if (!size) return 'This file does not open as a picture.';
     if (size.w !== w || size.h !== h)
       return `This picture is ${String(size.w)}×${String(size.h)}; a layer must be exactly ${String(w)}×${String(h)}, the size of the whole picture.`;
@@ -457,6 +465,24 @@ function imageSize(file: Blob): Promise<{ w: number; h: number }> {
   });
 }
 
+/** Width and height of a video file. */
+function videoSize(file: Blob): Promise<{ w: number; h: number }> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.onloadedmetadata = () => {
+      resolve({ w: video.videoWidth, h: video.videoHeight });
+      URL.revokeObjectURL(url);
+    };
+    video.onerror = () => {
+      reject(new Error('Not a video'));
+      URL.revokeObjectURL(url);
+    };
+    video.src = url;
+  });
+}
+
 /** The shelter layers that have arrived, stacked in order, each one can be hidden. */
 function LayerStack({ files }: { files: InboxFile[] }) {
   const [hidden, setHidden] = useState<Set<string>>(() => new Set(['shelter-reference']));
@@ -479,7 +505,9 @@ function LayerStack({ files }: { files: InboxFile[] }) {
         style={{ aspectRatio: `${String(SHELTER_CANVAS.w)} / ${String(SHELTER_CANVAS.h)}` }}
       >
         {layers.map(({ request, file }) =>
-          hidden.has(request.id) ? null : (
+          hidden.has(request.id) ? null : /\.(webm|mp4|mov)$/.test(file.name) ? (
+            <video key={request.id} src={rawUrl(file)} autoPlay loop muted playsInline />
+          ) : (
             <img
               key={request.id}
               src={rawUrl(file)}

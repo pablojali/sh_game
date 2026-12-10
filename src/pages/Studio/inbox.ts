@@ -61,11 +61,12 @@ function layer(
   details: string,
   optional = false,
   current?: string,
+  kind: InboxRequest['kind'] = 'picture',
 ): InboxRequest {
   return {
     id: `shelter-${id}`,
     title,
-    kind: 'picture',
+    kind,
     group: SHELTER,
     canvas: SHELTER_CANVAS,
     details,
@@ -185,8 +186,10 @@ export const SHELTER_LAYERS: InboxRequest[] = [
   layer(
     'helicopter',
     'Rescue helicopter',
-    'A rescue helicopter landed on the surface, by the hatch: when you are evacuated.',
+    'A rescue helicopter landed on the surface, by the hatch, its rotors turning: when you are evacuated. A video (WebM with alpha), framed like the layers: the whole picture, transparent except for the helicopter, at 1376×768 or any size of the same shape (1920×1072, 1280×714…). The camera does not move; a few seconds that loop. A still picture is fine too.',
     true,
+    undefined,
+    'picture or video',
   ),
 ];
 
