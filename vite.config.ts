@@ -6,7 +6,13 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import pkg from './package.json' with { type: 'json' };
 import { readFiles } from './functions/api/studio/[[route]]';
-import { INBOX_DIR, readInboxUpload, sameName } from './studio-server/inbox';
+import {
+  INBOX_DIR,
+  INBOX_FILE,
+  INBOX_TYPES,
+  readInboxUpload,
+  sameName,
+} from './studio-server/inbox';
 
 /**
  * Dev server only: the Studio's save endpoint, writing an edited data file back into src/data.
@@ -28,6 +34,21 @@ function studioSave(): Plugin {
         const inbox = fileURLToPath(new URL(`./${INBOX_DIR}/`, import.meta.url));
         if (req.method === 'GET' && req.url === '/info') {
           reply(200, { target: 'disk' });
+          return;
+        }
+        if (req.method === 'GET' && req.url?.startsWith('/inbox/raw?')) {
+          const name = new URLSearchParams(req.url.slice('/inbox/raw?'.length)).get('name') ?? '';
+          if (!INBOX_FILE.test(name)) {
+            reply(400, { error: 'Not an inbox file' });
+            return;
+          }
+          void readFile(join(inbox, name)).then(
+            (bytes) => {
+              res.setHeader('content-type', INBOX_TYPES[name.split('.').pop() ?? ''] ?? '');
+              res.end(bytes);
+            },
+            () => reply(404, { error: 'Not found' }),
+          );
           return;
         }
         if (req.method === 'GET' && req.url === '/inbox') {

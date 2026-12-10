@@ -20,6 +20,7 @@ function mockFetch({ moves = 0 } = {}) {
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     calls.push({ url, ...(init ? { init } : {}) });
     const method = init?.method ?? 'GET';
+    if (url.includes('/contents/inbox/')) return new Response('PNGDATA');
     if (url.includes('/contents/inbox?'))
       return Response.json([
         { name: 'README.md', size: 300, sha: 'r', type: 'file' },
@@ -374,5 +375,29 @@ describe('studio inbox', () => {
     expect((await upload({ name: '../src/x', base64: png })).status).toBe(400);
     expect((await upload({ name: 'Woman Walk', base64: png })).status).toBe(400);
     expect(posted('/git/trees')).toEqual([]);
+  });
+
+  it('serves an uploaded file back to the studio, raw', async () => {
+    mockFetch();
+    const res = await save({
+      request: req('/api/studio/inbox/raw?name=shelter-base.png&v=x', {
+        cookie: await newSession(KEY),
+      }),
+      env,
+      params: { route: ['inbox', 'raw'] },
+    });
+    expect(res.headers.get('content-type')).toBe('image/png');
+    expect(await res.text()).toBe('PNGDATA');
+    const get = calls.find((c) => c.url.includes('/contents/inbox/'));
+    expect(get?.url).toBe(
+      'https://api.github.com/repos/owner/repo/contents/inbox/shelter-base.png?ref=main',
+    );
+    expect(new Headers(get?.init?.headers).get('accept')).toBe('application/vnd.github.raw');
+    const bad = await save({
+      request: req('/api/studio/inbox/raw?name=../.env', { cookie: await newSession(KEY) }),
+      env,
+      params: { route: ['inbox', 'raw'] },
+    });
+    expect(bad.status).toBe(400);
   });
 });

@@ -46,3 +46,16 @@ export function readInboxUpload(body: unknown): { name: string; base64: string; 
 /** The inbox files with this name and another extension: an upload replaces them. */
 export const sameName = (file: string, name: string) =>
   file.slice(0, file.lastIndexOf('.')) === name;
+
+/** A file in the inbox, as listed (name and extension), and the type it is served with. */
+export const INBOX_FILE = /^[a-z0-9-]{1,40}\.(png|jpg|webp|gif|webm|mp4|mov)$/;
+
+export const INBOX_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  webm: 'video/webm',
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+};
