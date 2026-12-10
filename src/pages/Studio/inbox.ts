@@ -11,6 +11,8 @@ export interface InboxRequest {
   /** What to upload, in plain words. */
   details: string;
   optional?: boolean;
+  /** Already in the game: an upload replaces it. */
+  inGame?: boolean;
   /** Heading the request is listed under. */
   group: string;
   /** A layer of a picture: exactly this size, transparent around its part. */
@@ -90,6 +92,46 @@ export const SHELTER_LAYERS: InboxRequest[] = [
 ];
 
 export const INBOX_REQUESTS: InboxRequest[] = [
+  {
+    id: 'man-sleep',
+    title: 'Man · asleep',
+    group: SURVIVOR,
+    kind: 'picture',
+    inGame: true,
+    optional: true,
+    details:
+      'The man lying asleep on his side, head to the left, whole body, transparent background (PNG or WebP).',
+  },
+  {
+    id: 'man-walk',
+    title: 'Man · walking',
+    group: SURVIVOR,
+    kind: 'video',
+    inGame: true,
+    optional: true,
+    details:
+      'The man walking in place, seen from the side and facing left, whole body in frame, transparent background (WebM with alpha), the camera does not move, two steps or more that loop. His standing frame is taken from it.',
+  },
+  {
+    id: 'avatar-man',
+    title: 'Man · portrait',
+    group: SURVIVOR,
+    kind: 'picture',
+    inGame: true,
+    optional: true,
+    details:
+      'The man standing, whole body, transparent background (PNG or WebP). His face is used in the survivor choice.',
+  },
+  {
+    id: 'avatar-woman',
+    title: 'Woman · portrait',
+    group: SURVIVOR,
+    kind: 'picture',
+    inGame: true,
+    optional: true,
+    details:
+      'The woman standing, whole body, transparent background (PNG or WebP). Her face is used in the survivor choice.',
+  },
   {
     id: 'woman-walk',
     title: 'Woman · walking',
