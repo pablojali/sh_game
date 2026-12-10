@@ -16,3 +16,11 @@ export { inLockdown, lockdownDays } from './lockdown.ts';
 export { crankBlocker, lanternCharge, lanternLit, lanternOn, salvageOf } from './salvage.ts';
 export { medicalBlocker } from './HumanEngine.ts';
 export { lateDeparture } from './ExpeditionEngine.ts';
+export {
+  JOURNAL_DAYS,
+  REFLECTION_MAX,
+  journalDateLabel,
+  journalEntries,
+  journalOf,
+  writeReflection,
+} from './journal.ts';

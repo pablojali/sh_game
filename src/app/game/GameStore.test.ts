@@ -172,3 +172,103 @@ describe('GameStore story beats', () => {
     }
   });
 });
+
+describe('GameStore journal', () => {
+  /** A fake animation frame: frames run only when the test calls `frame`. */
+  function frames() {
+    let pending: FrameRequestCallback | null = null;
+    let now = performance.now();
+    globalThis.requestAnimationFrame = (cb) => {
+      pending = cb;
+      return 1;
+    };
+    globalThis.cancelAnimationFrame = () => {
+      pending = null;
+    };
+    return {
+      /** Runs the next frame after `ms` of real time; false if the loop has stopped. */
+      frame(ms: number): boolean {
+        const cb = pending;
+        if (!cb) return false;
+        pending = null;
+        now += ms;
+        cb(now);
+        return true;
+      },
+    };
+  }
+
+  it('opens on its own as the survivor lies down on day 3 and pauses until closed', async () => {
+    const raf = frames();
+    const { open } = setup();
+    const store = open();
+    await store.init();
+    store.startNewGame(5, ['foodLittle', 'waterLittle']);
+    store.finishIntro();
+    store.setSpeed('normal');
+    // Play until something stops the clock; dismiss anything but the journal.
+    for (let i = 0; i < 2000 && !store.getSnapshot().journal; i++) {
+      if (!raf.frame(1000)) store.setSpeed('normal');
+    }
+    const snap = store.getSnapshot();
+    expect(snap.journal).toEqual({ entryId: 'journal-0' });
+    expect(snap.playback.speed).toBe('paused');
+    expect(snap.game?.human.asleep).toBe(true);
+    // Reading costs nothing: no frames run, no hour passes.
+    const tick = snap.game?.tick;
+    expect(raf.frame(60_000)).toBe(false);
+    expect(store.getSnapshot().game?.tick).toBe(tick);
+    // Closing resumes the night where it was.
+    store.closeJournal();
+    expect(store.getSnapshot().journal).toBeNull();
+    expect(store.getSnapshot().playback.speed).toBe('normal');
+    raf.frame(1000);
+    expect(store.getSnapshot().game?.tick).toBeGreaterThan(tick ?? 0);
+  });
+
+  it('opened by the player: pauses, and resumes only what was running', async () => {
+    frames();
+    const { open } = setup();
+    const store = open();
+    await store.init();
+    store.startNewGame(6, []);
+    store.setSpeed('normal');
+    store.openJournal();
+    expect(store.getSnapshot().playback.speed).toBe('paused');
+    store.closeJournal();
+    expect(store.getSnapshot().playback.speed).toBe('normal');
+    // Already paused: it stays paused after reading.
+    store.setSpeed('paused');
+    store.openJournal();
+    store.closeJournal();
+    expect(store.getSnapshot().playback.speed).toBe('paused');
+    // A story popup and the journal together: time waits for both.
+    store.setSpeed('normal');
+    store.holdForStory();
+    store.openJournal();
+    store.releaseStory();
+    expect(store.getSnapshot().playback.speed).toBe('paused');
+    store.closeJournal();
+    expect(store.getSnapshot().playback.speed).toBe('normal');
+  });
+
+  it('saves the player reflection and keeps the pages across reloads', async () => {
+    frames();
+    const { open } = setup();
+    const store = open();
+    await store.init();
+    store.startNewGame(7, ['foodLittle', 'waterLittle']);
+    for (let i = 0; i < 20 && !store.getSnapshot().journal; i++) store.stepDay();
+    expect(store.getSnapshot().journal?.entryId).toBe('journal-0');
+    store.saveJournalEntry('journal-0', 'tired', 'Long night.');
+    store.closeJournal();
+    await store.save();
+    const reloaded = open();
+    await reloaded.init();
+    const entries = reloaded.getSnapshot().game?.journal?.entries ?? [];
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ mood: 'tired', reflection: 'Long night.' });
+    expect(entries[0]?.editedAt).toMatch(/^\d{4}-/);
+    expect(reloaded.getSnapshot().journal).toBeNull();
+  });
+});
