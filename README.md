@@ -217,7 +217,8 @@ only take `src` and `public`. PNG, JPG, WebP, GIF, WebM, MP4 or MOV, up to 15 MB
 of the whole shelter picture, 1376×768, checked before uploading) are stacked in a preview, with a
 switch per layer, to check that they line up. `scripts/shelter-layers.py` turns them into the trimmed WebPs of
 `src/assets/shelter` and prints each one's position for `LAYER` in `ShelterView.tsx`. `scripts/survivor-sprites.py` turns the survivor videos (WebM with alpha) into the sprite strips of
-`src/assets/survivor` (walking, sitting, kneeling to repair) for `SPRITES` in the same file.
+`src/assets/survivor` (walking, sitting, kneeling to repair) for `SPRITES` in the same file, and
+the rescue helicopter video into `src/assets/surface/helicopter.webp`.
 
 How the lock works: `functions/_middleware.ts` runs on every request of the studio site. Without a
 session it shows a key form; the right key sets a signed, HttpOnly session cookie for 30 days

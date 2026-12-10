@@ -14,6 +14,7 @@ import ventilationImg from '@/assets/shelter/ventilation.webp';
 import water_1Img from '@/assets/shelter/water-1.webp';
 import water_2Img from '@/assets/shelter/water-2.webp';
 import water_3Img from '@/assets/shelter/water-3.webp';
+import helicopterImg from '@/assets/surface/helicopter.webp';
 import sleeperFemaleImg from '@/assets/survivor/sleep-female.webp';
 import sleeperImg from '@/assets/survivor/sleep.webp';
 import repairFemaleImg from '@/assets/survivor/repair-female.webp';
@@ -27,7 +28,7 @@ import walkImg from '@/assets/survivor/walk.webp';
 import type { OccupantSpot } from './shelterViewModel';
 import type { ItemStatus, ShelterViewModel } from './shelterViewModel';
 import type { Gender } from '@/types/simulation.types';
-import { personTris, RESCUER, rnd, SOLDIER, HELI, TRUCK, type Outfit, type Pose } from './lowpoly';
+import { personTris, RESCUER, rnd, SOLDIER, TRUCK, type Outfit, type Pose } from './lowpoly';
 import { Tris } from './Tris';
 import styles from './ShelterView.module.css';
 
@@ -267,6 +268,12 @@ export function ShelterView({
   const it = m.items;
   const phase = phaseOf(m.hourOfDay);
   const nightOpacity = phase === 'night' ? 0.8 : phase === 'dusk' ? 0.4 : 0;
+  // Pictures out on the surface darken with the sky.
+  const dimmed: CSSProperties = {
+    filter:
+      phase === 'night' ? 'brightness(0.45)' : phase === 'dusk' ? 'brightness(0.75)' : undefined,
+    transition: 'filter 0.8s',
+  };
   const crackCount = Math.min(CRACKS.length, Math.ceil(Math.max(0, 95 - m.structural) / 10));
   const cold = m.temperatureC < 15 ? Math.min(0.3, (15 - m.temperatureC) / 25) : 0;
   const warm = m.temperatureC > 25 ? Math.min(0.3, (m.temperatureC - 25) / 25) : 0;
@@ -368,7 +375,13 @@ export function ShelterView({
           {m.rescueNearby && m.arrival === 'none' && (
             <g className={styles.heli}>
               <title>Rescue helicopter</title>
-              <Tris tris={HELI} />
+              {/* Flies right to left (the picture faces right), drawn in view units. */}
+              <g
+                transform={`scale(${String(960 / W)}) translate(0 ${String(HELI_FLYING.drop)}) scale(-1 1)`}
+                style={dimmed}
+              >
+                <Sprite strip={HELICOPTER} px={HELI_FLYING.width / HELICOPTER.fw} />
+              </g>
             </g>
           )}
           {m.arrival === 'army' && (
@@ -383,10 +396,7 @@ export function ShelterView({
           )}
           {m.arrival === 'helicopter' && (
             <g>
-              <title>Rescue helicopter landed</title>
-              <g transform="translate(330 92) scale(1.3)">
-                <Tris tris={HELI} />
-              </g>
+              <title>Rescuer at the hatch</title>
               <Figure outfit={RESCUER} x={250} y={108} scale={0.34} seed={13} />
             </g>
           )}
@@ -512,6 +522,17 @@ export function ShelterView({
             </g>
           )}
         </g>
+
+        {/* Landed: in front of the surface kit, nearer than it (there is no room beside it). */}
+        {m.arrival === 'helicopter' && (
+          <g
+            transform={`translate(${String(HELI_LANDED.x)} ${String(HELI_LANDED.y)})`}
+            style={dimmed}
+          >
+            <title>Rescue helicopter landed</title>
+            <Sprite strip={HELICOPTER} px={HELI_LANDED.width / HELICOPTER.fw} />
+          </g>
+        )}
 
         <g clipPath="url(#sv-in)" pointerEvents="none">
           {!lit && !preview && (
@@ -661,13 +682,20 @@ const SPRITES: Record<Gender, Record<SpritePose, Strip | null> & { walk: Strip; 
     repair: { href: repairFemaleImg, fw: 169, fh: 262, frames: 20, seconds: 5, alternate: true },
   },
 };
+/** The rescue helicopter, facing right, rotors turning (a strip like the survivor's). */
+const HELICOPTER: Strip = { href: helicopterImg, fw: 360, fh: 133, frames: 12, seconds: 0.5 };
+/** Landed on the ground between the rain collector and the stack, in front of them. */
+const HELI_LANDED = { x: 690, y: GROUND_Y + 4, width: 290 };
+/** Flying over the sky: its width, and how far below the flight line its skids hang. */
+const HELI_FLYING = { width: 210, drop: 38 };
+
 /** Sprite pixels to view units. */
 const PX = FIGURE_H / 320;
 
 /** One sprite strip, its feet at (0, 0), animated through its frames. */
-function Sprite({ strip }: { strip: Strip }) {
-  const w = strip.fw * PX;
-  const h = strip.fh * PX;
+function Sprite({ strip, px = PX }: { strip: Strip; px?: number }) {
+  const w = strip.fw * px;
+  const h = strip.fh * px;
   if (strip.frames === 1) return <image href={strip.href} x={-w / 2} y={-h} width={w} height={h} />;
   // Looping: N jumps over N frames (the last one jumps back to the first). Back and forth: the
   // N frames at both ends included, N − 1 frame widths apart.
