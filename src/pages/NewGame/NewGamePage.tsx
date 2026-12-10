@@ -95,11 +95,7 @@ export function NewGamePage() {
               onClick={() => setSurvivor(g)}
             >
               <span className={styles.avatar}>
-                {SURVIVOR_AVATARS[g] ? (
-                  <img src={SURVIVOR_AVATARS[g]} alt="" />
-                ) : (
-                  <Silhouette gender={g} />
-                )}
+                <img src={SURVIVOR_AVATARS[g]} alt="" />
               </span>
               {SURVIVOR_LABEL[g]}
             </button>
@@ -115,18 +111,5 @@ export function NewGamePage() {
         </Button>
       </footer>
     </div>
-  );
-}
-
-/** Placeholder portrait until the survivor pictures are in. */
-function Silhouette({ gender }: { gender: Gender }) {
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <circle cx="24" cy="17" r="9" fill="currentColor" />
-      {gender === 'female' && (
-        <path d="M14 20c0-10 4-14 10-14s10 4 10 14l-3 6H17z" fill="currentColor" />
-      )}
-      <path d="M8 46c0-10 7-16 16-16s16 6 16 16z" fill="currentColor" />
-    </svg>
   );
 }
