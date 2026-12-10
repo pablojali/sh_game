@@ -165,7 +165,11 @@ function InboxItem({
       <header>
         <h2>{request.title}</h2>
         <span className={styles.inboxKind}>{request.kind}</span>
-        {request.optional && <span className={styles.inboxKind}>optional</span>}
+        {request.inGame ? (
+          <span className={styles.inboxKind}>in the game</span>
+        ) : (
+          request.optional && <span className={styles.inboxKind}>optional</span>
+        )}
       </header>
       <p className={styles.muted}>{request.details}</p>
       {(preview ?? received) && (
@@ -192,6 +196,8 @@ function InboxItem({
           </>
         ) : free ? (
           ''
+        ) : request.inGame ? (
+          'In the game · upload a new one to replace it'
         ) : (
           'Waiting for it'
         )}
