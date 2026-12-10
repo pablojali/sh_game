@@ -50,13 +50,15 @@ const C = {
 
 /** Where the surface is (the survivor's feet up there) and where the floor is (feet inside). */
 const GROUND_Y = 152;
-const FLOOR = 640;
+const FLOOR = 652;
 /** The room: walls, ceiling and floor of the shelter. */
 const IN = { x: 100, y: 288, w: 1200, h: 366 };
 /** How much of the sky the compact view trims (it keeps anything on the surface). */
 const SKY_CROP = 60;
-/** Below this the picture is only earth: what is mirrored under it when the panel is taller. */
-const EARTH_FROM = 690;
+/** The colour along the bottom of the picture: the earth carries on in it below the picture. */
+const EARTH_BOTTOM = '#1b1112';
+/** How far up from the bottom the picture fades into that colour. */
+const EARTH_FEATHER = 40;
 /** The colour along the top of the sky picture: the sky carries on in it above the picture. */
 const SKY_TOP = '#a0d4f4';
 /** How far down the sky picture fades in from that colour. */
@@ -304,9 +306,10 @@ export function ShelterView({
           <stop offset="0" stopColor={SKY_TOP} stopOpacity="1" />
           <stop offset="1" stopColor={SKY_TOP} stopOpacity="0" />
         </linearGradient>
-        <clipPath id="sv-earth">
-          <rect x="0" y={EARTH_FROM} width={W} height={H - EARTH_FROM} />
-        </clipPath>
+        <linearGradient id="sv-earth-feather" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={EARTH_BOTTOM} stopOpacity="0" />
+          <stop offset="1" stopColor={EARTH_BOTTOM} stopOpacity="1" />
+        </linearGradient>
         <clipPath id="sv-in">
           <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} />
         </clipPath>
@@ -314,13 +317,10 @@ export function ShelterView({
 
       {/* Bleed: when the panel is not the picture's shape, the picture carries on past its edges
           (meet keeps the whole picture in view; what lies outside the viewBox still shows inside
-          the panel): plain sky above, which the sky picture fades into, and the earth mirrored
-          below. */}
-      <rect x={-W} y={-H} width={W * 3} height={H * 3} fill="#1d1211" />
+          the panel): plain sky above, which the sky picture fades into, and plain earth below, which
+          the bottom of the picture fades into (no mirrored copies). */}
+      <rect x={-W} y={-H} width={W * 3} height={H * 3} fill={EARTH_BOTTOM} />
       <rect x={-W} y={-H} width={W * 3} height={H + GROUND_Y} fill={SKY_TOP} />
-      <g transform={`translate(0 ${String(2 * H)}) scale(1 -1)`} clipPath="url(#sv-earth)">
-        <Layer id="base" />
-      </g>
       {/* Sky: the one picture, darkened at night and warmed at dusk, with stars at night */}
       <Layer id="sky-day" />
       <rect x={-W} y="0" width={W * 3} height={SKY_FEATHER} fill="url(#sv-sky-feather)" />
@@ -400,6 +400,13 @@ export function ShelterView({
         {/* The shelter: dark, and lit over it while the lights are on */}
         <Layer id="base" />
         <Layer id="lit" opacity={lit ? 1 : 0} className={styles.fade} />
+        <rect
+          x={-W}
+          y={H - EARTH_FEATHER}
+          width={W * 3}
+          height={EARTH_FEATHER}
+          fill="url(#sv-earth-feather)"
+        />
 
         <g style={kit}>
           <Item status={it.solarPanels} preview={preview} label="Solar panels" mark={MARK.solar}>
@@ -621,7 +628,7 @@ const OFF_SCREEN = { x: -80, y: GROUND_Y };
  */
 const FIGURE_H = 205;
 /** Size of the survivor inside the shelter (the sprites are drawn at FIGURE_H). */
-const PERSON_SCALE = 1.3;
+const PERSON_SCALE = 1.235;
 
 /**
  * A sprite strip (scripts/survivor-sprites.py): `frames` frames of fw×fh pixels side by side,
