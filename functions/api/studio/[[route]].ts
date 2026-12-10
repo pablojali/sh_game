@@ -1,5 +1,11 @@
 import { signedIn } from '../../../studio-server/auth';
-import { INBOX_DIR, readInboxUpload, sameName } from '../../../studio-server/inbox';
+import {
+  INBOX_DIR,
+  INBOX_FILE,
+  INBOX_TYPES,
+  readInboxUpload,
+  sameName,
+} from '../../../studio-server/inbox';
 
 /**
  * Cloudflare Pages Function for the private studio site: `GET /api/studio/info`,
@@ -75,6 +81,22 @@ export async function onRequest({ request, env, params }: Context): Promise<Resp
     return 'error' in files ? json(502, files) : json(200, { files });
   }
   if (route === 'inbox' && request.method === 'POST') return toInbox(request, gh, repo, branch);
+  if (route === 'inbox/raw' && request.method === 'GET') {
+    // One uploaded file, for the studio's previews (the inbox is not served by the site).
+    const name = new URL(request.url).searchParams.get('name') ?? '';
+    if (!INBOX_FILE.test(name)) return json(400, { error: 'Not an inbox file' });
+    const res = await gh(
+      `https://api.github.com/repos/${repo}/contents/${INBOX_DIR}/${name}?ref=${encodeURIComponent(branch)}`,
+      { accept: 'application/vnd.github.raw' },
+    );
+    if (!res.ok) return json(res.status === 404 ? 404 : 502, { error: await describe(res) });
+    return new Response(res.body, {
+      headers: {
+        'content-type': INBOX_TYPES[name.split('.').pop() ?? ''] ?? 'application/octet-stream',
+        'cache-control': 'private, no-store',
+      },
+    });
+  }
   if (route !== 'save' || request.method !== 'POST') return json(404, { error: 'Not found' });
 
   let files: { path: string; text: string }[];
@@ -339,11 +361,15 @@ function github(token: string) {
     'x-github-api-version': '2022-11-28',
     'user-agent': 'shelter-studio (Cloudflare Pages Function)',
   };
-  return async (url: string, init: { method?: string; body?: string } = {}): Promise<Response> => {
+  return async (
+    url: string,
+    { accept, ...init }: { method?: string; body?: string; accept?: string } = {},
+  ): Promise<Response> => {
+    const base = accept ? { ...headers, accept } : headers;
     const go = () =>
       fetch(url, {
         ...init,
-        headers: init.body ? { ...headers, 'content-type': 'application/json' } : headers,
+        headers: init.body ? { ...base, 'content-type': 'application/json' } : base,
       });
     try {
       const res = await go();

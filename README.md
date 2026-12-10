@@ -209,7 +209,10 @@ two places only:
 (listed in `src/pages/Studio/inbox.ts`), each with an upload button. Files are kept as they are in
 `inbox/` at the root of the repository (written to disk on the dev server, committed to `main` on
 the studio site); nothing there ships, since the builds only take `src` and `public`. PNG, JPG,
-WebP, GIF, WebM, MP4 or MOV, up to 15 MB; uploading again replaces the file.
+WebP, GIF, WebM, MP4 or MOV, up to 15 MB; uploading again replaces the file. Uploads show their preview
+(read back through `/api/studio/inbox/raw`), and the **shelter layers** (transparent PNGs the size
+of the whole shelter picture, 1376×768, checked before uploading) are stacked in a preview, with a
+switch per layer, to check that they line up.
 
 How the lock works: `functions/_middleware.ts` runs on every request of the studio site. Without a
 session it shows a key form; the right key sets a signed, HttpOnly session cookie for 30 days

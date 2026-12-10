@@ -818,8 +818,10 @@
 
 .inboxPreview img,
 .inboxPreview video {
-  max-width: 100%;
-  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
 }
 
 .inboxPick {
@@ -849,4 +851,64 @@
 .inboxOthers {
   margin: 0;
   padding-left: var(--space-4);
+}
+
+.inboxGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.inboxGroup > h2 {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-lg);
+}
+
+.inboxGroup > p {
+  max-width: 70ch;
+  margin: 0;
+}
+
+.layerStack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.layerCanvas {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: repeating-conic-gradient(#2a2d33 0% 25%, #1f2227 0% 50%) 0 0 / 16px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.layerCanvas img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.layerCanvas img[data-reference='yes'] {
+  opacity: 0.5;
+}
+
+.layerList {
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.layerList li {
+  padding: 2px 0;
+}
+
+@media (width < 900px) {
+  .layerStack {
+    grid-template-columns: 1fr;
+  }
 }
