@@ -65,20 +65,7 @@
         "label": "Intense"
       }
     ],
-    "sleep": [
-      {
-        "value": "low",
-        "label": "6 h"
-      },
-      {
-        "value": "normal",
-        "label": "8 h"
-      },
-      {
-        "value": "high",
-        "label": "10 h"
-      }
-    ],
+    "sleep": [],
     "heating": [
       {
         "value": "off",
