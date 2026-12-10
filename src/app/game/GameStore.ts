@@ -12,10 +12,12 @@ import {
   takeMedicalUnit,
   crankLantern,
   ticksForElapsed,
+  writeReflection,
   type PlaybackSpeed,
   type PlaybackState,
 } from '@/engine';
 import type { EquipmentId } from '@/types/shelter.types';
+import type { JournalMood } from '@/types/journal.types';
 import type { DailyDecisions, SimulationContent, SimulationState } from '@/types/simulation.types';
 import type { GameSaves } from '@/app/persistence/gameSaves';
 import { summarize } from '@/app/persistence/summary';
@@ -33,7 +35,12 @@ export interface GameSnapshot {
   lastSavedTick: number | null;
   /** A new game was just started: its opening sequence has not been shown yet. */
   introPending: boolean;
+  /** The journal is open, on this page (null: the latest). Time stands still meanwhile. */
+  journal: { entryId: string | null } | null;
 }
+
+/** What holds playback still: story popups, or the journal. */
+type Hold = 'story' | 'journal';
 
 type Listener = () => void;
 
@@ -57,9 +64,11 @@ export class GameStore {
     saveError: null,
     lastSavedTick: null,
     introPending: false,
+    journal: null,
   };
-  /** Speed to return to once the story popups that interrupted playback are dismissed. */
+  /** Speed to return to once everything holding playback (popups, the journal) is closed. */
   #resumeSpeed: PlaybackSpeed | null = null;
+  #holds = new Set<Hold>();
   #frame: number | null = null;
   #lastFrameTime = 0;
   #saving: Promise<void> = Promise.resolve();
@@ -104,7 +113,7 @@ export class GameStore {
    */
   async reload(): Promise<void> {
     this.#stopLoop();
-    this.#resumeSpeed = null;
+    this.#clearHolds();
     await this.#saving;
     await this.#load();
   }
@@ -133,6 +142,7 @@ export class GameStore {
       pauseReason: null,
       introPending: false,
       storageBlocked: false,
+      journal: null,
     };
     if (!saved) {
       this.#set({ ...base, ready: true, game: null, lastSavedTick: null, saveError: null });
@@ -167,8 +177,14 @@ export class GameStore {
   startNewGame(seed: number, purchased: EquipmentId[]): void {
     this.#stopLoop();
     const game = createGame({ seed, purchased }, this.#content);
-    this.#resumeSpeed = null;
-    this.#set({ game, playback: INITIAL_PLAYBACK, pauseReason: null, introPending: true });
+    this.#clearHolds();
+    this.#set({
+      game,
+      playback: INITIAL_PLAYBACK,
+      pauseReason: null,
+      introPending: true,
+      journal: null,
+    });
     // The previous game stays saved as it was; this one gets its own session.
     this.#saving = this.#saving.then(() => this.#storage.begin());
     void this.save();
@@ -180,7 +196,7 @@ export class GameStore {
    */
   async abandonGame(): Promise<void> {
     this.#stopLoop();
-    this.#resumeSpeed = null;
+    this.#clearHolds();
     const game = this.#snapshot.game;
     // A finished game keeps its outcome; only one still running is recorded as abandoned.
     if (game?.status === 'running') {
@@ -196,6 +212,7 @@ export class GameStore {
       pauseReason: null,
       lastSavedTick: null,
       introPending: false,
+      journal: null,
     });
     await this.#saving;
   }
@@ -206,6 +223,43 @@ export class GameStore {
 
   /** A story popup opened: pause, remembering the speed to resume at. */
   holdForStory(): void {
+    this.#hold('story');
+  }
+
+  /** Every story popup was dismissed: resume if playback was running when they arrived. */
+  releaseStory(): void {
+    this.#release('story');
+  }
+
+  /**
+   * Opens the journal (on a page, or the latest). The clock stops while it is open: nothing is
+   * simulated, so reading costs no food, water or power.
+   */
+  openJournal(entryId: string | null = null): void {
+    if (!this.#snapshot.game) return;
+    this.#hold('journal');
+    this.#set({ journal: { entryId } });
+  }
+
+  /** Closes the journal; time resumes as it was (sleep goes on, if a page interrupted it). */
+  closeJournal(): void {
+    if (!this.#snapshot.journal) return;
+    this.#set({ journal: null });
+    this.#release('journal');
+  }
+
+  /** Saves the player's mood and reflection on a journal page. */
+  saveJournalEntry(entryId: string, mood: JournalMood | null, reflection: string): void {
+    const game = this.#snapshot.game;
+    if (!game) return;
+    this.#set({
+      game: writeReflection(game, entryId, mood, reflection, new Date().toISOString()),
+    });
+    void this.save();
+  }
+
+  #hold(reason: Hold): void {
+    this.#holds.add(reason);
     const speed = this.#snapshot.playback.speed;
     if (speed === 'paused') return;
     this.#resumeSpeed = speed;
@@ -213,11 +267,18 @@ export class GameStore {
     this.#set({ playback: { speed: 'paused', accumulatorMs: 0 } });
   }
 
-  /** Every story popup was dismissed: resume if playback was running when they arrived. */
-  releaseStory(): void {
+  /** Resumes once nothing holds playback any more, if it was running when the first hold came. */
+  #release(reason: Hold): void {
+    this.#holds.delete(reason);
+    if (this.#holds.size > 0) return;
     const speed = this.#resumeSpeed;
     this.#resumeSpeed = null;
     if (speed && this.#snapshot.game?.status === 'running') this.setSpeed(speed);
+  }
+
+  #clearHolds(): void {
+    this.#holds.clear();
+    this.#resumeSpeed = null;
   }
 
   // --- Player actions --------------------------------------------------------------------------
@@ -269,17 +330,18 @@ export class GameStore {
   }
 
   stepHour(): void {
-    this.#resumeSpeed = null;
+    this.#clearHolds();
     this.#applyAdvance((g) => advanceHour(g, this.#content, { stopOnCritical: true }));
   }
 
   stepDay(): void {
-    this.#resumeSpeed = null;
+    this.#clearHolds();
     this.#applyAdvance((g) => advanceDay(g, this.#content, { stopOnCritical: true }));
   }
 
   setSpeed(speed: PlaybackSpeed): void {
-    this.#resumeSpeed = null;
+    // The player (or the last closed popup) takes control: nothing is held any more.
+    this.#clearHolds();
     if (!this.#snapshot.game || this.#snapshot.game.status !== 'running') speed = 'paused';
     this.#set({ playback: { speed, accumulatorMs: 0 }, pauseReason: null });
     if (speed === 'paused') {
@@ -312,6 +374,13 @@ export class GameStore {
     const game = this.#snapshot.game;
     if (!game || game.status !== 'running') return;
     const result = fn(game);
+    if (result.interruptedBy === 'journal') {
+      // Lying down on a third day: a new page. Read it before sleep goes on.
+      this.#set({ game: result.state });
+      this.openJournal(result.state.journal?.entries.at(-1)?.id ?? null);
+      void this.save();
+      return;
+    }
     const crossedDay = Math.floor(result.state.tick / 24) !== Math.floor(game.tick / 24);
     const patch: Partial<GameSnapshot> = { game: result.state };
     if (result.interruptedBy) {

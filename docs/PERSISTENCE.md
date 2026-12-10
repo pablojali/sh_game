@@ -37,7 +37,7 @@ their games backed up and can continue on another device. The cloud never blocks
   `accountId` (null while anonymous) and the last linked account (to warn before linking another).
 - **Session** (`sessions/<uuid>`), one per game: the engine save (`SaveSerializer`, the complete
   simulation state: scenario, day, survivor, shelter, inventory and resources, trips, events,
-  decisions), a summary (scenario, difficulty, status, day, health, trips), the **previous save as
+  decisions, the personal journal with the player's moods and reflections), a summary (scenario, difficulty, status, day, health, trips), the **previous save as
   a backup**, a local `version` (+1 on every save), the `cloudVersion` last confirmed by the cloud,
   a `syncStatus` (`local` · `pending` · `synced` · `error`), `updatedAt`, `deviceId` and, for a copy
   kept after a conflict, `conflictOf`.
@@ -48,6 +48,10 @@ Safeguards: each save is one transaction (the session and the current pointer to
 nothing); a save that cannot be read falls back to the backup; a save is never written over a
 version the writer did not see (it goes to a copy); finished and abandoned games stay saved; the
 browser is asked to keep the storage persistent (`navigator.storage.persist()`).
+
+**Journal in older saves.** `state.journal` is optional (same save schema). A game saved before
+the journal existed loads with an empty journal; its first page is written on the next third day
+of the calendar and covers the days from loading. A new game always starts with a blank journal.
 
 **Migration.** Versions before this one kept a single save in IndexedDB `saves/current` (or
 localStorage `shelter-survival:current`). It is imported as a session and left where it was. If it

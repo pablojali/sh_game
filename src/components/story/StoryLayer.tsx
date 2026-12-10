@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/app/game/gameContext';
+import type { GameSnapshot } from '@/app/game/GameStore';
 import { Button } from '@/components/common/Button';
+import { JournalDialog } from '@/components/journal/JournalDialog';
 import { introByScenario } from '@/data/content';
 import { lockdownDays } from '@/engine';
 import type { EventLogEntry } from '@/types/event.types';
@@ -19,15 +21,18 @@ const DEPARTURE_MS = 3000;
 /**
  * Story popups over the game: the opening sequence of a new game, then radio messages and trips
  * outside as they happen. Playback pauses while a popup is open and resumes when the last closes.
+ * The journal opens after any popups of the same hour.
  */
 export function StoryLayer({
   game,
   content,
   introPending,
+  journal,
 }: {
   game: SimulationState;
   content: SimulationContent;
   introPending: boolean;
+  journal: GameSnapshot['journal'];
 }) {
   const store = useGameStore();
   const seen = useRef({ seed: game.seed, seq: lastSeq(game) });
@@ -87,6 +92,7 @@ export function StoryLayer({
       {!story && game.expedition && game.status === 'running' && (
         <TripScreen key={game.expedition.departedTick} game={game} />
       )}
+      {!story && journal && <JournalDialog game={game} entryId={journal.entryId} />}
       {story && (
         <StoryDialog
           {...dialogProps}

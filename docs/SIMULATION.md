@@ -197,6 +197,34 @@ log entry without a story popup comes up as a small toast with an exclamation ma
 over the shelter view, up to four, gone after 6 s). Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
 same sweeps and drops happen; you just have to be lucky to be outside at the right time.
 
+## Personal journal (`journal.ts`, `components/journal/`)
+
+Every third survival day (days 3, 6, 9…), in the hour the survivor lies down to sleep, a page is
+written about the days since the last one. Same rule in every scenario and difficulty, and the
+narrative is first person with no gendered words, so it fits any character. A night outside or
+awake only delays the page to the next sleep; the following page stays on the calendar.
+
+- **From real events.** The page reads the event log of its period (copied into the page as
+  `moments`, so it outlives the trimmed log) and the survivor's state: the quake and aftershocks,
+  trips out and what they brought back, injuries, illness and treatment, shortages, breakdowns and
+  repairs, outages, important radio news (lockdown lifted, rescue team, supply drop, bulletins;
+  chatter, weather and routine reports are left out). The four most important beats are told,
+  hard news first, then a summary of the survivor (condition, change over the three days, food
+  and water left) and a closing thought from what lies ahead (thirst, a coming rescue team, the
+  lockdown, the days to go). A quiet period gets a short page about the routine.
+- **Deterministic.** Wording is picked by hashes of the seed and the page number; replays and
+  reloads write the same pages. The next period (`journal.sinceTick`, `fromDay`, `dueDay`) is
+  part of the saved state, so a page is written exactly once, whatever the player saves, reloads
+  or does in the night.
+- **The player's part.** Each page takes an optional mood (hopeful, concerned, tired, determined,
+  fearful, calm) and a reflection of up to 1,000 characters, editable at any time
+  (`writeReflection`; not a simulation decision, so not in `decisionHistory`).
+- **Time.** On the game screen a new page stops playback (`advance(..., { stopOnCritical })`
+  returns `interruptedBy: 'journal'`) and the journal opens after any popups of the same hour.
+  Nothing is simulated while it is open; closing it resumes the night at the previous speed. The
+  book button in the status bar opens it any time (the count is the number of pages), and the end
+  screen offers it to read the whole story.
+
 ## The end
 
 The game ends one of three ways. Alive at the end of the last hour of the scenario (day 60 for the

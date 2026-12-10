@@ -1,6 +1,7 @@
 import { clockView, type PlaybackSpeed } from '@/engine';
 import type { GameSnapshot } from '@/app/game/GameStore';
 import { useGameStore } from '@/app/game/gameContext';
+import { Icon } from '@/components/icons/Icon';
 import styles from './StatusBar.module.css';
 
 const tri = (x: number) => `M${x} 3 L${x + 7} 8 L${x} 13 Z`;
@@ -27,6 +28,7 @@ export function StatusBar({ snapshot }: { snapshot: GameSnapshot }) {
   if (!game) return null;
   const clock = clockView(game, store.content);
   const running = game.status === 'running';
+  const pages = game.journal?.entries.length ?? 0;
 
   return (
     <header className={styles.bar}>
@@ -76,6 +78,16 @@ export function StatusBar({ snapshot }: { snapshot: GameSnapshot }) {
           title="Advance to next day"
         >
           +1d
+        </button>
+        <button
+          type="button"
+          className={styles.journal}
+          onClick={() => store.openJournal()}
+          title="Personal journal (time stops while it is open)"
+          aria-label={`Personal journal, ${String(pages)} page${pages === 1 ? '' : 's'}`}
+        >
+          <Icon name="book" size={18} />
+          <span>{pages}</span>
         </button>
       </div>
       {snapshot.pauseReason && <p className={styles.notice}>{snapshot.pauseReason}</p>}

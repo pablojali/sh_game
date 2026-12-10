@@ -31,6 +31,7 @@ import {
   resolveIllness,
   stepHuman,
 } from './HumanEngine.ts';
+import { maybeWriteJournal, newJournal } from './journal.ts';
 import { lockdownDays } from './lockdown.ts';
 import { appendLog, type LogDraft } from './log.ts';
 import { crank, crankBlocker, drainLantern } from './salvage.ts';
@@ -160,6 +161,7 @@ export function createGame(options: NewGameOptions, content: SimulationContent):
   draft.rngState = rng.state;
   clampResources(draft, content);
   appendLog(draft, logs, config.events.logLimit);
+  draft.journal = newJournal(draft);
   return draft;
 }
 
@@ -331,6 +333,7 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
   const res = draft.resources;
   const human = draft.human;
   const decisions = draft.decisions;
+  const wasAsleep = human.asleep;
 
   // 1. Day rollover.
   if (time.isDayStart) {
@@ -446,11 +449,13 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
 
   draft.rngState = rng.state;
   appendLog(draft, logs, config.events.logLimit);
+  // Lying down to sleep on every third day: a page of the journal, from this period's log.
+  maybeWriteJournal(draft, content, time, wasAsleep);
   draft.tick += 1;
 }
 
 export interface AdvanceOptions {
-  /** Stop after an hour that logged a critical event or a trip outside. */
+  /** Stop after an hour that logged a critical event or a trip outside, or wrote a journal page. */
   stopOnCritical?: boolean;
 }
 
@@ -474,10 +479,15 @@ export function advance(
 
   while (processed < hours) {
     const seqBefore = draft.nextEventSeq;
+    const pagesBefore = draft.journal?.entries.length ?? 0;
     simulateHour(draft, content);
     processed += 1;
     if (draft.status !== 'running') {
       interruptedBy = 'game-over';
+      break;
+    }
+    if (options.stopOnCritical && (draft.journal?.entries.length ?? 0) > pagesBefore) {
+      interruptedBy = 'journal';
       break;
     }
     if (

@@ -3,6 +3,7 @@ import type { EquipmentDefinition, EquipmentId, ShelterState } from './shelter.t
 import type { ResourceState } from './resource.types.ts';
 import type { EventDefinition, EventLogEntry } from './event.types.ts';
 import type { ScenarioDefinition, SimulationConfig } from './config.types.ts';
+import type { JournalState } from './journal.types.ts';
 import type { SpeakerId } from './story.types.ts';
 
 export type HeatingLevel = 'off' | 'low' | 'medium' | 'high';
@@ -124,6 +125,8 @@ export interface SimulationState {
     aftershocks: number;
     lastAftershockTick: number | null;
   };
+  /** The personal journal: a page every third day. Absent in saves from before it existed. */
+  journal?: JournalState;
 }
 
 /** All static content the engine runs on. Swap it to change scenario or tuning. */
@@ -180,6 +183,6 @@ export interface RadioScript {
 export interface AdvanceResult {
   state: SimulationState;
   hoursProcessed: number;
-  /** Set when advancement stopped early (critical event or game over). */
-  interruptedBy: 'critical-event' | 'game-over' | null;
+  /** Set when advancement stopped early (critical event, a journal page, or game over). */
+  interruptedBy: 'critical-event' | 'journal' | 'game-over' | null;
 }

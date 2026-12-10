@@ -104,7 +104,14 @@ export function GamePage() {
                       : `Died on day ${lastDay} from ${game.human.causeOfDeath ?? 'deteriorating health'}.`}
                 </p>
                 <p className={styles.meta}>Seed {game.seed}</p>
-                <Button onClick={() => void newGame()}>New game</Button>
+                <div className={styles.overActions}>
+                  {(game.journal?.entries.length ?? 0) > 0 && (
+                    <Button variant="ghost" onClick={() => store.openJournal()}>
+                      Read your journal
+                    </Button>
+                  )}
+                  <Button onClick={() => void newGame()}>New game</Button>
+                </div>
                 {offerAccount && (
                   <p className={styles.offer}>
                     <Link to={ROUTES.account}>{ACCOUNT_PITCH}</Link>
@@ -174,7 +181,12 @@ export function GamePage() {
         )}
       </footer>
 
-      <StoryLayer game={game} content={content} introPending={snapshot.introPending} />
+      <StoryLayer
+        game={game}
+        content={content}
+        introPending={snapshot.introPending}
+        journal={snapshot.journal}
+      />
     </div>
   );
 }
