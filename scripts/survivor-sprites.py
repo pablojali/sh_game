@@ -1,4 +1,4 @@
-"""Turns the studio's survivor videos (inbox/*.webm, VP9 with alpha) into sprite strips for the
+"""Turns the studio's survivor and helicopter videos (inbox/*.webm, VP9 with alpha) into sprite strips for the
 shelter view (src/assets/survivor): frames side by side, the figure's feet on the bottom edge,
 every frame cut from the same box so the figure does not jump.
 
@@ -69,3 +69,15 @@ for who in ['man', 'woman']:
     if os.path.exists(f'{IN}/{who}-repair.webm'):
         rep = frames(f'{who}-repair')
         strip(f'repair-{g}', pick_ends(rep, 0, 120, 20), round(STAND_H * 0.82))
+
+# The rescue helicopter (facing right), rotors turning: 12 frames in a row close the loop
+# (0.5 s at 24 fps), saved next to the survivor folder, in src/assets/surface.
+if os.path.exists(f'{IN}/helicopter.webm'):
+    heli = frames('helicopter')
+    surface = os.path.join(os.path.dirname(os.path.abspath(OUT)), 'surface')
+    os.makedirs(surface, exist_ok=True)
+    out_dir, OUT = OUT, surface
+    first = heli[0]
+    k = 360 / first.width
+    strip('helicopter', heli[0:12], round(266 * k))
+    OUT = out_dir

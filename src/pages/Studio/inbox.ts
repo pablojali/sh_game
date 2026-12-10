@@ -17,6 +17,7 @@ import shelterVentilation from '@/assets/shelter/ventilation.webp';
 import shelterWater1 from '@/assets/shelter/water-1.webp';
 import shelterWater2 from '@/assets/shelter/water-2.webp';
 import shelterWater3 from '@/assets/shelter/water-3.webp';
+import helicopter from '@/assets/surface/helicopter.webp';
 import manRepair from '@/assets/survivor/repair-male.webp';
 import womanRepair from '@/assets/survivor/repair-female.webp';
 import womanSit from '@/assets/survivor/sit-female.webp';
@@ -302,6 +303,9 @@ export const INBOX_REQUESTS: InboxRequest[] = [
   ...SHELTER_LAYERS,
   {
     id: 'helicopter',
+    current: helicopter,
+    currentFrames: 12,
+    inGame: true,
     title: 'Rescue helicopter',
     group: 'On the surface',
     kind: 'video',
