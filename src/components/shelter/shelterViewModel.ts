@@ -54,6 +54,8 @@ export interface ShelterViewModel {
     spot: OccupantSpot;
     /** Sitting down to a meal at the desk. */
     eating: boolean;
+    /** Kneeling at maintenance work indoors. */
+    repairing: boolean;
   };
   /** Log seq of the latest earthquake or aftershock (0 when none): the view shakes when it changes. */
   quakeSeq: number;
@@ -205,6 +207,12 @@ export function liveShelterModel(
       away,
       spot,
       eating: spot === 'table' && content.config.schedule.mealHours.includes(hour),
+      repairing:
+        !away &&
+        spot !== 'hatch' &&
+        spot !== 'bed' &&
+        game.decisions.maintenanceTarget !== 'none' &&
+        content.config.schedule.maintenanceHours.includes(hour),
     },
     quakeSeq: quake?.seq ?? 0,
   };
@@ -251,6 +259,7 @@ export function previewShelterModel(
       away: false,
       spot: 'table',
       eating: false,
+      repairing: false,
     },
     quakeSeq: 0,
   };

@@ -12,9 +12,15 @@ import sky_dayImg from '@/assets/shelter/sky-day.webp';
 import solar_panelsImg from '@/assets/shelter/solar-panels.webp';
 import ventilationImg from '@/assets/shelter/ventilation.webp';
 import water_2Img from '@/assets/shelter/water-2.webp';
+import water_3Img from '@/assets/shelter/water-3.webp';
 import sleeperFemaleImg from '@/assets/survivor/sleep-female.webp';
 import sleeperImg from '@/assets/survivor/sleep.webp';
+import repairFemaleImg from '@/assets/survivor/repair-female.webp';
+import repairMaleImg from '@/assets/survivor/repair-male.webp';
+import sitMaleImg from '@/assets/survivor/sit-male.webp';
+import standFemaleImg from '@/assets/survivor/stand-female.webp';
 import standImg from '@/assets/survivor/stand.webp';
+import walkFemaleImg from '@/assets/survivor/walk-female.webp';
 import walkImg from '@/assets/survivor/walk.webp';
 import type { OccupantSpot } from './shelterViewModel';
 import type { ItemStatus, ShelterViewModel } from './shelterViewModel';
@@ -75,6 +81,7 @@ const LAYER = {
   radio: { src: radioImg, x: 657, y: 499, w: 50, h: 39 },
   medical: { src: medicalImg, x: 128, y: 590, w: 74, h: 65 },
   'water-2': { src: water_2Img, x: 366, y: 516, w: 172, h: 106 },
+  'water-3': { src: water_3Img, x: 366, y: 516, w: 172, h: 106 },
   'hatch-open': { src: hatch_openImg, x: 142, y: 47, w: 167, h: 110 },
   lantern: { src: lanternImg, x: 660, y: 404, w: 54, h: 82 },
 } as const;
@@ -615,8 +622,65 @@ const OFF_SCREEN = { x: -80, y: GROUND_Y };
 const FIGURE_H = 205;
 /** Size of the survivor inside the shelter (the sprites are drawn at FIGURE_H). */
 const PERSON_SCALE = 1.3;
-const FIGURE_W = Math.round((FIGURE_H * 157) / 320);
-const WALK_FRAMES = 20;
+
+/**
+ * A sprite strip (scripts/survivor-sprites.py): `frames` frames of fw×fh pixels side by side,
+ * facing left, feet on the bottom edge; a standing figure's frame is 320 pixels high. `seconds`
+ * per pass; `alternate` strips play forth and back (the clip does not loop by itself).
+ */
+interface Strip {
+  href: string;
+  fw: number;
+  fh: number;
+  frames: number;
+  seconds: number;
+  alternate?: boolean;
+}
+type SpritePose = 'walk' | 'stand' | 'sit' | 'repair';
+const SPRITES: Record<Gender, Record<SpritePose, Strip | null> & { walk: Strip; stand: Strip }> = {
+  male: {
+    walk: { href: walkImg, fw: 157, fh: 320, frames: 20, seconds: 1.6 },
+    stand: { href: standImg, fw: 157, fh: 320, frames: 1, seconds: 0 },
+    sit: { href: sitMaleImg, fw: 139, fh: 243, frames: 16, seconds: 3.1, alternate: true },
+    repair: { href: repairMaleImg, fw: 145, fh: 224, frames: 20, seconds: 5, alternate: true },
+  },
+  female: {
+    walk: { href: walkFemaleImg, fw: 157, fh: 320, frames: 20, seconds: 1.3 },
+    stand: { href: standFemaleImg, fw: 157, fh: 320, frames: 1, seconds: 0 },
+    // Her sitting clip has not arrived: she eats standing at the table.
+    sit: null,
+    repair: { href: repairFemaleImg, fw: 144, fh: 224, frames: 20, seconds: 5, alternate: true },
+  },
+};
+/** Sprite pixels to view units. */
+const PX = FIGURE_H / 320;
+
+/** One sprite strip, its feet at (0, 0), animated through its frames. */
+function Sprite({ strip }: { strip: Strip }) {
+  const w = strip.fw * PX;
+  const h = strip.fh * PX;
+  if (strip.frames === 1) return <image href={strip.href} x={-w / 2} y={-h} width={w} height={h} />;
+  // Looping: N jumps over N frames (the last one jumps back to the first). Back and forth: the
+  // N frames at both ends included, N − 1 frame widths apart.
+  const n = String(strip.frames);
+  const style = {
+    '--walk-end': `${String(-w * (strip.alternate ? strip.frames - 1 : strip.frames))}px`,
+    animationDuration: `${String(strip.seconds)}s`,
+    animationTimingFunction: strip.alternate ? `steps(${n}, jump-none)` : `steps(${n})`,
+    animationDirection: strip.alternate ? 'alternate' : 'normal',
+  } as CSSProperties;
+  return (
+    <svg x={-w / 2} y={-h} width={w} height={h} viewBox={`0 0 ${String(w)} ${String(h)}`}>
+      <image
+        href={strip.href}
+        width={w * strip.frames}
+        height={h}
+        className={styles.walk}
+        style={style}
+      />
+    </svg>
+  );
+}
 /** Asleep on the lower bunk, head to the left, resting on the same mattress line. */
 const SLEEPER: Record<Gender, { href: string; x: number; y: number; w: number; h: number }> = {
   male: { href: sleeperImg, x: 1098, y: 500, w: 176, h: Math.round((176 * 200) / 724) },
@@ -660,6 +724,12 @@ function Occupant({ model }: { model: ShelterViewModel }) {
   if (heading.x !== spot.x) setHeading({ x: spot.x, left: spot.x < heading.x });
   const scale = outside ? PERSON_SCALE * 0.55 : PERSON_SCALE;
   const walking = !settled && !lying;
+  const set = SPRITES[occ.gender];
+  const repairing = settled && occ.repairing;
+  const sprite =
+    (walking ? set.walk : seated ? set.sit : repairing ? set.repair : null) ??
+    set.stand ??
+    SPRITES.male.stand;
   const marker =
     occ.alive && occ.condition !== 'good'
       ? occ.condition === 'critical'
@@ -691,34 +761,18 @@ function Occupant({ model }: { model: ShelterViewModel }) {
         visibility={lying ? 'hidden' : 'visible'}
         style={{ transform: `translate(${spot.x}px, ${spot.y}px) scale(${scale})` }}
       >
-        <title>{outside ? 'Outside, searching for supplies' : seated ? 'Eating' : 'Awake'}</title>
+        <title>
+          {outside
+            ? 'Outside, searching for supplies'
+            : seated
+              ? 'Eating'
+              : repairing
+                ? 'Repairing'
+                : 'Awake'}
+        </title>
         <g className={styles.body}>
-          <g transform={heading.left ? undefined : 'scale(-1 1)'}>
-            {walking ? (
-              <svg
-                x={-FIGURE_W / 2}
-                y={-FIGURE_H}
-                width={FIGURE_W}
-                height={FIGURE_H}
-                viewBox={`0 0 ${String(FIGURE_W)} ${String(FIGURE_H)}`}
-              >
-                <image
-                  href={walkImg}
-                  width={FIGURE_W * WALK_FRAMES}
-                  height={FIGURE_H}
-                  className={styles.walk}
-                  style={{ '--walk-end': `${String(-FIGURE_W * WALK_FRAMES)}px` } as CSSProperties}
-                />
-              </svg>
-            ) : (
-              <image
-                href={standImg}
-                x={-FIGURE_W / 2}
-                y={-FIGURE_H}
-                width={FIGURE_W}
-                height={FIGURE_H}
-              />
-            )}
+          <g transform={heading.left || (seated && set.sit) ? undefined : 'scale(-1 1)'}>
+            <Sprite strip={sprite} />
           </g>
           {marker && (
             <polygon

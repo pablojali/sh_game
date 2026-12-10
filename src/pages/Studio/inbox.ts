@@ -15,8 +15,13 @@ import shelterSkyDay from '@/assets/shelter/sky-day.webp';
 import shelterSolarPanels from '@/assets/shelter/solar-panels.webp';
 import shelterVentilation from '@/assets/shelter/ventilation.webp';
 import shelterWater2 from '@/assets/shelter/water-2.webp';
+import shelterWater3 from '@/assets/shelter/water-3.webp';
+import manRepair from '@/assets/survivor/repair-male.webp';
+import womanRepair from '@/assets/survivor/repair-female.webp';
+import manSit from '@/assets/survivor/sit-male.webp';
 import manSleep from '@/assets/survivor/sleep.webp';
 import womanSleep from '@/assets/survivor/sleep-female.webp';
+import womanStand from '@/assets/survivor/stand-female.webp';
 import manStand from '@/assets/survivor/stand.webp';
 import womanFull from '@/assets/survivors/female-full.webp';
 import manFull from '@/assets/survivors/male-full.webp';
@@ -33,6 +38,8 @@ export interface InboxRequest {
   inGame?: boolean;
   /** What the game shows for it now (a picture), to compare before replacing it. */
   current?: string;
+  /** `current` is a sprite strip of this many frames side by side: the first one is shown. */
+  currentFrames?: number;
   /** Heading the request is listed under. */
   group: string;
   /** A layer of a picture: exactly this size, transparent around its part. */
@@ -136,10 +143,11 @@ export const SHELTER_LAYERS: InboxRequest[] = [
     'Water · one barrel full',
     'Like the barrels you sent (two blue, one grey): one blue and two grey. Shown with a third of the water or less.',
   ),
-  layer(
+  inGameLayer(
     'water-3',
     'Water · three barrels full',
     'All three barrels blue. Shown with two thirds of the water or more (with less, the two-barrel picture).',
+    shelterWater3,
   ),
   layer(
     'generator',
@@ -237,6 +245,9 @@ export const INBOX_REQUESTS: InboxRequest[] = [
   },
   {
     id: 'woman-walk',
+    current: womanStand,
+    inGame: true,
+    optional: true,
     title: 'Woman · walking',
     group: SURVIVOR,
     kind: 'video',
@@ -249,17 +260,26 @@ export const INBOX_REQUESTS: InboxRequest[] = [
     group: SURVIVOR,
     kind: 'video',
     details:
-      'The woman sitting on a low stool, seen from the side and facing left, eating from a can or bowl. Whole body and the stool in frame, transparent background (WebM with alpha), the camera does not move, a few seconds that loop. Shown at mealtimes.',
+      'The woman sitting on a chair like the man, seen from the side and facing left, eating or with her hands busy. Whole body and the chair in frame, transparent background (WebM with alpha), the camera does not move. Shown at mealtimes; until it arrives she eats standing.',
   },
   {
     id: 'man-sit',
+    current: manSit,
+    currentFrames: 16,
+    inGame: true,
+    optional: true,
     title: 'Man · sitting, eating',
     group: SURVIVOR,
     kind: 'video',
-    details: 'The man, the same as the woman above.',
+    details:
+      'The man sitting on a chair, seen from the side and facing left, eating or with his hands busy. Whole body and the chair in frame, transparent background (WebM with alpha), the camera does not move. Shown at mealtimes; it is played forth and back.',
   },
   {
     id: 'woman-repair',
+    current: womanRepair,
+    currentFrames: 20,
+    inGame: true,
+    optional: true,
     title: 'Woman · kneeling, repairing',
     group: SURVIVOR,
     kind: 'video',
@@ -268,6 +288,10 @@ export const INBOX_REQUESTS: InboxRequest[] = [
   },
   {
     id: 'man-repair',
+    current: manRepair,
+    currentFrames: 20,
+    inGame: true,
+    optional: true,
     title: 'Man · kneeling, repairing',
     group: SURVIVOR,
     kind: 'video',

@@ -268,7 +268,7 @@ function InboxItem({
     : received
       ? { url: rawUrl(received), video: /\.(webm|mp4|mov)$/.test(received.name) }
       : request.current
-        ? { url: request.current, video: false }
+        ? { url: request.current, video: false, frames: request.currentFrames }
         : null;
 
   return (
@@ -285,6 +285,8 @@ function InboxItem({
         <div className={styles.inboxPreview}>
           {shown.video ? (
             <video src={shown.url} autoPlay loop muted playsInline />
+          ) : 'frames' in shown && shown.frames ? (
+            <FirstFrame url={shown.url} frames={shown.frames} />
           ) : (
             <img src={shown.url} alt="" />
           )}
@@ -416,6 +418,25 @@ function OtherItem({
       </div>
       {problem && <p className={styles.error}>{problem}</p>}
     </section>
+  );
+}
+
+/** The first frame of a sprite strip (frames side by side). */
+function FirstFrame({ url, frames }: { url: string; frames: number }) {
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => setSize({ w: img.naturalWidth, h: img.naturalHeight });
+    img.src = url;
+  }, [url]);
+  if (!size) return null;
+  return (
+    <svg viewBox={`0 0 ${String(size.w / frames)} ${String(size.h)}`} className={styles.inboxFrame}>
+      {/* The inner viewport clips to one frame (the outer one letterboxes past its viewBox). */}
+      <svg width={size.w / frames} height={size.h}>
+        <image href={url} width={size.w} height={size.h} />
+      </svg>
+    </svg>
   );
 }
 
