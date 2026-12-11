@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionSummary } from '@/app/persistence/types';
-import { HEARTBEAT_MS, setStatisticsOff, Telemetry } from './telemetry';
+import { HEARTBEAT_MS, IDLE_MS, setStatisticsOff, Telemetry, TICK_MS } from './telemetry';
 
 class MemoryStorage implements Storage {
   #m = new Map<string, string>();
@@ -52,27 +52,67 @@ describe('Play statistics', () => {
     const { t, calls, local } = setup();
     t.visit();
     t.visit();
-    expect(calls).toEqual([{ fn: 'track_visit', body: { p_first: true } }]);
+    expect(calls).toEqual([
+      {
+        fn: 'track_visit',
+        body: { p_first: true, p_age: 0, p_new_day: true, p_comeback: false },
+      },
+    ]);
     const again = new Telemetry({
       send: (fn, body) => calls.push({ fn, body }),
       local,
       session: new MemoryStorage(),
+      now: () => 1_000_000,
     });
     again.visit();
-    expect(calls.at(-1)).toEqual({ fn: 'track_visit', body: { p_first: false } });
+    expect(calls.at(-1)?.body).toEqual({
+      p_first: false,
+      p_age: 0,
+      p_new_day: false,
+      p_comeback: false,
+    });
+  });
+
+  it('knows how many days ago the first visit was, and the first time a player comes back', () => {
+    const { calls, local } = setup();
+    const visitOn = (day: number) =>
+      new Telemetry({
+        send: (fn, body) => calls.push({ fn, body }),
+        local,
+        session: new MemoryStorage(),
+        now: () => day * 86_400_000 + 3_600_000,
+      }).visit();
+    visitOn(20_000);
+    visitOn(20_001);
+    expect(calls.at(-1)?.body).toEqual({
+      p_first: false,
+      p_age: 1,
+      p_new_day: true,
+      p_comeback: true,
+    });
+    visitOn(20_007);
+    expect(calls.at(-1)?.body).toEqual({
+      p_first: false,
+      p_age: 7,
+      p_new_day: true,
+      p_comeback: false,
+    });
   });
 
   it('reports a game when it starts, every minute while played, and when it ends', () => {
     const { t, calls, tick } = setup();
     t.saved('g1', summary('running', 1));
-    // Autosaves every 5 s: no report until a minute has passed.
-    for (let i = 0; i < 11; i++) {
-      tick(5000);
-      t.saved('g1', summary('running', 2));
+    t.tick();
+    // The player keeps playing: a tap every tick.
+    for (let i = 0; i < 3; i++) {
+      tick(TICK_MS);
+      t.active();
+      t.tick();
     }
     expect(calls).toHaveLength(1);
-    tick(5000);
-    t.saved('g1', summary('running', 2));
+    tick(TICK_MS);
+    t.active();
+    t.tick();
     expect(calls).toHaveLength(2);
     expect(calls[1]?.body).toMatchObject({ p_status: 'running', p_played_seconds: 60 });
     // A change of status is reported at once.
@@ -85,18 +125,29 @@ describe('Play statistics', () => {
         p_scenario: 'earthquake',
         p_status: 'deceased',
         p_day: 9,
-        p_played_seconds: 61,
+        p_played_seconds: 60,
       },
     });
     expect(HEARTBEAT_MS).toBe(60_000);
   });
 
-  it('does not count time away from the game as play', () => {
+  it('does not count time away from the game as play, nor as playing now', () => {
     const { t, calls, tick } = setup();
     t.saved('g1', summary('running'));
-    tick(10 * 60_000); // Ten minutes paused.
+    t.active();
+    t.tick();
+    // Ten minutes with the game open and nobody touching it.
+    for (let i = 0; i < 40; i++) {
+      tick(TICK_MS);
+      t.tick();
+    }
+    // Heartbeats while it might still be play (the first IDLE_MS), then none.
+    expect(calls).toHaveLength(1 + IDLE_MS / HEARTBEAT_MS);
     t.saved('g1', summary('abandoned'));
-    expect(calls.at(-1)?.body).toMatchObject({ p_status: 'abandoned', p_played_seconds: 0 });
+    expect(calls.at(-1)?.body).toMatchObject({
+      p_status: 'abandoned',
+      p_played_seconds: IDLE_MS / 1000,
+    });
   });
 
   it('sends nothing once the player turns it off', () => {

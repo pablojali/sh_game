@@ -5,9 +5,11 @@ import type { SessionSummary } from '@/app/persistence/types';
  * how many are being played now, how they end and how long they last.
  *
  * Nothing personal is sent: no account, no player or device id, no address. A visit is a bare
- * "someone opened the game" (plus whether it is this browser's first time, a flag that never
- * leaves the device); a game is reported by the random id the device gave it, with its scenario,
- * status, survival day and the real minutes spent on it. The player can turn it off on the
+ * "someone opened the game", plus whether it is this browser's first time, how many days ago
+ * that first time was and whether this is its first visit of the day (flags kept on the device;
+ * no id leaves it), which is enough to measure how many players come back. A game is reported by
+ * the random id the device gave it, with its scenario, status, survival day and the minutes the
+ * player actively spent on it. The player can turn it off on the
  * account page. Only the public build sends anything (not the dev server or the studio site),
  * only with the cloud configured, and never from automated browsers.
  */
@@ -39,6 +41,13 @@ const OPT_OUT_KEY = 'shelter.analytics.off.v1';
 const SEEN_KEY = 'shelter.analytics.seen.v1';
 const VISIT_KEY = 'shelter.analytics.visit.v1';
 const PLAYED_KEY = 'shelter.analytics.played.v1';
+const FIRST_DAY_KEY = 'shelter.analytics.first-day.v1';
+const LAST_DAY_KEY = 'shelter.analytics.last-day.v1';
+const CAME_BACK_KEY = 'shelter.analytics.came-back.v1';
+
+const DAY_MS = 86_400_000;
+/** The UTC day number (the database counts days in UTC too). */
+const dayOf = (ms: number) => Math.floor(ms / DAY_MS);
 
 function read(storage: Storage | undefined, key: string): string | null {
   try {
@@ -71,8 +80,10 @@ export function setStatisticsOff(
 
 /** Games are reported when they start, change status, and at most this often while played. */
 export const HEARTBEAT_MS = 60_000;
-/** A gap between two saves longer than this is time away, not play. */
-const MAX_GAP_MS = 30_000;
+/** How often the play clock is checked. */
+export const TICK_MS = 15_000;
+/** Without a tap, click or key for this long, the player is away, not playing. */
+export const IDLE_MS = 180_000;
 
 export interface TelemetryOptions {
   send: Send;
@@ -90,8 +101,10 @@ export class Telemetry {
   #now: () => number;
   #visible: () => boolean;
   #last = new Map<string, { status: string; at: number }>();
-  #seenAt = new Map<string, number>();
   #played: Record<string, number>;
+  #current: { id: string; summary: SessionSummary } | null = null;
+  #activeAt = -Infinity;
+  #tickAt: number | null = null;
 
   constructor(options: TelemetryOptions) {
     this.#send = options.send;
@@ -116,20 +129,58 @@ export class Telemetry {
     write(this.#session, VISIT_KEY, '1');
     const first = read(this.#local, SEEN_KEY) === null;
     write(this.#local, SEEN_KEY, '1');
-    this.#send('track_visit', { p_first: first });
+    const today = dayOf(this.#now());
+    const stored = Number(read(this.#local, FIRST_DAY_KEY));
+    // Browsers from before this was kept start counting today, as not new.
+    const firstDay = Number.isInteger(stored) && stored > 0 && stored <= today ? stored : today;
+    write(this.#local, FIRST_DAY_KEY, String(firstDay));
+    const age = today - firstDay;
+    const newDay = read(this.#local, LAST_DAY_KEY) !== String(today);
+    write(this.#local, LAST_DAY_KEY, String(today));
+    // The first time this browser comes back on a later day.
+    const cameBack = age >= 1 && read(this.#local, CAME_BACK_KEY) === null;
+    if (cameBack) write(this.#local, CAME_BACK_KEY, '1');
+    this.#send('track_visit', {
+      p_first: first,
+      p_age: age,
+      p_new_day: newDay,
+      p_comeback: cameBack,
+    });
+  }
+
+  /** The player tapped, clicked or pressed a key. */
+  active(): void {
+    this.#activeAt = this.#now();
+  }
+
+  /**
+   * Called every TICK_MS: the time since the last tick counts as play while a game is running,
+   * the page is on screen and the player did something in the last IDLE_MS. Also sends the
+   * heartbeat of the game being played.
+   */
+  tick(): void {
+    const now = this.#now();
+    const since = this.#tickAt === null ? 0 : Math.min(now - this.#tickAt, TICK_MS * 2);
+    this.#tickAt = now;
+    const cur = this.#current;
+    if (this.#off() || !cur || cur.summary.status !== 'running') return;
+    // An idle or hidden tab is not play, and not "playing now" either.
+    if (!this.#visible() || now - this.#activeAt > IDLE_MS) return;
+    if (since > 0) {
+      this.#played[cur.id] = (this.#played[cur.id] ?? 0) + since / 1000;
+      this.#remember();
+    }
+    this.#report(cur.id, cur.summary, now);
   }
 
   /** A save of the game being played (`id` is its session id). */
   saved(id: string, summary: SessionSummary): void {
     if (this.#off()) return;
-    const now = this.#now();
-    // Real time played: between saves close together, while the page is on screen.
-    const seen = this.#seenAt.get(id);
-    if (seen !== undefined && this.#visible()) {
-      const gap = now - seen;
-      if (gap > 0 && gap <= MAX_GAP_MS) this.#played[id] = (this.#played[id] ?? 0) + gap / 1000;
-    }
-    this.#seenAt.set(id, now);
+    this.#current = { id, summary };
+    this.#report(id, summary, this.#now());
+  }
+
+  #report(id: string, summary: SessionSummary, now: number): void {
     const last = this.#last.get(id);
     const changed = !last || last.status !== summary.status;
     if (!changed && now - last.at < HEARTBEAT_MS) return;

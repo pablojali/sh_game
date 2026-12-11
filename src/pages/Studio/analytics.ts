@@ -9,10 +9,30 @@ export interface AnalyticsReport {
     last7d: number;
     firstVisits: number;
     firstVisits7d: number;
+    /** Visits from players back on a later day, last 7 days (one per player and day). */
+    returning7d?: number;
+  };
+  /** New players who came back: on any later day, or exactly 1, 7 or 30 days later. */
+  retention?: Record<'cameBack' | 'day1' | 'day7' | 'day30', { base: number; back: number }>;
+  /** Active play time (minutes) over every game. */
+  play?: {
+    totalMinutes: number;
+    avgMinutes: number | null;
+    medianMinutes: number | null;
+    perPlayerMinutes: number | null;
+    buckets: { label: string; games: number }[];
   };
   games: { total: number; last24h: number; last7d: number; playingNow: number; unfinished: number };
   scenarios: ScenarioStats[];
-  daily: { day: string; visits: number; games: number }[] | null;
+  daily: DailyStats[] | null;
+}
+
+export interface DailyStats {
+  day: string;
+  visits: number;
+  games: number;
+  newVisitors?: number;
+  returning?: number;
 }
 
 export interface ScenarioStats {
@@ -61,6 +81,7 @@ export const pct = (part: number, whole: number) =>
 export function minutes(m: number | null | undefined): string {
   if (m === null || m === undefined) return '–';
   const total = Math.round(m);
+  if (total === 0 && m > 0) return '< 1 min';
   if (total < 60) return `${String(total)} min`;
   return `${String(Math.floor(total / 60))} h ${String(total % 60).padStart(2, '0')} min`;
 }

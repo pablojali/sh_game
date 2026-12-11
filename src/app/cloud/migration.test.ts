@@ -206,4 +206,43 @@ describe('Supabase migration', () => {
       await db.exec('reset role');
     }
   });
+
+  it('measures how many new players come back, without any id', async () => {
+    // Visits as the game sends them, backdated: three new players 8 days ago; two come back the
+    // next day, one of them again 7 days after the first visit.
+    const visit = (daysAgo: number, first: boolean, age: number, newDay: boolean, back: boolean) =>
+      db.query(
+        `insert into public.analytics_visits (created_at, first_visit, age_days, new_day, comeback)
+         values (now() - make_interval(days => $1), $2, $3, $4, $5)`,
+        [daysAgo, first, age, newDay, back],
+      );
+    for (let i = 0; i < 3; i++) await visit(8, true, 0, true, false);
+    await visit(7, false, 1, true, true);
+    await visit(7, false, 1, true, true);
+    await visit(7, false, 1, false, false); // Same day again: not counted twice.
+    await visit(1, false, 7, true, false);
+    // An older game version: just the flag.
+    await as(null, 'select public.track_visit(false)');
+    await as(null, 'select public.track_visit(true, 0, true, false)');
+
+    await db.exec('set role service_role');
+    try {
+      const { rows } = await db.query<{ r: Record<string, unknown> }>(
+        'select public.studio_analytics() as r',
+      );
+      const r = rows[0]?.r as {
+        retention: Record<string, { base: number; back: number }>;
+        play: { buckets: { label: string; games: number }[] };
+        daily: { returning: number }[];
+      };
+      expect(r.retention.cameBack).toEqual({ base: 3, back: 2 });
+      expect(r.retention.day1).toEqual({ base: 3, back: 2 });
+      expect(r.retention.day7).toEqual({ base: 3, back: 1 });
+      expect(r.retention.day30).toEqual({ base: 0, back: 0 });
+      expect(r.play.buckets).toHaveLength(5);
+      expect(r.daily.reduce((n, d) => n + d.returning, 0)).toBe(3);
+    } finally {
+      await db.exec('reset role');
+    }
+  });
 });

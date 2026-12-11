@@ -131,10 +131,13 @@ never used by the game.
 
 Separate from saves and accounts: anonymous counts for the Studio's Analysis page
 (`app/analytics/telemetry.ts`, hooked to `SessionSaves` through its `onSaved` callback). A visit
-is sent once per browser session (`sessionStorage`), with a first-visit flag kept in
-`localStorage`; a game is sent by its session id with scenario, status, day and real seconds
-played (time between saves at most 30 s apart, with the page visible; kept per game in
-`localStorage` so a reload does not reset it). Calls go to the `track_visit` / `track_game`
+is sent once per browser session (`sessionStorage`), with a first-visit flag, the days since this
+browser's first visit, whether it is its first visit of the UTC day and whether it is the first
+time it comes back on a later day (all kept in `localStorage`; no id leaves the device, and the
+Analysis page turns them into day 1 / 7 / 30 retention). A game is sent by its session id with
+scenario, status, day and active seconds played: a 15 s clock counts while a game is running, the
+page is visible and the player tapped, clicked or pressed a key in the last 3 minutes; kept per
+game in `localStorage` so a reload does not reset it. Calls go to the `track_visit` / `track_game`
 database functions with the publishable key; failures are ignored. Off on the dev server, the
 studio site, automated browsers, without the Supabase variables, or when the player unticks
 _Share anonymous play statistics_ (Account → Privacy).
