@@ -115,6 +115,8 @@ export interface ExpeditionState {
   bonus?: boolean;
   /** Back after the safe hour: more likely to get hurt or killed. */
   late?: boolean;
+  /** Left before the lockdown ended: a severe injury or death is certain. */
+  sealed?: boolean;
   /** What the trip is for (absent in older saves: supplies). */
   objective?: ExpeditionObjective;
   /** Supplies still in the pack (absent in older saves: none). */

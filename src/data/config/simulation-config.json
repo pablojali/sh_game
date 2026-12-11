@@ -341,7 +341,8 @@
     "referenceHours": 6,
     "returnByHour": 20,
     "lateRiskMultiplier": 1.5,
-    "retryAfterHours": 16,
+    "retryAfterHours": 10,
+    "lockdownTrip": { "healthLoss": 75, "deathChance": 0.3 },
     "weights": {
       "cache": 10,
       "supplies": 26,

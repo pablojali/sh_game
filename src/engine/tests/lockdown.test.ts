@@ -29,32 +29,54 @@ describe('Lockdown', () => {
     expect(s.expedition).toBeNull();
   });
 
-  it('opens the hatch by choice when water or food is gone, even in the lockdown', () => {
+  it('lets the player out in the lockdown, but the trip ends in a severe injury or death', () => {
     const hour = (t: number) => getTimeInfo(t, content.scenario).hourOfDay;
-    let s = run(newGame(['radio'], {}, content, 4), 4 * 24, content);
-    while (hour(s.tick) !== 12) s = run(s, 1, content);
-    s.resources.potableWaterL = 0.3;
-    expect(goOutsideBlocker(s, content)).toBeNull();
-    expect(goOutside(s, content).expedition).not.toBeNull();
-    // Nor does the rest after a bad trip keep a survivor with no water inside.
-    s.trips.nextAllowedTick = s.tick + 16;
-    expect(goOutsideBlocker(s, content)).toBeNull();
-    s.resources.potableWaterL = 5;
-    expect(goOutsideBlocker(s, content)).toMatch(/sealed until day 21/);
+    const cfg = content.config.expedition.lockdownTrip;
+    const endings = new Set<string>();
+    for (let seed = 1; seed <= 12; seed++) {
+      let s = run(
+        newGame(['radio', 'foodLittle', 'waterLittle'], {}, content, seed),
+        4 * 24,
+        content,
+      );
+      while (hour(s.tick) !== 10) s = run(s, 1, content);
+      expect(goOutsideBlocker(s, content)).toBeNull();
+      s = goOutside(s, content, { hours: 2, objective: 'supplies' });
+      expect(s.expedition?.sealed).toBe(true);
+      const before = s.human.health;
+      s = run(s, 3, content);
+      const last = s.events.filter((e) => e.category === 'expedition').at(-1)!;
+      if (s.human.alive) {
+        expect(last.title).toBe('Too soon');
+        // Health −75 (or all that was left).
+        const lost = Number(/Health −(\d+)/.exec(last.message)?.[1]);
+        expect(lost).toBeGreaterThanOrEqual(Math.min(cfg.healthLoss, Math.floor(before) - 5));
+        endings.add('hurt');
+      } else endings.add('dead');
+    }
+    expect(endings).toEqual(new Set(['hurt', 'dead']));
   });
 
-  it('blocks going out by choice, then allows it', () => {
-    const early = run(newGame(['radio'], {}, content, 4), 4, content);
-    expect(goOutsideBlocker(early, content)).toMatch(/sealed until day 21/);
-    expect(goOutside(early, content)).toBe(early);
-
+  it('allows going out after the lockdown with the usual odds', () => {
     const later = run(
       newGame(['radio', 'foodLittle', 'waterLittle'], {}, content, 4),
       20 * 24 + 4,
       content,
     );
     expect(goOutsideBlocker(later, content)).toBeNull();
+    expect(goOutside(later, content).expedition?.sealed).toBeUndefined();
     expect(later.events.some((e) => e.eventId === 'lockdown-over')).toBe(true);
+  });
+
+  it('rests after a bad trip, unless water or food is gone', () => {
+    const hour = (t: number) => getTimeInfo(t, content.scenario).hourOfDay;
+    let s = run(newGame(['radio', 'foodLittle', 'waterLittle'], {}, content, 4), 21 * 24, content);
+    while (hour(s.tick) !== 12) s = run(s, 1, content);
+    expect(content.config.expedition.retryAfterHours).toBe(10);
+    s.trips.nextAllowedTick = s.tick + 10;
+    expect(goOutsideBlocker(s, content)).toMatch(/exhausted/);
+    s.resources.potableWaterL = 0.3;
+    expect(goOutsideBlocker(s, content)).toBeNull();
   });
 
   it('warns when the trip would end after dark, and a late trip is more dangerous', () => {

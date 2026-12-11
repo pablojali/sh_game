@@ -402,7 +402,7 @@ export interface SimulationConfig {
   };
   /** Trips outside: forced when food or water runs out, or chosen by the player. */
   expedition: {
-    /** Share of the scenario (from the start) during which the hatch stays sealed: no trips. */
+    /** Share of the scenario (from the start) during which outside is deadly: no forced trips, and a chosen one ends in a severe injury or death (`lockdownTrip`). */
     lockdownFraction: number;
     /** Leave when the food store holds less than this many kcal… */
     foodTriggerKcal: number;
@@ -423,6 +423,11 @@ export interface SimulationConfig {
     lateRiskMultiplier: number;
     /** After an empty-handed trip, wait this long before going out again. */
     retryAfterHours: number;
+    /**
+     * Going out before the lockdown ends: never safe. The survivor is killed (`deathChance`) or
+     * comes back badly hurt, losing `healthLoss` health.
+     */
+    lockdownTrip: { healthLoss: number; deathChance: number };
     /** Outcome weights before adjustments (see ExpeditionEngine). */
     weights: Record<ExpeditionOutcome, number>;
     /** Extra rescue weight gained per survival day. */
