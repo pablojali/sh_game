@@ -1,5 +1,5 @@
 import { defaultContent } from '@/data/content';
-import { defaultPlan } from '@/engine';
+import { defaultPlan, sourceText } from '@/engine';
 import type { SimulationState } from '@/types/simulation.types';
 
 /**
@@ -57,7 +57,12 @@ export function profileOf(state: SimulationState): GameProfile {
     signals: state.trips.signals ?? 0,
     medicalUses,
     health: Math.round(state.human.health),
-    cause: state.status === 'deceased' ? (state.human.causeOfDeath ?? null) : null,
+    cause:
+      state.status === 'deceased'
+        ? state.human.causeOfDeath
+          ? sourceText(state.human.causeOfDeath)
+          : null
+        : null,
   };
 }
 

@@ -118,7 +118,12 @@ describe('Going outside by choice', () => {
 
 describe('Situation reports', () => {
   it('are each read once, in order, over the scenario', () => {
-    const s = runTo(newGame([...KIT], {}, content, 7), 364, 21);
+    // Enough food and water to hear every report (the kit alone runs out before the last ones).
+    const wet = quietContent((c) => {
+      c.scenario.baseShelter.potableWaterL = c.scenario.baseShelter.potableCapacityL;
+      c.scenario.baseShelter.foodKcal = 1_000_000;
+    });
+    const s = run(newGame([...KIT], {}, wet, 7), 364 * 24 + 21, wet);
     const reports = s.events
       .filter((e) => /^Radio: (situation report|emergency bulletin)$/.test(e.title))
       .map((e) => ({

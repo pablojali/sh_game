@@ -1,3 +1,4 @@
+import { capitalize, midSentence, num, say } from './text.ts';
 import type { SalvageItem } from '../types/config.types.ts';
 import type { EquipmentId, SalvageState, ShelterState } from '../types/shelter.types.ts';
 import type { SimulationContent, SimulationState } from '../types/simulation.types.ts';
@@ -59,12 +60,12 @@ export function lanternLit(
 
 /** Why the lantern cannot be cranked now, or null if it can. */
 export function crankBlocker(state: SimulationState, content: SimulationContent): string | null {
-  if (state.status !== 'running' || !state.human.alive) return 'The game is over.';
-  if (!salvageOf(state.shelter).lantern) return 'No lantern yet.';
-  if (state.expedition) return 'You are outside.';
-  if (state.human.asleep) return 'You are asleep.';
+  if (state.status !== 'running' || !state.human.alive) return say('log.gameOver');
+  if (!salvageOf(state.shelter).lantern) return say('log.noLantern');
+  if (state.expedition) return say('log.youAreOutside');
+  if (state.human.asleep) return say('log.asleep');
   if (lanternCharge(state.shelter, content) >= content.config.shelter.lantern.chargeHours)
-    return 'The lantern is fully cranked.';
+    return say('log.lanternFull');
   return null;
 }
 
@@ -84,8 +85,8 @@ export function drainLantern(draft: SimulationState, content: SimulationContent)
   return [
     {
       eventId: 'lantern-dark',
-      title: 'The lantern went dark',
-      message: 'The crank lantern has run down. Crank it (Orders) to light it again.',
+      title: say('log.lanternDarkTitle'),
+      message: say('log.lanternDark'),
       severity: 'info',
       category: 'equipment',
       origin: 'consequence',
@@ -126,13 +127,12 @@ function apply(item: SalvageItem, draft: SimulationState, content: SimulationCon
   let effect = '';
   if (item.medicalUnits) {
     r.medicalUnits += item.medicalUnits;
-    effect = `+${String(item.medicalUnits)} medical units`;
+    effect = say('log.effectMedical', { count: item.medicalUnits });
   } else if (item.lantern) {
     s.lantern = true;
     s.lanternChargeH = content.config.shelter.lantern.chargeHours;
     s.found.push(item.name);
-    effect =
-      'light that needs no power (lit from Orders), so repairs keep their pace in a blackout';
+    effect = say('log.effectLantern');
   } else if (item.radio) {
     const radio = sh.equipment.radio;
     const replaced = radio.installed;
@@ -142,9 +142,7 @@ function apply(item: SalvageItem, draft: SimulationState, content: SimulationCon
       condition: Math.max(radio.condition, 80),
       hoursSinceMaintenance: 0,
     });
-    effect = replaced
-      ? 'it replaces your damaged set'
-      : 'every evening at 20:00 you can hear the news';
+    effect = replaced ? say('log.effectRadioReplaces') : say('log.effectRadioNew');
   } else if (item.repair) {
     const target = mostWorn(draft, content);
     if (target) {
@@ -152,19 +150,22 @@ function apply(item: SalvageItem, draft: SimulationState, content: SimulationCon
       eq.condition = Math.min(100, eq.condition + item.repair);
       if (eq.condition >= content.config.shelter.equipment.returnToServiceCondition)
         eq.failed = false;
-      effect = `you fix up the ${target.def.name.toLowerCase()} (${String(Math.round(eq.condition))}%)`;
+      effect = say('log.effectFixUp', {
+        name: midSentence(target.def.name),
+        pct: Math.round(eq.condition),
+      });
     }
   } else if (item.solarW) {
     s.solarW += item.solarW;
     s.found.push(item.name);
-    effect = `up to ${String(item.solarW)} W more by day`;
+    effect = say('log.effectSolar', { watts: item.solarW });
   } else if (item.batteryWh) {
     s.batteryWh += item.batteryWh;
     s.found.push(item.name);
-    effect = `${String(item.batteryWh)} Wh more battery storage`;
+    effect = say('log.effectBattery', { wh: item.batteryWh });
   } else if (item.fuelL) {
     r.fuelL += item.fuelL;
-    effect = `${String(item.fuelL)} L more for the generator`;
+    effect = say('log.effectFuel', { liters: item.fuelL });
   }
   sh.salvage = s;
   return effect;
@@ -181,7 +182,7 @@ export function findSalvage(
   outcome: 'cache' | 'supplies' | 'scraps',
   packKg: number,
   bias: { salvageChance: number; radioWeight: number } = { salvageChance: 1, radioWeight: 1 },
-): { kg: number; text: string; name: string } | null {
+): { kg: number; text: string; name: string; found: string } | null {
   const cfg = content.config.expedition.salvage;
   const lucky = rng.chance(Math.min(1, cfg.chance[outcome] * bias.salvageChance));
   const roll = rng.next();
@@ -195,11 +196,11 @@ export function findSalvage(
   const item = pool.find((i) => (left -= weight(i)) < 0) ?? pool.at(-1);
   if (!item) return null;
   const effect = apply(item, draft, content);
-  const article = /^[aeiou]/i.test(item.name) ? 'an' : 'a';
   return {
     kg: item.kg,
-    name: item.name.charAt(0).toUpperCase() + item.name.slice(1),
-    text: `You also found ${article} ${item.name}: ${effect}.`,
+    name: capitalize(item.name),
+    text: say('log.foundItem', { item: withArticle(item.name), effect }),
+    found: item.name,
   };
 }
 
@@ -224,13 +225,19 @@ export function openReliefCrate(
   const total = pool.reduce((sum, p) => sum + p.weight, 0);
   let left = hashRandom(draft.seed, 'relief-crate', departedTick) * total;
   const pick = pool.find((p) => (left -= p.weight) < 0) ?? pool.at(-1);
-  const lead = 'On the way back you spot a relief crate marked with a red cross';
   if (!pick?.item) {
     draft.resources.foodKcal += rations.kcal;
     const liters = deposit(draft.resources, 'potableWaterL', rations.waterL, waterCapacityL);
-    return `${lead}: a ${rations.name} (${rations.kcal.toLocaleString('en-US')} kcal${liters > 0 ? `, ${liters.toFixed(1)} L` : ''}).`;
+    const item = withArticle(rations.name);
+    return liters > 0
+      ? say('log.crateRationsWater', { item, kcal: num(rations.kcal), liters: num(liters, 1) })
+      : say('log.crateRations', { item, kcal: num(rations.kcal) });
   }
   const effect = apply(pick.item, draft, content);
-  const article = /^[aeiou]/i.test(pick.item.name) ? 'an' : 'a';
-  return `${lead}: ${article} ${pick.item.name}, ${effect}.`;
+  return say('log.crateItem', { item: withArticle(pick.item.name), effect });
+}
+
+/** "a lantern", "an axe" (in English; other languages say it their way). */
+export function withArticle(name: string): string {
+  return say(/^[aeiou]/i.test(name) ? 'log.articleAn' : 'log.articleA', { name });
 }

@@ -1,4 +1,4 @@
-import { logTimestamp } from '@/engine';
+import { logTimestamp, radioHeadline, radioKind } from '@/engine';
 import { t } from '@/i18n/i18n';
 import type { EventLogEntry } from '@/types/event.types';
 import type { SimulationContent } from '@/types/simulation.types';
@@ -34,9 +34,9 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
   if (event.category === 'radio') {
     // Weather, survivor chatter and family messages come up as small radio toasts; news and
     // orders interrupt play.
-    if (['Radio', 'Radio: weather', 'Radio: looking for someone'].includes(event.title))
-      return null;
-    const title = event.title.replace(/^Radio:?\s*/, '');
+    const kind = radioKind(event);
+    if (kind === 'chatter' || kind === 'weather' || kind === 'personal') return null;
+    const title = radioHeadline(event);
     // Scripted lines may repeat the title ("Weather: …"); the popup already shows it.
     const text = title
       ? event.message.replace(new RegExp(`^${title}:\\s*`, 'i'), '')

@@ -1,3 +1,4 @@
+import { say } from './text.ts';
 import type { ScenarioDefinition } from '../types/config.types.ts';
 import type { ActivityLevel } from '../types/human.types.ts';
 import type { EquipmentId, PowerStatus, ShelterState } from '../types/shelter.types.ts';
@@ -307,8 +308,8 @@ export function applyWear(draft: SimulationState, content: SimulationContent): L
       eq.failed = true;
       logs.push({
         eventId: `breakdown-${def.id}`,
-        title: `${def.name} broke down`,
-        message: `${def.name} is worn out and has stopped working. Maintenance can bring it back.`,
+        title: say('log.brokeDownTitle', { name: def.name }),
+        message: say('log.brokeDown', { name: def.name }),
         severity: 'warning',
         category: 'equipment',
         origin: 'consequence',
@@ -374,8 +375,8 @@ export function performMaintenance(
     eq.failed = false;
     logs.push({
       eventId: `repaired-${target}`,
-      title: `${def.name} repaired`,
-      message: `${def.name} is back in service.`,
+      title: say('log.repairedTitle', { name: def.name }),
+      message: say('log.repaired', { name: def.name }),
       severity: 'info',
       category: 'equipment',
       origin: 'player',

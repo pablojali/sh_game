@@ -1,3 +1,4 @@
+import { say } from './text.ts';
 import type {
   EventDefinition,
   EventEffect,
@@ -151,7 +152,9 @@ export function applyEffect(
       const eq = sh.equipment[id];
       eq.failed = true;
       eq.condition = Math.max(0, eq.condition - effect.conditionLoss);
-      return effect.pool ? `Affected: ${equipmentDefinition(id, content).name}.` : '';
+      return effect.pool
+        ? say('log.affected', { name: equipmentDefinition(id, content).name })
+        : '';
     }
     case 'equipmentDamage': {
       const eq = sh.equipment[effect.equipment];
@@ -180,10 +183,10 @@ export function applyEffect(
         'foodKcal',
         draft.resources.foodKcal * effect.fraction,
       );
-      return `Lost ${Math.round(lost / 1000)}k kcal.`;
+      return say('log.foodLostDetail', { amount: Math.round(lost / 1000) });
     }
     case 'injury':
-      return `Health −${String(injure(draft.human, effect.amount, content.config))}.`;
+      return say('log.healthLost', { amount: injure(draft.human, effect.amount, content.config) });
   }
 }
 
@@ -211,8 +214,8 @@ const NOTICES: NoticeRule[] = [
       getCapacities(s.shelter.equipment, c, s.shelter.salvage).batteryWh * 0.1,
     entry: {
       eventId: 'power-outage',
-      title: 'Power outage',
-      message: 'The batteries are empty. Lights, ventilation and heating are without power.',
+      title: 'log.powerOutageTitle',
+      message: 'log.powerOutage',
       severity: 'critical',
       category: 'power',
     },
@@ -224,8 +227,8 @@ const NOTICES: NoticeRule[] = [
       c.config.thresholds.lowWaterDays,
     entry: {
       eventId: 'water-low',
-      title: 'Water running low',
-      message: 'Fewer than a few days of water remain at the current ration.',
+      title: 'log.waterLowTitle',
+      message: 'log.waterLow',
       severity: 'warning',
       category: 'water',
     },
@@ -235,8 +238,8 @@ const NOTICES: NoticeRule[] = [
     active: (s) => s.resources.potableWaterL < 0.5,
     entry: {
       eventId: 'water-out',
-      title: 'No water left',
-      message: 'The last bottle is empty. You will have to go outside to find water.',
+      title: 'log.waterOutTitle',
+      message: 'log.waterOut',
       severity: 'critical',
       category: 'water',
     },
@@ -250,8 +253,8 @@ const NOTICES: NoticeRule[] = [
       ) < c.config.thresholds.lowFoodDays,
     entry: {
       eventId: 'food-low',
-      title: 'Food running low',
-      message: 'Less than two weeks of food remain at the current ration.',
+      title: 'log.foodLowTitle',
+      message: 'log.foodLow',
       severity: 'warning',
       category: 'food',
     },
@@ -261,8 +264,8 @@ const NOTICES: NoticeRule[] = [
     active: (s) => s.resources.foodKcal < 1,
     entry: {
       eventId: 'food-out',
-      title: 'No food left',
-      message: 'The food store is empty. You will have to go outside to find food.',
+      title: 'log.foodOutTitle',
+      message: 'log.foodOut',
       severity: 'critical',
       category: 'food',
     },
@@ -272,8 +275,8 @@ const NOTICES: NoticeRule[] = [
     active: (s) => s.shelter.equipment.backupGenerator.installed && s.resources.fuelL <= 0,
     entry: {
       eventId: 'fuel-out',
-      title: 'Generator out of fuel',
-      message: 'The last of the fuel is gone. The generator can no longer run.',
+      title: 'log.fuelOutTitle',
+      message: 'log.fuelOut',
       severity: 'warning',
       category: 'power',
     },
@@ -284,8 +287,8 @@ const NOTICES: NoticeRule[] = [
     reset: (s) => s.human.hydration > 50,
     entry: {
       eventId: 'dehydrated',
-      title: 'Severe dehydration',
-      message: 'Headache, dizziness, dark urine. Health is now declining.',
+      title: 'log.dehydratedTitle',
+      message: 'log.dehydrated',
       severity: 'critical',
       category: 'health',
     },
@@ -296,8 +299,8 @@ const NOTICES: NoticeRule[] = [
     reset: (s) => s.human.hunger < 60,
     entry: {
       eventId: 'starving',
-      title: 'Severe hunger',
-      message: 'Constant hunger and weakness. The body is burning its reserves.',
+      title: 'log.starvingTitle',
+      message: 'log.starving',
       severity: 'warning',
       category: 'health',
     },
@@ -308,8 +311,8 @@ const NOTICES: NoticeRule[] = [
     reset: (s) => s.human.bodyTemperature > 36.3,
     entry: {
       eventId: 'hypothermia',
-      title: 'Hypothermia',
-      message: 'Shivering and confusion. The shelter is dangerously cold.',
+      title: 'log.hypothermiaTitle',
+      message: 'log.hypothermia',
       severity: 'critical',
       category: 'health',
     },
@@ -320,8 +323,8 @@ const NOTICES: NoticeRule[] = [
     reset: (s) => s.human.fatigue < 60,
     entry: {
       eventId: 'exhausted',
-      title: 'Exhaustion',
-      message: 'Too little rest. Exhaustion is starting to harm health.',
+      title: 'log.exhaustedTitle',
+      message: 'log.exhausted',
       severity: 'warning',
       category: 'health',
     },
@@ -332,8 +335,8 @@ const NOTICES: NoticeRule[] = [
     reset: (s, c) => s.human.health > c.config.thresholds.criticalHealth + 10,
     entry: {
       eventId: 'health-critical',
-      title: 'Health critical',
-      message: 'Your condition is critical. Address its causes now.',
+      title: 'log.healthCriticalTitle',
+      message: 'log.healthCritical',
       severity: 'critical',
       category: 'health',
     },
@@ -344,8 +347,8 @@ const NOTICES: NoticeRule[] = [
     reset: (s) => s.shelter.airQuality > 50,
     entry: {
       eventId: 'air-poor',
-      title: 'Stale air',
-      message: 'Air quality is poor: headaches and fatigue. More air exchange is needed.',
+      title: 'log.airPoorTitle',
+      message: 'log.airPoor',
       severity: 'warning',
       category: 'air',
     },
@@ -356,8 +359,8 @@ const NOTICES: NoticeRule[] = [
     reset: (s) => s.shelter.temperatureC > 14,
     entry: {
       eventId: 'cold',
-      title: 'Shelter is cold',
-      message: 'Indoor temperature has dropped below 12 °C.',
+      title: 'log.coldTitle',
+      message: 'log.cold',
       severity: 'warning',
       category: 'air',
     },
@@ -368,8 +371,8 @@ const NOTICES: NoticeRule[] = [
     reset: (s) => s.shelter.humidity < 70,
     entry: {
       eventId: 'humid',
-      title: 'High humidity',
-      message: 'Condensation everywhere. Mould and equipment corrosion become likely.',
+      title: 'log.humidTitle',
+      message: 'log.humid',
       severity: 'info',
       category: 'air',
     },
@@ -387,7 +390,12 @@ export function checkThresholds(
     const flagged = draft.notices[rule.key] === true;
     if (!flagged && rule.active(draft, content)) {
       draft.notices[rule.key] = true;
-      logs.push({ ...rule.entry, origin: 'threshold' });
+      logs.push({
+        ...rule.entry,
+        title: say(rule.entry.title),
+        message: say(rule.entry.message),
+        origin: 'threshold',
+      });
     } else if (
       flagged &&
       (rule.reset ? rule.reset(draft, content) : !rule.active(draft, content))
@@ -399,8 +407,8 @@ export function checkThresholds(
   if (time.isDayStart && content.config.thresholds.milestoneDays.includes(time.dayIndex)) {
     logs.push({
       eventId: 'milestone',
-      title: `${time.dayIndex} days survived`,
-      message: `${content.scenario.durationDays - time.dayIndex} days to go.`,
+      title: say('log.milestoneTitle', { days: time.dayIndex }),
+      message: say('log.milestone', { days: content.scenario.durationDays - time.dayIndex }),
       severity: 'info',
       category: 'milestone',
       origin: 'threshold',

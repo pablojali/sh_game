@@ -34,6 +34,39 @@ export interface EventLogEntry {
   origin: EventOrigin;
   /** Radio messages only: whose voice it is. */
   speaker?: RadioSpeaker;
+  /** Radio messages only: what kind of broadcast (older saves: read from the English title). */
+  radio?: RadioKind;
+  /** Trips only: what happened, for the journal (older saves: read from the English message). */
+  trip?: TripFacts;
+}
+
+/** The kinds of evening broadcast. */
+export type RadioKind =
+  | 'chatter'
+  | 'personal'
+  | 'weather'
+  | 'report'
+  | 'bulletin'
+  | 'sweep'
+  | 'sweepToday'
+  | 'drop'
+  | 'lockdown';
+
+/** Signs of the rescue teams seen outside. */
+export type RescueSign = 'tracks' | 'marker' | 'old';
+
+/** The facts of a trip, in the log entries of its departure and its return. */
+export interface TripFacts {
+  /** Departure: gone to look for the rescue teams. */
+  signal?: boolean;
+  kcal?: number;
+  waterL?: number;
+  /** Names of the equipment found. */
+  finds?: string[];
+  /** Mishaps on the way (their index in the list of mishaps). */
+  mishaps?: number[];
+  signs?: RescueSign[];
+  signalsLeft?: boolean;
 }
 
 /**

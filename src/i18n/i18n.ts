@@ -2,6 +2,7 @@ import en from '@/data/i18n/en.json' with { type: 'json' };
 import { readOverrides } from '@/data/overrides';
 import { loadContentTexts } from './content';
 import { applyLocaleDates } from './dates';
+import { setEngineText } from '@/engine/text';
 import { isLocale, preferredLocale, SOURCE_LOCALE, type Locale, type Messages } from './locales';
 
 /**
@@ -76,6 +77,8 @@ export async function setLocale(l: Locale): Promise<void> {
   ]);
   locale = l;
   applyLocaleDates(l);
+  // The engine writes the log and the journal in the player's language too.
+  setEngineText(next, l);
   messages = next;
   source = base;
   version += 1;

@@ -1,4 +1,4 @@
-import type { RadioSpeaker } from '../types/event.types.ts';
+import type { RadioKind, RadioSpeaker } from '../types/event.types.ts';
 import type {
   DayWindow,
   SimulationContent,
@@ -10,6 +10,9 @@ import { isOperational } from './equipment.ts';
 import { lockdownDays } from './lockdown.ts';
 import { hashRandom } from './RandomGenerator.ts';
 import { computeWeather } from './ShelterEngine.ts';
+import { calendarDate } from './selectors.ts';
+import { RADIO_KIND_KEYS } from './radioKind.ts';
+import { say } from './text.ts';
 import { getTimeInfo, type TimeInfo } from './TimeEngine.ts';
 
 /**
@@ -93,21 +96,7 @@ function pickText(list: readonly string[], seed: number, ...labels: (string | nu
 
 function dateLabel(day: number, content: SimulationContent): string {
   const t = getTimeInfo(day * 24, content.scenario);
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return `${t.day} ${months[t.month - 1] ?? ''}`;
+  return calendarDate(t.year, t.month, t.day, 'short');
 }
 
 /**
@@ -133,14 +122,16 @@ function dueReport(day: number, heard: number, content: SimulationContent): Situ
 }
 
 function broadcast(
-  title: string,
+  kind: RadioKind,
   message: string,
   important: boolean,
   speaker: RadioSpeaker,
 ): LogDraft {
+  const what = kind === 'chatter' ? '' : say(RADIO_KIND_KEYS[kind]);
   return {
     eventId: 'radio',
-    title,
+    title: what ? say('log.radioTitle', { what }) : say('log.radioPlain'),
+    radio: kind,
     message,
     severity: important ? 'warning' : 'info',
     category: 'radio',
@@ -167,14 +158,7 @@ export function stepRadio(
 
   // The evening before the hatch may open, the army lifts the lockdown.
   if (day === lockdownDays(content) - 1)
-    return [
-      broadcast(
-        'Radio: lockdown lifted',
-        script.lockdownLifted,
-        true,
-        script.voices.lockdownLifted,
-      ),
-    ];
+    return [broadcast('lockdown', script.lockdownLifted, true, script.voices.lockdownLifted)];
 
   const announced = rescueSweeps(seed, content).find(
     (w) => w.fromDay - day > 0 && w.fromDay - day <= cfg.sweeps.noticeDays,
@@ -185,7 +169,7 @@ export function stepRadio(
     const text = pickText(script.sweepAnnounce, seed, 'sweep-text', announced.fromDay)
       .replace('{from}', dateLabel(announced.fromDay, content))
       .replace('{to}', dateLabel(announced.toDay, content));
-    return [broadcast('Radio: rescue team coming', text, true, script.voices.sweepAnnounce)];
+    return [broadcast('sweep', text, true, script.voices.sweepAnnounce)];
   }
 
   const sweep = sweepOnDay(seed, day, content);
@@ -194,7 +178,7 @@ export function stepRadio(
       draft.radio.knownSweeps.push(sweep);
     return [
       broadcast(
-        'Radio: rescue team in your district',
+        'sweepToday',
         pickText(script.sweepToday, seed, 'sweep-today', day),
         true,
         script.voices.sweepToday,
@@ -207,14 +191,13 @@ export function stepRadio(
     draft.radio.knownDrops.push(drop);
     const place = pickText(script.places, seed, 'drop-place', day);
     const text = pickText(script.dropAnnounce, seed, 'drop-text', day).replace('{place}', place);
-    return [broadcast('Radio: supply drop', text, true, script.voices.dropAnnounce)];
+    return [broadcast('drop', text, true, script.voices.dropAnnounce)];
   }
 
   const report = dueReport(day, draft.radio.reportsHeard ?? 0, content);
   if (report) {
     draft.radio.reportsHeard = (draft.radio.reportsHeard ?? 0) + 1;
-    const title = report.bulletin ? 'Radio: emergency bulletin' : 'Radio: situation report';
-    return [broadcast(title, report.text, false, report.speaker)];
+    return [broadcast(report.bulletin ? 'bulletin' : 'report', report.text, false, report.speaker)];
   }
   if (day % cfg.chatterEveryDays !== 0) return [];
   if (hashRandom(seed, 'forecast', day) < 0.3) {
@@ -228,7 +211,7 @@ export function stepRadio(
     const rain = tomorrow.sunlight < threshold;
     return [
       broadcast(
-        'Radio: weather',
+        'weather',
         pickText(rain ? script.forecastRain : script.forecastDry, seed, 'forecast-text', day),
         false,
         script.voices.forecast,
@@ -242,7 +225,7 @@ export function stepRadio(
   if (!card) return [];
   return [
     broadcast(
-      card.personal ? 'Radio: looking for someone' : 'Radio',
+      card.personal ? 'personal' : 'chatter',
       card.text,
       false,
       card.personal ? script.voices.personal : script.voices.chatter,

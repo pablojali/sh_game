@@ -1,3 +1,4 @@
+import { say } from './text.ts';
 import type { EquipmentDefinition, EquipmentState } from '../types/shelter.types.ts';
 import type {
   MaintenanceTarget,
@@ -181,20 +182,20 @@ export function maintenanceSuggestions(
     if (eq.failed)
       list.push({
         target: def.id,
-        reason: `${def.name} is out of service`,
+        reason: say('log.outOfService', { name: def.name }),
         score: 300 - eq.condition,
       });
     else if (eq.condition < 75)
       list.push({
         target: def.id,
-        reason: `${def.name} is worn (${Math.round(eq.condition)}%)`,
+        reason: say('log.worn', { name: def.name, pct: Math.round(eq.condition) }),
         score: 100 - eq.condition,
       });
   }
   if (sh.structural < content.config.shelter.equipment.structureRepairCap - 5) {
     list.push({
       target: 'structure',
-      reason: `Structure at ${Math.round(sh.structural)}%`,
+      reason: say('log.structureAt', { pct: Math.round(sh.structural) }),
       score: 85 - sh.structural,
     });
   }

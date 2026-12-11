@@ -13,6 +13,8 @@ export {
   type PlaybackState,
 } from './TimeEngine.ts';
 export { inLockdown, lockdownDays } from './lockdown.ts';
+export { radioHeadline, radioKind } from './radioKind.ts';
+export { setEngineText, sourceText } from './text.ts';
 export { crankBlocker, lanternCharge, lanternLit, lanternOn, salvageOf } from './salvage.ts';
 export { medicalBlocker } from './HumanEngine.ts';
 export {
