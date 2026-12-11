@@ -759,7 +759,6 @@ function Occupant({ model }: { model: ShelterViewModel }) {
   // Faces the way they last walked (the sprites face left).
   const [heading, setHeading] = useState({ x: spot.x, left: true });
   if (heading.x !== spot.x) setHeading({ x: spot.x, left: spot.x < heading.x });
-  const scale = outside ? PERSON_SCALE * 0.55 : PERSON_SCALE;
   const walking = !settled && !lying;
   const set = SPRITES[occ.gender];
   const repairing = settled && occ.repairing;
@@ -796,7 +795,7 @@ function Occupant({ model }: { model: ShelterViewModel }) {
       <g
         className={styles.person}
         visibility={lying ? 'hidden' : 'visible'}
-        style={{ transform: `translate(${spot.x}px, ${spot.y}px) scale(${scale})` }}
+        style={{ transform: `translate(${spot.x}px, ${spot.y}px) scale(${PERSON_SCALE})` }}
       >
         <title>
           {outside
