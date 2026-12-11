@@ -21,7 +21,6 @@ export {
   packWeight,
   tripHours,
   tripSupplies,
-  tripSuppliesShort,
 } from './ExpeditionEngine.ts';
 export {
   JOURNAL_DAYS,

@@ -357,8 +357,8 @@
     "depletionPerTrip": 0.06,
     "carryKg": 8,
     "supplies": {
-      "waterL": 2,
-      "rationKcal": 1000
+      "waterL": 0,
+      "rationKcal": 0
     },
     "foodKcalPerKg": 3000,
     "findLoad": {
