@@ -116,10 +116,14 @@ export function RadioPanel({
         <Icon name="hatch" size={16} />
         {game.expedition
           ? 'Outside…'
-          : inLockdown(game.tick, content)
+          : blocker !== null && inLockdown(game.tick, content)
             ? `Sealed until day ${String(lockdownDays(content) + 1)}`
             : 'Go outside'}
       </button>
+      {/* Said in words too: a tooltip never shows on a phone. */}
+      {blocker !== null && !game.expedition && !inLockdown(game.tick, content) && (
+        <p className={styles.hint}>{blocker}</p>
+      )}
       {short && <p className={styles.hint}>{short}</p>}
       {confirming && (
         <StoryDialog

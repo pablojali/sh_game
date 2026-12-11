@@ -29,6 +29,20 @@ describe('Lockdown', () => {
     expect(s.expedition).toBeNull();
   });
 
+  it('opens the hatch by choice when water or food is gone, even in the lockdown', () => {
+    const hour = (t: number) => getTimeInfo(t, content.scenario).hourOfDay;
+    let s = run(newGame(['radio'], {}, content, 4), 4 * 24, content);
+    while (hour(s.tick) !== 12) s = run(s, 1, content);
+    s.resources.potableWaterL = 0.3;
+    expect(goOutsideBlocker(s, content)).toBeNull();
+    expect(goOutside(s, content).expedition).not.toBeNull();
+    // Nor does the rest after a bad trip keep a survivor with no water inside.
+    s.trips.nextAllowedTick = s.tick + 16;
+    expect(goOutsideBlocker(s, content)).toBeNull();
+    s.resources.potableWaterL = 5;
+    expect(goOutsideBlocker(s, content)).toMatch(/sealed until day 21/);
+  });
+
   it('blocks going out by choice, then allows it', () => {
     const early = run(newGame(['radio'], {}, content, 4), 4, content);
     expect(goOutsideBlocker(early, content)).toMatch(/sealed until day 21/);

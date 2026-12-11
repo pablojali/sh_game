@@ -130,8 +130,9 @@ shortages reduce intake instead of going negative.
 ## Lockdown (`lockdown.ts`)
 
 The first third of every scenario (`expedition.lockdownFraction`; 20 of the earthquake's 60 days)
-is spent sealed in. Nobody leaves, by choice or by need: if food or water runs out during the
-lockdown, the survivor goes hungry or thirsty until the hatch can open. The evening before it
+is spent sealed in. No trip is forced during the lockdown, but once water (< 0.5 L) or food
+(< 1 kcal) is gone the player may open the hatch by choice anyway: staying in would mean dying in
+the dark. The same emergency also lifts the rest after an empty-handed or injured trip. The evening before it
 ends, a radio hears the general lift the lockdown; on the day itself a notice says the hatch can
 open.
 
@@ -211,7 +212,7 @@ with a warning: it runs into the dark and the share of injury and death outcomes
 illustration of what happened.
 
 The player can also **go outside by choice** after the lockdown (daytime, awake, not too weak, not
-right after an empty-handed or injured trip, with the supplies in the stores), after choosing the
+right after an empty-handed or injured trip; out of water or food, only the night stops it), after choosing the
 length and the objective in a dialog that spells out the risks and shows the pack.
 Voluntary trips are recorded in the decision history with their plan (`goOutside: {hours,
 objective}`; `true` in older saves means the default 6-hour supply trip) so replays stay exact.
