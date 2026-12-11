@@ -159,8 +159,10 @@ before the disaster.
 **Supplies** (`expedition.supplies`). Every trip takes **2 L of drinking water and a 1,000 kcal
 food ration** (≈ 2.3 kg) from the stores when the hatch opens. Outside, the survivor lives off
 the pack instead of the meals at home: the supplies are spread over the trip's hours and always
-all used up, however long it lasts — nothing comes back. A voluntary trip needs both in the stores — the Go outside button says what is missing
-otherwise; a forced trip takes what little there is.
+all used up, however long it lasts — nothing comes back. Short of them, the survivor takes what
+there is, even nothing, and goes anyway (the radio panel says what the pack lacks): staying in is
+never forced. Weakness (energy below 20) keeps the survivor in only while the stores still hold a
+full pack.
 
 **Planning a voluntary trip.** Before opening the hatch the player chooses:
 
