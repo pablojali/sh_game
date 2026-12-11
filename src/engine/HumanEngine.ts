@@ -12,7 +12,8 @@ import { consumeMedicalUnit } from './ResourceEngine.ts';
  * - Food: calorie debt drives hunger; body reserves cover sustained deficits and metabolism
  *   slows as reserves run out. Starvation harms health only once reserves are nearly gone.
  * - Water: a water deficit drives hydration; the body conserves water as it dehydrates.
- * - Sleep: fatigue builds while awake and recovers during sleep, scaled by sleep quality.
+ * - Sleep: fatigue builds while awake and recovers during sleep, scaled by sleep quality. The
+ *   share of fatigue that comes from stress (StressEngine) does not recover in sleep.
  * - Temperature: body temperature drifts when the shelter is too cold or hot, or with fever.
  * - Health: each harmful condition contributes a capped hourly loss, so decline is progressive.
  */
@@ -28,6 +29,11 @@ export interface HourContext {
   shelterTemperatureC: number;
   airQuality: number;
   tick: number;
+  /**
+   * Fatigue points from stress (StressEngine): sleep rests the body down to this, not below,
+   * and restores a little less energy while it is high. Absent: none.
+   */
+  strain?: number;
 }
 
 export function createInitialHuman(config: SimulationConfig): HumanState {
@@ -188,8 +194,12 @@ export function stepHuman(human: HumanState, ctx: HourContext, content: Simulati
       (human.illness ? human.illness.severity * 20 : 0),
   );
   if (ctx.asleep) {
-    human.energy += cfg.energy.sleepRecoveryPerHour * quality;
-    human.fatigue -= cfg.fatigue.sleepRecoveryPerHour * quality;
+    const strain = ctx.strain ?? 0;
+    const restless = 1 - ((cfg.fatigue.stress?.sleepEnergyPenalty ?? 0) * strain) / 100;
+    human.energy += cfg.energy.sleepRecoveryPerHour * quality * restless;
+    // Sleep rests the body; what stress adds to Fatigue stays (it fades by other means).
+    const floor = Math.min(human.fatigue, strain);
+    human.fatigue = Math.max(floor, human.fatigue - cfg.fatigue.sleepRecoveryPerHour * quality);
   } else {
     const act = ctx.working ? 'moderate' : ctx.activity;
     human.energy -= cfg.energy.awakeDrainPerHour[act];

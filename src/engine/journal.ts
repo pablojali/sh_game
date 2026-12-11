@@ -13,6 +13,7 @@ import type { SimulationContent, SimulationState } from '../types/simulation.typ
 import { lockdownDays } from './lockdown.ts';
 import { hashRandom } from './RandomGenerator.ts';
 import { resourceView } from './selectors.ts';
+import { stressConfig, strainOf, stressOf } from './StressEngine.ts';
 import { getTimeInfo, type TimeInfo } from './TimeEngine.ts';
 
 /**
@@ -36,6 +37,7 @@ function baselineOf(state: SimulationState): JournalBaseline {
     potableWaterL: state.resources.potableWaterL,
     trips: state.trips.count,
     structural: state.shelter.structural,
+    strain: strainOf(state),
   };
 }
 
@@ -592,11 +594,14 @@ function summary(
   journal: JournalState,
   condition: JournalCondition,
   pick: Chooser,
+  uneasy = false,
 ): string[] {
   const out: string[] = [];
   const diff = state.human.health - journal.baseline.health;
   const feel: Record<JournalCondition, string[]> = {
-    steady: ['My body and mind are holding up.', 'I am holding up well, all things considered.'],
+    steady: uneasy
+      ? ['My body is holding up, at least.', 'Physically, I am holding up.']
+      : ['My body and mind are holding up.', 'I am holding up well, all things considered.'],
     strained: ['I am worn down, but still standing.', 'Tired and sore, but still going.'],
     weak: ['I am weak. Every task takes twice as long.', 'My strength is slipping away.'],
     critical: [
@@ -679,6 +684,122 @@ function opening(f: Facts, period: number, hard: boolean, toDay: number, pick: C
   ]);
 }
 
+/** A line about the survivor's state of mind, from the stress share and what caused it. */
+interface MindLine {
+  key: string;
+  text: string;
+  /** Weighing on the survivor (rather than easing). */
+  uneasy: boolean;
+}
+
+const GOOD_RADIO = [
+  'Radio: rescue team coming',
+  'Radio: rescue team in your district',
+  'Radio: supply drop',
+  'Radio: lockdown lifted',
+];
+
+/**
+ * At most one line a page, only when the stress share is rising, clearly easing, or high with
+ * nothing said about it for two pages, and only about causes the simulation actually saw. The
+ * same observation does not come back within three pages.
+ */
+function mindLine(
+  f: Facts,
+  state: SimulationState,
+  content: SimulationContent,
+  journal: JournalState,
+  pick: Chooser,
+): MindLine | null {
+  const cfg = stressConfig(content);
+  if (!cfg || f.firstPage) return null;
+  const s = stressOf(state);
+  const now = s.strain;
+  const before = journal.baseline.strain ?? 0;
+  // The last pages' lines: no observation comes back within three pages.
+  const recent = journal.entries.slice(-3).map((e) => e.mind);
+  const quietLately = journal.entries.slice(-2).every((e) => !e.mind);
+  const line = (key: string, uneasy: boolean, variants: string[]): MindLine | null =>
+    recent.includes(key) ? null : { key, uneasy, text: pick(key, variants) };
+
+  // Weighing on the mind: when it got worse, or now and then while it stays high.
+  if (now >= 10 && (now - before >= 2 || (now >= 15 && quietLately))) {
+    const setbacks =
+      f.aftershocks +
+      f.injuries.length +
+      f.breakdowns.length +
+      f.knockedOut.length +
+      (f.outage ? 1 : 0) +
+      (f.crack ? 1 : 0) +
+      (f.foodOut || f.waterOut ? 1 : 0) +
+      (f.radio.includes('Radio: emergency bulletin') ? 1 : 0);
+    const dark = s.darkHours >= 24;
+    const silent = state.tick - s.lastNewsTick > cfg.silence.graceHours;
+    const options: (MindLine | null)[] = [
+      dark
+        ? line('mind-dark', true, [
+            'The dark is getting to me. Without light the hours blur together, and my thoughts keep turning grim.',
+            'I have lived in the dark too long. It presses on me even with my eyes closed.',
+          ])
+        : null,
+      silent
+        ? line('mind-silence', true, [
+            'The radio has said nothing for days. It is easy to believe the world has forgotten me down here.',
+            'No voice on the radio, nothing at all. The silence makes the walls feel closer.',
+          ])
+        : null,
+      setbacks >= 3
+        ? line('mind-setbacks', true, [
+            'One setback after another. Some nights I wonder how much more I can take.',
+            'Every time one thing is fixed, something else goes wrong. It wears me down more than the work does.',
+          ])
+        : null,
+      now >= 15
+        ? line('mind-isolation', true, [
+            'I miss ordinary things: a street full of people, a voice that is not on the radio.',
+            'I talk to myself more than I would like to admit. I miss other people.',
+          ])
+        : null,
+    ];
+    return options.find((o) => o !== null) ?? null;
+  }
+  if (before - now >= 3) {
+    const trip = f.outcomes.some((o) => o === 'cache' || o === 'supplies');
+    const hope = f.hatchOpen || f.radio.some((r) => GOOD_RADIO.includes(r));
+    const light = (s.recent.lightsBack?.tick ?? -1) >= journal.sinceTick;
+    const options: (MindLine | null)[] = [
+      trip
+        ? line('mind-trip', false, [
+            'Coming home with a full pack did more for my spirits than for my stores.',
+            'A good trip outside. For once I came back down the ladder smiling.',
+          ])
+        : null,
+      light
+        ? line('mind-light', false, [
+            'Having light again changes everything. The shelter feels like a place to live, not a hole to wait in.',
+          ])
+        : null,
+      hope
+        ? line('mind-hope', false, [
+            'That news lifted a weight I had not noticed I was carrying.',
+            'Since the news, the days feel shorter. Waiting is easier with something to wait for.',
+          ])
+        : null,
+      f.repairs.length > 0
+        ? line('mind-repair', false, [
+            'Getting things working again gave me what I needed most: the feeling that I am not just waiting.',
+          ])
+        : null,
+      line('mind-better', false, [
+        'I feel lighter than I did a few days ago.',
+        'Something in me has settled. The days feel less heavy.',
+      ]),
+    ];
+    return options.find((o) => o !== null) ?? null;
+  }
+  return null;
+}
+
 const QUIET = [
   'Nothing much happened. I ate, slept, checked the gear and listened to the dust settle. Quiet days are a gift down here, even when they feel endless.',
   'Quiet days. I kept to the routine: rations, repairs, the radio in the evening. The silence is the hardest part.',
@@ -721,6 +842,7 @@ function composeEntry(
       ending,
     };
   }
+  const mind = mindLine(facts, draft, content, journal, pick);
   const paragraphs = [
     [
       opening(facts, period, hard.length > 0, toDay, pick),
@@ -730,7 +852,11 @@ function composeEntry(
       .slice(1)
       .map((b) => b.text)
       .join(' '),
-    [...summary(draft, content, journal, condition, pick), closing(draft, content, pick)].join(' '),
+    [
+      ...(mind ? [mind.text] : []),
+      ...summary(draft, content, journal, condition, pick, mind?.uneasy),
+      closing(draft, content, pick),
+    ].join(' '),
   ].filter(Boolean);
   return {
     ...pageBase(draft, time, journal, period, logged),
@@ -741,6 +867,7 @@ function composeEntry(
         : pick('title-quiet', ['Quiet days', 'The routine', 'Holding on'])),
     paragraphs,
     condition,
+    ...(mind ? { mind: mind.key } : {}),
   };
 }
 

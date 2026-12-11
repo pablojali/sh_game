@@ -1,3 +1,4 @@
+import { stepStress, strainOf } from './StressEngine.ts';
 import type { EquipmentId } from '../types/shelter.types.ts';
 import type {
   AdvanceResult,
@@ -433,6 +434,7 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
         : draft.shelter.temperatureC,
       airQuality: away ? 90 : draft.shelter.airQuality,
       tick: draft.tick,
+      strain: strainOf(draft),
     },
     content,
   );
@@ -443,6 +445,8 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
   if (away && human.alive) logs.push(...maybeReturn(draft, content, rng));
   clampResources(draft, content);
   logs.push(...checkThresholds(draft, content, time));
+  // The mind: this hour's moments and conditions move the stress share of Fatigue.
+  stepStress(draft, content, logs, { awakeAtHome: !asleep && !away, asleep });
 
   // End conditions.
   if (!human.alive) {

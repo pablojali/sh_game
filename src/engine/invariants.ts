@@ -37,6 +37,11 @@ export function checkInvariants(state: SimulationState, content: SimulationConte
     range(`human.${key}`, h[key], 0, 100);
   }
   range('body temperature', h.bodyTemperature, 30, 43);
+  const stress = state.stress;
+  if (stress) {
+    range('stress share', stress.strain, 0, content.config.human.fatigue.stress?.max ?? 100);
+    if (stress.strain > h.fatigue + 1e-9) issues.push('stress share above fatigue');
+  }
   range('body reserve', h.bodyReserveKcal, 0, Number.MAX_VALUE);
   if (h.alive !== (state.status !== 'deceased'))
     issues.push('alive flag disagrees with game status');

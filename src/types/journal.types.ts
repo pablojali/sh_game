@@ -56,6 +56,8 @@ export interface JournalEntry {
   editedAt: string | null;
   /** Set on the last page, written when the story ends (absent on regular pages). */
   ending?: JournalEnding;
+  /** Which line about the survivor's state of mind the page has, if any (not repeated next). */
+  mind?: string;
 }
 
 /** Figures at the start of the period, to tell how the survivor fared over it. */
@@ -65,6 +67,8 @@ export interface JournalBaseline {
   potableWaterL: number;
   trips: number;
   structural: number;
+  /** Fatigue from stress when the period began (absent in older saves: none). */
+  strain?: number;
 }
 
 export interface JournalState {
