@@ -1,8 +1,9 @@
 import type { StressConfig, StressKind } from '../types/config.types.ts';
-import type { EventSeverity } from '../types/event.types.ts';
+import type { EventSeverity, RadioKind } from '../types/event.types.ts';
 import type { SimulationContent, SimulationState, StressState } from '../types/simulation.types.ts';
 import type { LogDraft } from './log.ts';
 import { clamp } from './math.ts';
+import { radioKind } from './radioKind.ts';
 import { lanternLit } from './salvage.ts';
 
 /**
@@ -43,18 +44,13 @@ export function strainOf(state: SimulationState): number {
   return state.stress?.strain ?? 0;
 }
 
-const GOOD_NEWS = new Set([
-  'Radio: rescue team coming',
-  'Radio: rescue team in your district',
-  'Radio: supply drop',
-  'Radio: lockdown lifted',
-]);
+const GOOD_NEWS = new Set<RadioKind>(['sweep', 'sweepToday', 'drop', 'lockdown']);
 
 const SEVERITY: Record<EventSeverity, number> = { critical: 1, warning: 0.6, info: 0.3 };
 
 /** What a log entry of this hour means for the mind, if anything. */
 export function stressKindOf(
-  e: Pick<LogDraft, 'eventId' | 'title' | 'category' | 'severity'>,
+  e: Pick<LogDraft, 'eventId' | 'title' | 'category' | 'severity' | 'radio'>,
   content: SimulationContent,
 ): { kind: StressKind; weight: number } | null {
   const id = e.eventId;
@@ -69,8 +65,9 @@ export function stressKindOf(
   if (id === 'expedition-cache' || id === 'expedition-supplies') return one('tripSuccess');
   if (id === 'expedition-scraps') return { kind: 'tripSuccess', weight: 0.5 };
   if (e.category === 'radio') {
-    if (GOOD_NEWS.has(e.title)) return one('hope');
-    if (e.title === 'Radio: emergency bulletin') return one('badNews');
+    const kind = radioKind(e);
+    if (kind && GOOD_NEWS.has(kind)) return one('hope');
+    if (kind === 'bulletin') return one('badNews');
     return null;
   }
   // The catastrophe itself, in any scenario: shocks scaled by how serious they are.

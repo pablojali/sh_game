@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { logTimestamp } from '@/engine';
+import { logTimestamp, radioHeadline } from '@/engine';
 import { Icon } from '@/components/icons/Icon';
 import { t } from '@/i18n/i18n';
 import type { EventLogEntry } from '@/types/event.types';
@@ -70,9 +70,7 @@ export function EventToasts({
       {toasts.map((entry) => {
         const radio = entry.category === 'radio';
         const ts = logTimestamp(entry.tick, content);
-        const title = radio
-          ? entry.title.replace(/^Radio:?\s*/, '') || t('story.radio')
-          : entry.title;
+        const title = radio ? radioHeadline(entry) || t('story.radio') : entry.title;
         return (
           <li
             key={entry.seq}

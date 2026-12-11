@@ -34,6 +34,8 @@ const CATEGORY_NAMES: Record<string, string> = {
   journal: 'Journal',
   ads: 'Ads',
   view: 'Shelter view',
+  log: 'Event log',
+  narrative: 'Journal narrative',
 };
 
 /** Names of the data files whose texts a content bundle holds. */

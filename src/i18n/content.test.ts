@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { assembleContent } from '@/data/content';
 import { shippedValues, type DataFileId, type DataValues } from '@/data/files';
-import { createGame } from '@/engine';
+import es from '@/data/i18n/es.json' with { type: 'json' };
+import ja from '@/data/i18n/ja.json' with { type: 'json' };
+import { createGame, setEngineText } from '@/engine';
+import { journalEntries } from '@/engine/journal';
 import { FULL_KIT, run } from '@/engine/tests/helpers';
 import {
   bundleSource,
@@ -80,7 +83,7 @@ describe('Content translations', () => {
     expect((es.catalog as { name: string }[])[0]!.name).toBe('Paneles solares');
   });
 
-  it('plays the same game in every language', async () => {
+  it('plays the same game in every language, and writes it in that language', async () => {
     const play = (v: DataValues) => {
       const content = assembleContent(v).earthquake;
       return run(
@@ -90,8 +93,15 @@ describe('Content translations', () => {
       );
     };
     const en = play(values);
+    const texts = { es, ja };
     for (const l of ['es', 'ja'] as const) {
-      const other = play(await localized(l));
+      setEngineText(texts[l], l);
+      let other: ReturnType<typeof play>;
+      try {
+        other = play(await localized(l));
+      } finally {
+        setEngineText(null);
+      }
       expect(other.resources, l).toEqual(en.resources);
       expect(other.shelter.structural, l).toBe(en.shelter.structural);
       expect(other.human.health, l).toBe(en.human.health);
@@ -99,6 +109,19 @@ describe('Content translations', () => {
         other.events.map((e) => e.eventId),
         l,
       ).toEqual(en.events.map((e) => e.eventId));
+      // The log and the journal: as many pages, in the language, with no key left unwritten.
+      const pages = journalEntries(other);
+      expect(pages.length, l).toBe(journalEntries(en).length);
+      expect(pages.length, l).toBeGreaterThan(0);
+      const written = [
+        ...other.events.flatMap((e) => [e.title, e.message]),
+        ...pages.flatMap((p) => [p.title, ...p.paragraphs]),
+      ].join('\n');
+      expect(written, l).not.toMatch(/\b(log|narrative)\.[a-zA-Z]/);
+      expect(written, l).not.toMatch(/\{\w+\}/);
+      expect(pages[0]!.paragraphs.join(' '), l).not.toBe(
+        journalEntries(en)[0]!.paragraphs.join(' '),
+      );
     }
   });
 });

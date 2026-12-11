@@ -1,3 +1,4 @@
+import { midSentence, say } from './text.ts';
 import type { ActivityLevel, HumanState } from '../types/human.types.ts';
 import type { SimulationConfig } from '../types/config.types.ts';
 import type { SimulationContent, SimulationState } from '../types/simulation.types.ts';
@@ -244,7 +245,7 @@ export function stepHuman(human: HumanState, ctx: HourContext, content: Simulati
         ? (human.bodyTemperature - 37 - hc.bodyTempToleranceC - fever) *
           hc.bodyTempLossPerDegreePerHour
         : 0,
-    'poor air quality':
+    poorAir:
       ctx.airQuality < hc.poorAirThreshold
         ? hc.poorAirMaxLossPerHour * ((hc.poorAirThreshold - ctx.airQuality) / hc.poorAirThreshold)
         : 0,
@@ -291,7 +292,7 @@ export function stepHuman(human: HumanState, ctx: HourContext, content: Simulati
 
   if (human.health <= 0) {
     human.alive = false;
-    human.causeOfDeath = mainCause || 'deteriorating health';
+    human.causeOfDeath = say(CAUSES[mainCause] ?? 'log.causeDeterioration');
   }
 }
 
@@ -313,8 +314,8 @@ export function applyMedicalCare(draft: SimulationState, content: SimulationCont
     logs.push(
       medLog(
         'treat-illness',
-        `Treated: ${human.illness.name}`,
-        'A medical unit was used. Recovery will be faster.',
+        say('log.treatedTitle', { name: human.illness.name }),
+        say('log.treated'),
       ),
     );
   }
@@ -325,13 +326,7 @@ export function applyMedicalCare(draft: SimulationState, content: SimulationCont
     consumeMedicalUnit(draft.resources)
   ) {
     human.injuryTreated = true;
-    logs.push(
-      medLog(
-        'treat-injury',
-        'Injury treated',
-        'Wounds were cleaned and dressed with a medical unit.',
-      ),
-    );
+    logs.push(medLog('treat-injury', say('log.injuryTreatedTitle'), say('log.injuryTreated')));
   }
 
   const due =
@@ -340,13 +335,7 @@ export function applyMedicalCare(draft: SimulationState, content: SimulationCont
   if (human.health < med.careBelowHealth && due && consumeMedicalUnit(draft.resources)) {
     human.health = clampPercent(human.health + med.careHealthGain);
     human.lastMedicalCareTick = draft.tick;
-    logs.push(
-      medLog(
-        'supportive-care',
-        'Supportive care',
-        'Health is low. A medical unit was used for supportive care.',
-      ),
-    );
+    logs.push(medLog('supportive-care', say('log.supportiveCareTitle'), say('log.supportiveCare')));
   }
   return logs;
 }
@@ -354,13 +343,12 @@ export function applyMedicalCare(draft: SimulationState, content: SimulationCont
 /** Why a medical unit cannot be used by hand right now, or null if it can. */
 export function medicalBlocker(state: SimulationState, content: SimulationContent): string | null {
   const human = state.human;
-  if (state.status !== 'running' || !human.alive) return 'The game is over.';
-  if (state.expedition) return 'You are outside.';
-  if (state.resources.medicalUnits < 1) return 'No medical units left.';
+  if (state.status !== 'running' || !human.alive) return say('log.gameOver');
+  if (state.expedition) return say('log.youAreOutside');
+  if (state.resources.medicalUnits < 1) return say('log.noMedicalUnits');
   const untreatedIllness = human.illness !== null && !human.illness.treated;
   const untreatedInjury = human.injury >= 1 && !human.injuryTreated;
-  if (!untreatedIllness && !untreatedInjury && human.health >= 99)
-    return 'Nothing to treat: you are in good health.';
+  if (!untreatedIllness && !untreatedInjury && human.health >= 99) return say('log.nothingToTreat');
   void content;
   return null;
 }
@@ -379,20 +367,22 @@ export function applyManualCare(draft: SimulationState, content: SimulationConte
     human.illness.remainingHours = Math.ceil(
       human.illness.remainingHours * med.treatedIllnessDurationFactor,
     );
-    done.push(`${human.illness.name.toLowerCase()} treated`);
+    done.push(say('log.illnessTreated', { name: midSentence(human.illness.name) }));
   }
   if (human.injury >= 1 && !human.injuryTreated) {
     human.injuryTreated = true;
-    done.push('wounds dressed');
+    done.push(say('log.woundsDressed'));
   }
   const before = human.health;
   human.health = clampPercent(human.health + med.manualHealthGain);
   const gained = Math.round(human.health - before);
-  if (gained > 0) done.push(`health +${String(gained)}`);
+  if (gained > 0) done.push(say('log.healthGained', { amount: gained }));
   return {
     eventId: 'manual-care',
-    title: 'Medical unit used',
-    message: `You took care of yourself: ${done.join(', ') || 'no change'}.`,
+    title: say('log.manualCareTitle'),
+    message: say('log.manualCare', {
+      list: done.join(say('log.listSeparator')) || say('log.noChange'),
+    }),
     severity: 'info',
     category: 'health',
     origin: 'player',
@@ -407,14 +397,26 @@ export function resolveIllness(human: HumanState): LogDraft[] {
   return [
     {
       eventId: 'illness-recovered',
-      title: `Recovered: ${name}`,
-      message: 'The illness has passed.',
+      title: say('log.recoveredTitle', { name }),
+      message: say('log.recovered'),
       severity: 'info',
       category: 'health',
       origin: 'consequence',
     },
   ];
 }
+
+/** Keys of the causes of death, by the health losses' names. */
+const CAUSES: Record<string, string> = {
+  dehydration: 'log.causeDehydration',
+  starvation: 'log.causeStarvation',
+  hypothermia: 'log.causeHypothermia',
+  hyperthermia: 'log.causeHyperthermia',
+  poorAir: 'log.causePoorAir',
+  illness: 'log.causeIllness',
+  injuries: 'log.causeInjuries',
+  exhaustion: 'log.causeExhaustion',
+};
 
 function medLog(eventId: string, title: string, message: string): LogDraft {
   return { eventId, title, message, severity: 'info', category: 'health', origin: 'consequence' };

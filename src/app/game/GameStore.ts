@@ -28,6 +28,7 @@ import type {
 } from '@/types/simulation.types';
 import type { GameSaves } from '@/app/persistence/gameSaves';
 import { summarize } from '@/app/persistence/summary';
+import { t } from '@/i18n/i18n';
 
 export interface GameSnapshot {
   /** Saved game discovered on start-up has been checked. */
@@ -396,7 +397,7 @@ export class GameStore {
       if (this.#snapshot.playback.speed !== 'paused')
         this.#resumeSpeed = this.#snapshot.playback.speed;
       patch.playback = { speed: 'paused', accumulatorMs: 0 };
-      patch.pauseReason = result.interruptedBy === 'game-over' ? null : 'Paused: important event';
+      patch.pauseReason = result.interruptedBy === 'game-over' ? null : t('game.pausedEvent');
       this.#stopLoop();
     }
     this.#set(patch);

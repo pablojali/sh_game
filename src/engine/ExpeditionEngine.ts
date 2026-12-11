@@ -10,12 +10,14 @@ import type {
   TripPlan,
   TripReport,
 } from '../types/simulation.types.ts';
+import type { RescueSign, TripFacts } from '../types/event.types.ts';
 import type { LogDraft } from './log.ts';
 import { hashRandom, type RandomGenerator } from './RandomGenerator.ts';
 import { dropOnDay, rescueSweeps, sweepOnDay } from './RadioEngine.ts';
 import { logTimestamp } from './selectors.ts';
 import { deposit, getCapacities } from './ResourceEngine.ts';
 import { findSalvage, openReliefCrate } from './salvage.ts';
+import { list, num, say } from './text.ts';
 
 /**
  * Trips outside.
@@ -106,16 +108,16 @@ export function voluntaryTripBlocker(
   content: SimulationContent,
   asleepNow: boolean,
 ): string | null {
-  if (state.status !== 'running') return 'The game is over.';
-  if (state.expedition) return 'Already outside.';
-  if (asleepNow) return 'It is the middle of the night.';
+  if (state.status !== 'running') return say('log.tripGameOver');
+  if (state.expedition) return say('log.tripAlreadyOut');
+  if (asleepNow) return say('log.tripNight');
   // Out of water or food, staying in means dying: the rest after a bad trip gives way. (Nor does
   // the lockdown ever stop the player: it makes the trip all but fatal, see maybeReturn.)
   if (outOfSupplies(state)) return null;
-  if (state.tick < state.trips.nextAllowedTick) return 'Too exhausted from the last trip.';
+  if (state.tick < state.trips.nextAllowedTick) return say('log.tripTired');
   // Out of food or water, staying in is no option: even a weak survivor may go out.
   if (state.human.energy < content.config.human.energy.minForMaintenance)
-    return 'Too weak to go out.';
+    return say('log.tripWeak');
   return null;
 }
 
@@ -153,8 +155,8 @@ function depart(
 }
 
 const PURPOSE: Record<ExpeditionObjective, string> = {
-  supplies: 'to search for food, water and anything useful',
-  signals: 'to look for the rescue teams and leave signs that someone is down here',
+  supplies: 'log.purposeSupplies',
+  signals: 'log.purposeSignals',
 };
 
 /** Starts a trip the player chose. Assumes `voluntaryTripBlocker` returned null. */
@@ -168,25 +170,27 @@ export function departVoluntarily(
   const pack = draft.expedition?.pack ?? { waterL: 0, foodKcal: 0 };
   const water =
     pack.waterL >= need.waterL
-      ? `${String(need.waterL)} L of water`
+      ? say('log.packWater', { n: num(need.waterL) })
       : pack.waterL > 0
-        ? `the last ${pack.waterL.toFixed(1)} L of water`
+        ? say('log.packWaterLast', { n: num(pack.waterL, 1) })
         : null;
   const food =
     pack.foodKcal >= need.foodKcal
-      ? 'a food ration'
+      ? say('log.packFood')
       : pack.foodKcal > 0
-        ? 'the last scraps of food'
+        ? say('log.packFoodLast')
         : null;
-  const packed = water || food ? `You pack ${[water, food].filter(Boolean).join(' and ')}` : 'You';
+  const what = [water, food].filter((x): x is string => x !== null);
+  const params = { what: list(what), purpose: say(PURPOSE[plan.objective]), hours: plan.hours };
   return [
     {
       eventId: 'expedition-depart',
-      title: 'Going outside',
-      message: `${packed}${water || food ? ',' : ''} open the hatch and climb out into the ruins ${PURPOSE[plan.objective]}. Back in ${String(plan.hours)} hours — if all goes well.`,
+      title: say('log.departTitle'),
+      message: say(what.length > 0 ? 'log.departPacked' : 'log.departEmpty', params),
       severity: 'warning',
       category: 'expedition',
       origin: 'player',
+      trip: { signal: plan.objective === 'signals' },
     },
   ];
 }
@@ -203,12 +207,14 @@ export function maybeDepart(
   if (!reason) return [];
   const plan = defaultPlan(content);
   depart(draft, content, reason, plan);
-  const what = reason === 'both' ? 'food and water' : reason;
+  const what = say(
+    reason === 'both' ? 'log.shortBoth' : reason === 'food' ? 'log.shortFood' : 'log.shortWater',
+  );
   return [
     {
       eventId: 'expedition-depart',
-      title: 'Forced to go outside',
-      message: `There is no ${what} left. You open the hatch and head into the ruins to search. Back in ${String(plan.hours)} hours — if all goes well.`,
+      title: say('log.forcedTitle'),
+      message: say('log.forced', { what, hours: plan.hours }),
       severity: 'critical',
       category: 'expedition',
       origin: 'consequence',
@@ -216,13 +222,8 @@ export function maybeDepart(
   ];
 }
 
-const INCIDENTS = [
-  'You cut your hand on broken glass',
-  'You twisted an ankle on loose rubble',
-  'A slab shifted and bruised your shoulder',
-  'You fell through a rotten floor',
-  'A pack of stray dogs chased you off',
-];
+/** Mishaps on the way (their texts are `log.incident1`… and `narrative.mishap1`…). */
+export const INCIDENT_KINDS = 5;
 
 /**
  * One hour outside: the survivor eats and drinks from the pack, may get a small injury, and (more
@@ -249,17 +250,20 @@ export function stepTrip(
     const [lo, hi] = cfg.incidents.injury;
     const roll = hashRandom(draft.seed, 'trip-incident-size', draft.tick);
     const lost = injure(draft.human, lo + (hi - lo) * roll, content.config);
-    const what =
-      INCIDENTS[
-        Math.floor(hashRandom(draft.seed, 'trip-incident-kind', draft.tick) * INCIDENTS.length)
-      ] ?? INCIDENTS[0];
-    trip.incidents = [...(trip.incidents ?? []), `${String(what)} (health −${String(lost)})`];
+    const kind = Math.floor(
+      hashRandom(draft.seed, 'trip-incident-kind', draft.tick) * INCIDENT_KINDS,
+    );
+    const what = say(`log.incident${String(kind + 1)}`);
+    trip.incidents = [...(trip.incidents ?? []), say('log.incidentHealth', { what, n: lost })];
+    trip.incidentKinds = [...(trip.incidentKinds ?? []), kind];
   }
 
   const objective = cfg.objectives[trip.objective ?? 'supplies'];
   const already = (trip.discoveries ?? []).length > 0;
   if (!already && hashRandom(draft.seed, 'trip-evidence', draft.tick) < objective.evidencePerHour) {
-    trip.discoveries = [...(trip.discoveries ?? []), evidence(draft, content)];
+    const sign = evidence(draft, content);
+    trip.discoveries = [...(trip.discoveries ?? []), sign.text];
+    trip.signs = [...(trip.signs ?? []), sign.kind];
   }
   return { kcal, waterL };
 }
@@ -268,19 +272,21 @@ export function stepTrip(
  * Signs of the rescue teams: the next sweep nobody told the survivor about is learned (it shows
  * on the radio panel), or only old traces if there is none.
  */
-function evidence(draft: SimulationState, content: SimulationContent): string {
+function evidence(
+  draft: SimulationState,
+  content: SimulationContent,
+): { kind: RescueSign; text: string } {
   const day = Math.floor(draft.tick / 24);
   const known = draft.radio.knownSweeps;
   const next = rescueSweeps(draft.seed, content).find(
     (w) => w.toDay >= day && !known.some((k) => k.fromDay === w.fromDay),
   );
-  if (!next)
-    return 'Old tyre tracks and a burnt-out flare: a rescue team came through here, some time ago.';
+  if (!next) return { kind: 'old', text: say('log.signOld') };
   draft.radio = { ...draft.radio, knownSweeps: [...known, next] };
   const from = logTimestamp(next.fromDay * 24, content).date;
   return next.fromDay <= day
-    ? 'Fresh tyre tracks and a painted army marker: a rescue team is searching this district right now.'
-    : `A painted army marker on a wall: "Sweep ${from}". A rescue team will search this district then.`;
+    ? { kind: 'tracks', text: say('log.signTracks') }
+    : { kind: 'marker', text: say('log.signMarker', { from }) };
 }
 
 /** Outcome weights for the current state (exported for tests and the docs). */
@@ -370,6 +376,8 @@ export function maybeReturn(
   const objectiveId = trip.objective ?? 'supplies';
   const objective = cfg.objectives[objectiveId];
   const found: TripReport['found'] = [];
+  // What the trip was, for the journal (which writes it up in its own words).
+  const facts: TripFacts = {};
   const discoveries = [...(trip.discoveries ?? [])];
 
   const caps = getCapacities(draft.shelter.equipment, content, draft.shelter.salvage);
@@ -385,7 +393,10 @@ export function maybeReturn(
     const load = room * Math.min(1, fill);
     // Equipment found on the way goes in the pack first and leaves less room for supplies.
     const item = findSalvage(draft, content, rng, kind, load, objective);
-    if (item) found.push({ label: item.name, kg: item.kg });
+    if (item) {
+      found.push({ label: item.name, kg: item.kg });
+      facts.finds = [...(facts.finds ?? []), item.found];
+    }
     const kg = Math.max(0, load - (item?.kg ?? 0));
     const waterShare = !water
       ? 0
@@ -400,13 +411,15 @@ export function maybeReturn(
     const kcal = Math.round(foodKg * cfg.foodKcalPerKg);
     const liters = deposit(r, 'potableWaterL', round1(kg * waterShare), caps.potableWaterL);
     r.foodKcal += kcal;
-    if (kcal > 0) found.push({ label: `Food (${kcal.toLocaleString('en-US')} kcal)`, kg: foodKg });
-    if (liters > 0) found.push({ label: `Drinking water (${liters.toFixed(1)} L)`, kg: liters });
+    facts.kcal = (facts.kcal ?? 0) + kcal;
+    facts.waterL = round1((facts.waterL ?? 0) + liters);
+    if (kcal > 0) found.push({ label: say('log.foodLabel', { kcal: num(kcal) }), kg: foodKg });
+    if (liters > 0) found.push({ label: say('log.waterLabel', { n: num(liters, 1) }), kg: liters });
     const parts = [
-      kcal > 0 ? `food (${kcal.toLocaleString('en-US')} kcal)` : '',
-      liters > 0 ? `${liters.toFixed(1)} L of water` : '',
+      kcal > 0 ? say('log.foodPart', { kcal: num(kcal) }) : '',
+      liters > 0 ? say('log.waterPart', { n: num(liters, 1) }) : '',
     ].filter(Boolean);
-    const supplies = parts.join(' and ') || 'nothing more you could carry';
+    const supplies = parts.length > 0 ? list(parts) : say('log.nothingMore');
     return item ? `${supplies}. ${item.text.replace(/\.$/, '')}` : supplies;
   };
   const entry = (title: string, message: string, good: boolean): LogDraft => ({
@@ -425,16 +438,16 @@ export function maybeReturn(
       case 'cache':
         return [
           entry(
-            'A sealed storeroom!',
-            `Under a collapsed supermarket you found an intact storeroom, more than you can carry. You fill your pack: ${find('cache', true, true)}.`,
+            say('log.cacheTitle'),
+            say('log.cache', { found: find('cache', true, true) }),
             true,
           ),
         ];
       case 'supplies':
         return [
           entry(
-            'Supplies found',
-            `Abandoned homes still had something to give. You bring back ${find('supplies', true, true)}.`,
+            say('log.suppliesTitle'),
+            say('log.supplies', { found: find('supplies', true, true) }),
             true,
           ),
         ];
@@ -444,21 +457,15 @@ export function maybeReturn(
         // (A voluntary trip brings back a bit of both.)
         return [
           entry(
-            'A few scraps',
-            `Hours of searching for a little: ${find('scraps', food, water)}. It will not last long.`,
+            say('log.scrapsTitle'),
+            say('log.scraps', { found: find('scraps', food, water) }),
             true,
           ),
         ];
       }
       case 'nothing':
         draft.trips.nextAllowedTick = draft.tick + cfg.retryAfterHours;
-        return [
-          entry(
-            'Empty-handed',
-            'Everything nearby has been looted or buried. You come back with nothing and must rest before trying again.',
-            false,
-          ),
-        ];
+        return [entry(say('log.nothingTitle'), say('log.nothing'), false)];
       case 'injured': {
         const amount = trip.sealed
           ? cfg.lockdownTrip.healthLoss / content.config.human.injury.healthLossPerPoint
@@ -466,41 +473,17 @@ export function maybeReturn(
         const lost = injure(draft.human, amount, content.config);
         draft.trips.nextAllowedTick = draft.tick + cfg.retryAfterHours;
         if (trip.sealed)
-          return [
-            entry(
-              'Too soon',
-              `The ruins were still shifting. A collapse caught you and you crawled back badly hurt, with nothing. Health −${String(lost)}.`,
-              false,
-            ),
-          ];
-        return [
-          entry(
-            'Hurt in the ruins',
-            `Rubble gave way under your feet. You limp back injured and empty-handed. Health −${String(lost)}.`,
-            false,
-          ),
-        ];
+          return [entry(say('log.tooSoonTitle'), say('log.tooSoon', { n: lost }), false)];
+        return [entry(say('log.hurtTitle'), say('log.hurt', { n: lost }), false)];
       }
       case 'rescued':
         draft.status = 'rescued';
-        return [
-          entry(
-            'Rescued!',
-            'A rescue convoy spotted your signal fire. You are evacuated to a camp beyond the quake zone. You made it.',
-            true,
-          ),
-        ];
+        return [entry(say('log.rescuedTitle'), say('log.rescued'), true)];
       case 'killed':
         draft.human.health = 0;
         draft.human.alive = false;
-        draft.human.causeOfDeath = 'an accident outside the shelter';
-        return [
-          entry(
-            'Lost in the ruins',
-            'An aftershock brought a wall down while you searched. You never made it back.',
-            false,
-          ),
-        ];
+        draft.human.causeOfDeath = say('log.causeAccident');
+        return [entry(say('log.lostTitle'), say('log.lost'), false)];
     }
   })();
   const home = outcome !== 'rescued' && outcome !== 'killed';
@@ -508,7 +491,11 @@ export function maybeReturn(
   const first = logs[0];
   let crate = '';
   if (trip.bonus && first && home) {
+    const before = { kcal: r.foodKcal, waterL: r.potableWaterL };
     crate = openReliefCrate(draft, content, trip.departedTick, caps.potableWaterL);
+    if (r.foodKcal > before.kcal) facts.kcal = (facts.kcal ?? 0) + r.foodKcal - before.kcal;
+    if (r.potableWaterL > before.waterL)
+      facts.waterL = round1((facts.waterL ?? 0) + r.potableWaterL - before.waterL);
     first.message = `${first.message} ${crate}`;
     discoveries.push(crate);
   }
@@ -518,19 +505,27 @@ export function maybeReturn(
     signals = Math.min(cfg.signals.maxSignals, round1(signals + hours / cfg.referenceHours));
     draft.trips.signals = signals;
     discoveries.push(
-      `You left signals for the rescue teams: SOS in the rubble, arrows to the hatch (${signals.toFixed(1)} of ${String(cfg.signals.maxSignals)}).`,
+      say('log.signalsLeft', { n: num(signals, 1), max: num(cfg.signals.maxSignals) }),
     );
+    facts.signalsLeft = true;
   }
   // The log (and so the journal) tells the whole trip: mishaps, signs of rescue, signals left.
   const incidents = [...(trip.incidents ?? [])];
   if (first) {
     const extra = [
       incidents.length > 0
-        ? `On the way: ${incidents.map((m) => m.charAt(0).toLowerCase() + m.slice(1)).join('; ')}.`
+        ? say('log.onTheWay', {
+            list: incidents
+              .map((m) => m.charAt(0).toLowerCase() + m.slice(1))
+              .join(say('log.mishapSeparator')),
+          })
         : '',
       ...discoveries.filter((d) => d !== crate),
     ].filter(Boolean);
     if (extra.length > 0) first.message = `${first.message} ${extra.join(' ')}`;
+    if (trip.incidentKinds?.length) facts.mishaps = trip.incidentKinds;
+    if (trip.signs?.length) facts.signs = trip.signs;
+    first.trip = facts;
   }
   draft.trips.last = {
     objective: objectiveId,

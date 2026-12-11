@@ -1,7 +1,7 @@
 import type { ActivityLevel, HumanState, SleepPriority } from './human.types.ts';
 import type { EquipmentDefinition, EquipmentId, ShelterState } from './shelter.types.ts';
 import type { ResourceState } from './resource.types.ts';
-import type { EventDefinition, EventLogEntry } from './event.types.ts';
+import type { EventDefinition, EventLogEntry, RescueSign } from './event.types.ts';
 import type {
   ExpeditionObjective,
   ExpeditionOutcome,
@@ -126,6 +126,9 @@ export interface ExpeditionState {
   /** Mishaps and discoveries so far, for the summary. */
   incidents?: string[];
   discoveries?: string[];
+  /** The same mishaps by kind, and the signs of rescue seen (for the journal). */
+  incidentKinds?: number[];
+  signs?: RescueSign[];
 }
 
 export interface WeatherState {

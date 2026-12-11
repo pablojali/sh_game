@@ -1,3 +1,4 @@
+import { say } from './text.ts';
 import { stepStress, strainOf } from './StressEngine.ts';
 import type { EquipmentId } from '../types/shelter.types.ts';
 import type {
@@ -161,8 +162,8 @@ export function createGame(options: NewGameOptions, content: SimulationContent):
   const logs = getDisasterModule(scenario.disasterType).applyInitialImpact(draft, content, rng);
   logs.push({
     eventId: 'shelter-sealed',
-    title: 'Shelter sealed',
-    message: `You are alone underground. Survive ${scenario.durationDays} days.`,
+    title: say('log.sealedTitle'),
+    message: say('log.sealed', { days: scenario.durationDays }),
     severity: 'info',
     category: 'milestone',
     origin: 'disaster',
@@ -317,9 +318,9 @@ export function crankLantern(state: SimulationState, content: SimulationContent)
 
 /** Why the trip's relief crate cannot be claimed now, or null if it can. */
 export function tripBonusBlocker(state: SimulationState): string | null {
-  if (state.status !== 'running') return 'The game is over.';
-  if (!state.expedition) return 'Nobody is outside.';
-  if (state.expedition.bonus) return 'This trip already has its relief crate.';
+  if (state.status !== 'running') return say('log.gameOver');
+  if (!state.expedition) return say('log.nobodyOutside');
+  if (state.expedition.bonus) return say('log.crateAlready');
   return null;
 }
 
@@ -370,8 +371,8 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
   if (lockdownDays(content) > 0 && draft.tick + 1 === lockdownDays(content) * 24)
     logs.push({
       eventId: 'lockdown-over',
-      title: 'The hatch can open',
-      message: 'The first, most dangerous weeks are behind you. From today you may go outside.',
+      title: say('log.hatchOpenTitle'),
+      message: say('log.hatchOpen'),
       severity: 'warning',
       category: 'milestone',
       origin: 'threshold',
@@ -453,8 +454,11 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
     draft.status = 'deceased';
     logs.push({
       eventId: 'death',
-      title: 'You did not survive',
-      message: `Died on day ${time.dayNumber} from ${human.causeOfDeath ?? 'deteriorating health'}.`,
+      title: say('log.deathTitle'),
+      message: say('log.death', {
+        day: time.dayNumber,
+        cause: human.causeOfDeath ?? say('log.causeDeterioration'),
+      }),
       severity: 'critical',
       category: 'health',
       origin: 'consequence',
@@ -465,8 +469,8 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
     draft.status = 'survived';
     logs.push({
       eventId: 'survived',
-      title: 'Rescue at the hatch',
-      message: `Three knocks on the hatch. "Army Rescue Command! Anyone down there? You held out ${String(scenario.durationDays)} days. The district is secure and a truck is waiting. Open up and come with us: it's over."`,
+      title: say('log.survivedTitle'),
+      message: say('log.survived', { days: scenario.durationDays }),
       severity: 'info',
       category: 'milestone',
       origin: 'consequence',
