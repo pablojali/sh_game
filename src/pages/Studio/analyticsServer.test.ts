@@ -85,4 +85,19 @@ describe('Analysis helpers', () => {
       deceased: 2,
     });
   });
+
+  it('cleans invisible characters from the key and names a wrong key', async () => {
+    const fetchImpl = vi.fn(() => Promise.resolve(Response.json({})));
+    const ok = await readAnalytics(
+      { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SECRET_KEY: '\u200Bsb_secret_abc\n”' },
+      fetchImpl as unknown as typeof fetch,
+    );
+    expect(ok.status).toBe(200);
+    const pub = await readAnalytics(
+      { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SECRET_KEY: 'sb_publishable_abc' },
+      fetchImpl as unknown as typeof fetch,
+    );
+    expect(pub.status).toBe(503);
+    expect(JSON.stringify(pub.body)).toMatch(/publishable/);
+  });
 });
