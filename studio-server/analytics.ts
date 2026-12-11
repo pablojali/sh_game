@@ -16,7 +16,24 @@ export interface AnalyticsEnv {
 export const ANALYTICS_SETUP =
   'Analysis is not set up: add SUPABASE_SECRET_KEY (a Supabase secret key) and SUPABASE_URL to the studio site.';
 
-const clean = (v: string | undefined) => (v ?? '').trim().replace(/^["']|["']$/g, '');
+const clean = (v: string | undefined) => (v ?? '').trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, '');
+
+/** A key as pasted, without spaces, line breaks, invisible characters or quotes of any kind. */
+const cleanKey = (v: string | undefined) =>
+  (v ?? '')
+    .replace(/[\s\u200B-\u200D\u2060\uFEFF"'“”‘’]/g, '')
+    .replace(/^SUPABASE_SECRET_KEY=/, '');
+
+/** Why a pasted key cannot be the secret key, or null when it looks right. */
+export function keyProblem(key: string): string | null {
+  if (key.startsWith('sb_publishable_'))
+    return 'SUPABASE_SECRET_KEY holds the publishable key; it needs a secret key (sb_secret_…).';
+  if (!/^[\x21-\x7e]+$/.test(key))
+    return 'SUPABASE_SECRET_KEY has characters a key cannot have; paste it again, copied with the copy button.';
+  if (!key.startsWith('sb_secret_') && !key.startsWith('eyJ'))
+    return `SUPABASE_SECRET_KEY should start with sb_secret_ (it starts with ${key.slice(0, 6)}…).`;
+  return null;
+}
 
 /**
  * The project's API base URL from whatever was pasted: the API URL itself (with or without a
@@ -41,8 +58,10 @@ export async function readAnalytics(
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ status: number; body: object }> {
   const raw = clean(env.SUPABASE_URL) || clean(env.VITE_SUPABASE_URL);
-  const key = clean(env.SUPABASE_SECRET_KEY);
+  const key = cleanKey(env.SUPABASE_SECRET_KEY);
   if (!raw || !key) return { status: 503, body: { error: ANALYTICS_SETUP, setup: true } };
+  const problem = keyProblem(key);
+  if (problem) return { status: 503, body: { error: problem, setup: true } };
   const url = projectUrl(raw);
   if (!url)
     return {
