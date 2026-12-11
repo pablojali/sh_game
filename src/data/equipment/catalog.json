@@ -3,7 +3,7 @@
     "id": "solarPanels",
     "name": "Solar panels",
     "description": "1.2 kW photovoltaic array on the surface hatch, wired down to the shelter.",
-    "price": 6000,
+    "price": 5000,
     "kind": "installation",
     "category": "power",
     "effects": ["Generates electricity during daylight (up to 1.2 kW at peak)."],
@@ -28,7 +28,7 @@
     "id": "batteryStorage",
     "name": "Battery storage",
     "description": "10 kWh lithium battery bank with charge controller.",
-    "price": 4000,
+    "price": 3000,
     "kind": "installation",
     "category": "power",
     "effects": ["Adds 10 kWh of storage to the 1.5 kWh base battery."],
@@ -81,7 +81,7 @@
     "id": "ventilation",
     "name": "Ventilation system",
     "description": "Filtered intake and exhaust fans with ducting to the surface.",
-    "price": 3000,
+    "price": 2500,
     "kind": "installation",
     "category": "air",
     "effects": ["Renews indoor air: keeps air quality up and humidity down."],
@@ -182,17 +182,17 @@
     "id": "foodLittle",
     "name": "Food · little",
     "description": "Canned and dried food for about 2 months.",
-    "price": 1500,
+    "price": 800,
     "kind": "supply",
     "category": "food",
     "group": "food",
-    "effects": ["Adds 120,000 kcal (about 70 days at a reduced ration)."],
+    "effects": ["Adds 50,000 kcal (about 30 days at a reduced ration)."],
     "limitations": [
       "Shelf-stable; may spoil a little in damp conditions.",
       "When the store is empty you must go outside to find more."
     ],
     "params": {
-      "kcal": 120000
+      "kcal": 50000
     },
     "degradation": {
       "wearPerHour": 0,
@@ -206,17 +206,17 @@
     "id": "foodMedium",
     "name": "Food · medium",
     "description": "Canned and dried food for about 6 months.",
-    "price": 3000,
+    "price": 2000,
     "kind": "supply",
     "category": "food",
     "group": "food",
-    "effects": ["Adds 300,000 kcal (about 180 days at a reduced ration)."],
+    "effects": ["Adds 1200,000 kcal (about 90 days at a reduced ration)."],
     "limitations": [
       "Shelf-stable; may spoil a little in damp conditions.",
       "When the store is empty you must go outside to find more."
     ],
     "params": {
-      "kcal": 300000
+      "kcal": 200000
     },
     "degradation": {
       "wearPerHour": 0,
@@ -230,17 +230,17 @@
     "id": "foodLots",
     "name": "Food · lots",
     "description": "Canned and dried food for a full year.",
-    "price": 5500,
+    "price": 3500,
     "kind": "supply",
     "category": "food",
     "group": "food",
-    "effects": ["Adds 600,000 kcal (about 360 days at a reduced ration)."],
+    "effects": ["Adds 400,000 kcal (about 200 days at a reduced ration)."],
     "limitations": [
       "Shelf-stable; may spoil a little in damp conditions.",
       "When the store is empty you must go outside to find more."
     ],
     "params": {
-      "kcal": 600000
+      "kcal": 400000
     },
     "degradation": {
       "wearPerHour": 0,
@@ -254,14 +254,14 @@
     "id": "waterLittle",
     "name": "Water · little",
     "description": "Bottled drinking water for about 2 months.",
-    "price": 800,
+    "price": 500,
     "kind": "supply",
     "category": "water",
     "group": "water",
-    "effects": ["Adds 180 L of drinking water (about 70 days at 2.5 L a day)."],
+    "effects": ["Adds 100 L of drinking water (about 40 days at 2.5 L a day)."],
     "limitations": ["Finite: once it runs out you must go outside to find more."],
     "params": {
-      "liters": 180
+      "liters": 100
     },
     "degradation": {
       "wearPerHour": 0,
@@ -275,14 +275,14 @@
     "id": "waterMedium",
     "name": "Water · medium",
     "description": "Bottled drinking water for about 6 months.",
-    "price": 1600,
+    "price": 1200,
     "kind": "supply",
     "category": "water",
     "group": "water",
-    "effects": ["Adds 450 L of drinking water (about 180 days at 2.5 L a day)."],
+    "effects": ["Adds 250 L of drinking water (about 100 days at 2.5 L a day)."],
     "limitations": ["Finite: once it runs out you must go outside to find more."],
     "params": {
-      "liters": 450
+      "liters": 250
     },
     "degradation": {
       "wearPerHour": 0,
@@ -296,14 +296,14 @@
     "id": "waterLots",
     "name": "Water · lots",
     "description": "Bottled drinking water for a full year.",
-    "price": 3000,
+    "price": 2500,
     "kind": "supply",
     "category": "water",
     "group": "water",
-    "effects": ["Adds 900 L of drinking water (about 360 days at 2.5 L a day)."],
+    "effects": ["Adds 600 L of drinking water (about 240 days at 2.5 L a day)."],
     "limitations": ["Finite: once it runs out you must go outside to find more."],
     "params": {
-      "liters": 900
+      "liters": 600
     },
     "degradation": {
       "wearPerHour": 0,

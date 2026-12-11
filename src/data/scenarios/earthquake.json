@@ -6,18 +6,18 @@
   "startDate": "2027-10-15",
   "startHour": 6,
   "durationDays": 60,
-  "defaultBudget": 5000,
+  "defaultBudget": 6000,
   "climate": {
     "outsideMeanC": 13,
     "outsideSeasonalAmplitudeC": 9,
-    "outsideDailyAmplitudeC": 4,
+    "outsideDailyAmplitudeC": 5,
     "coldestDayOfYear": 20,
-    "groundMeanC": 12,
+    "groundMeanC": 11,
     "groundSeasonalAmplitudeC": 3,
     "groundLagDays": 40,
     "daylightHours": {
-      "min": 9.3,
-      "max": 15.1
+      "min": 8.3,
+      "max": 13.1
     },
     "sunlight": {
       "mean": 0.55,
@@ -25,14 +25,14 @@
     }
   },
   "baseShelter": {
-    "foodKcal": 30000,
+    "foodKcal": 50000,
     "potableWaterL": 40,
     "potableCapacityL": 1000,
     "batteryCapacityWh": 1500,
     "batteryChargeFraction": 0.9,
     "medicalUnits": 2,
     "fuelL": 0,
-    "temperatureC": 16,
+    "temperatureC": 15,
     "humidity": 55,
     "airQuality": 90
   },
@@ -62,7 +62,7 @@
       "max": 20
     },
     "aftershocks": {
-      "productivity": 2.0,
+      "productivity": 2,
       "c": 0.5,
       "p": 1.1,
       "damageScale": {
