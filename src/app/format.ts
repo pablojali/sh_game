@@ -1,3 +1,5 @@
+import { formatNumber, t } from '@/i18n/i18n';
+
 /** Display formatting only — no game rules. */
 
 export function formatKcal(kcal: number): string {
@@ -27,12 +29,14 @@ export function formatTemperature(c: number): string {
 
 export function formatDays(days: number): string {
   if (!Number.isFinite(days)) return '—';
-  if (days >= 1000) return '999+ days';
-  return days < 1 ? `${Math.round(days * 24)} h` : `${Math.floor(days)} days`;
+  if (days >= 1000) return t('common.manyDays');
+  return days < 1
+    ? t('common.hours', { count: Math.round(days * 24) })
+    : t('common.days', { count: Math.floor(days) });
 }
 
 export function formatCredits(credits: number): string {
-  return `${credits.toLocaleString('en-US')} cr`;
+  return t('common.credits', { amount: formatNumber(credits) });
 }
 
 export function randomSeed(): number {

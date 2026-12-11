@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
-import { ACCOUNT_PITCH, syncLabel } from '@/app/cloud/syncLabel';
+import { accountPitch, syncLabel } from '@/app/cloud/syncLabel';
 import { useOnline, useSync } from '@/app/player/playerContext';
 import { useGame, useGameStore } from '@/app/game/gameContext';
 import { ROUTES } from '@/app/routes/paths';
@@ -114,7 +114,7 @@ export function GamePage() {
                 </div>
                 {offerAccount && (
                   <p className={styles.offer}>
-                    <Link to={ROUTES.account}>{ACCOUNT_PITCH}</Link>
+                    <Link to={ROUTES.account}>{accountPitch()}</Link>
                   </p>
                 )}
               </section>

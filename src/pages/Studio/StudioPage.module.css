@@ -1012,7 +1012,7 @@ button.inboxPick:disabled {
 /* Analysis | Development switch, and the Global / scenario tabs */
 .modes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 2px;
   padding: 2px;
   background: var(--color-bg);
@@ -1254,4 +1254,113 @@ button.inboxPick:disabled {
 
 .gameInfo dd {
   margin: 0;
+}
+
+/* Text: languages, categories and the key / English / translation table */
+.langBar,
+.subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.langBar button,
+.subtabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.subtabs button {
+  font-size: var(--text-xs);
+}
+
+.langBar button[aria-selected='true'],
+.subtabs button[aria-selected='true'] {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+  background: var(--color-surface-raised);
+}
+
+.subCount {
+  font-family: var(--font-mono);
+  color: var(--color-text-faint);
+}
+
+.subtabs .count {
+  margin-left: 0;
+  color: var(--color-accent-strong);
+}
+
+.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.textTable {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.textTable th {
+  padding: 6px var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+  border-bottom: 1px solid var(--color-border-strong);
+}
+
+.textTable th:first-child {
+  width: 11rem;
+}
+
+.textTable td {
+  padding: 6px var(--space-2);
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.textKey {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  word-break: break-all;
+}
+
+.textSource {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.main .textTable textarea {
+  resize: vertical;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.main .textTable textarea[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+/* Three modes share the narrow sidebar. */
+.modes button {
+  padding-inline: 2px;
+  letter-spacing: 0.04em;
 }

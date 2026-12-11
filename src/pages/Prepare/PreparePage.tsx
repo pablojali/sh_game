@@ -19,6 +19,7 @@ import { ShelterView } from '@/components/shelter/ShelterView';
 import { previewShelterModel } from '@/components/shelter/shelterViewModel';
 import type { EquipmentDefinition, EquipmentId } from '@/types/shelter.types';
 import type { Gender } from '@/types/simulation.types';
+import { useT } from '@/i18n/useT';
 import styles from './PreparePage.module.css';
 
 export function PreparePage() {
@@ -43,6 +44,7 @@ function Preparation({
   const store = useGameStore();
   const { game } = useGame();
   const navigate = useNavigate();
+  const t = useT();
   const content = store.content;
   const [selection, setSelection] = useState<EquipmentId[]>([]);
   const [focused, setFocused] = useState<EquipmentId>(content.catalog[0]?.id ?? 'solarPanels');
@@ -61,26 +63,30 @@ function Preparation({
   const spentPct = (summary.spent / summary.budget) * 100;
 
   const stats: { icon: IconName; label: string; value: string }[] = [
-    { icon: 'battery', label: 'Battery', value: formatEnergy(projection.batteryWh) },
+    { icon: 'battery', label: t('prepare.battery'), value: formatEnergy(projection.batteryWh) },
     {
       icon: 'solar',
-      label: 'Solar peak',
+      label: t('prepare.solarPeak'),
       value: projection.solarPeakW ? formatPower(projection.solarPeakW) : '—',
     },
     {
       icon: 'generator',
-      label: 'Generator',
+      label: t('prepare.generator'),
       value: projection.generatorW ? `${formatPower(projection.generatorW)}` : '—',
     },
-    { icon: 'fuel', label: 'Fuel', value: formatLiters(projection.fuelL) },
-    { icon: 'water', label: 'Drinking water', value: formatLiters(projection.drinkingWaterL) },
+    { icon: 'fuel', label: t('prepare.fuel'), value: formatLiters(projection.fuelL) },
+    {
+      icon: 'water',
+      label: t('prepare.drinkingWater'),
+      value: formatLiters(projection.drinkingWaterL),
+    },
     {
       icon: 'rain',
-      label: 'Rain (stormy day)',
+      label: t('prepare.rain'),
       value: projection.rainStormLPerDay ? formatLiters(projection.rainStormLPerDay) : '—',
     },
-    { icon: 'food', label: 'Food', value: formatKcal(projection.foodKcal) },
-    { icon: 'medical', label: 'Medical units', value: String(projection.medicalUnits) },
+    { icon: 'food', label: t('prepare.food'), value: formatKcal(projection.foodKcal) },
+    { icon: 'medical', label: t('prepare.medicalUnits'), value: String(projection.medicalUnits) },
   ];
 
   /** Days a food or water pack lasts at the default ration. */
@@ -91,7 +97,7 @@ function Preparation({
     const days = kcal
       ? kcal / (d.foodRation * content.config.human.nutrition.fullRationKcalPerDay)
       : liters / d.waterRationL;
-    return `≈ ${Math.round(days / 10) * 10} days`;
+    return t('prepare.packDays', { count: Math.round(days / 10) * 10 });
   };
 
   const renderTile = (item: EquipmentDefinition, tier: boolean) => {
@@ -128,7 +134,7 @@ function Preparation({
           </>
         )}
         <span className={styles.tilePrice}>
-          {!selected && !affordable ? 'Over budget' : formatCredits(item.price)}
+          {!selected && !affordable ? t('prepare.overBudget') : formatCredits(item.price)}
         </span>
       </button>
     );
@@ -150,25 +156,25 @@ function Preparation({
               `${ROUTES.newGame}?scenario=${scenarioId}&step=survivor&survivor=${gender}`,
             )
           }
-          aria-label="Back"
+          aria-label={t('common.back')}
         >
           <Icon name="back" size={22} />
         </button>
         <div className={styles.heading}>
-          <p className={styles.kicker}>New game · Step 3 of 3 · {scenarioName}</p>
-          <h1 className={styles.title}>Prepare the shelter</h1>
+          <p className={styles.kicker}>{t('prepare.step3', { scenario: scenarioName })}</p>
+          <h1 className={styles.title}>{t('prepare.title')}</h1>
         </div>
-        <div className={styles.budget} aria-label="Budget">
+        <div className={styles.budget} aria-label={t('prepare.budget')}>
           <div>
-            <span>Budget</span>
+            <span>{t('prepare.budget')}</span>
             <strong>{formatCredits(summary.budget)}</strong>
           </div>
           <div>
-            <span>Spent</span>
+            <span>{t('prepare.spent')}</span>
             <strong>{formatCredits(summary.spent)}</strong>
           </div>
           <div>
-            <span>Remaining</span>
+            <span>{t('prepare.remaining')}</span>
             <strong className={styles.remaining}>{formatCredits(summary.remaining)}</strong>
           </div>
           <div className={styles.budgetBar}>
@@ -178,7 +184,7 @@ function Preparation({
       </header>
 
       <div className={styles.layout}>
-        <section className={styles.catalog} aria-label="Equipment catalogue">
+        <section className={styles.catalog} aria-label={t('prepare.catalogue')}>
           <div className={styles.equipGrid}>
             {content.catalog.filter((item) => !item.group).map((item) => renderTile(item, false))}
           </div>
@@ -187,11 +193,11 @@ function Preparation({
               key={group}
               className={styles.tierRow}
               role="group"
-              aria-label={`${group} supplies`}
+              aria-label={t(group === 'food' ? 'prepare.foodSupplies' : 'prepare.waterSupplies')}
             >
               <span className={styles.tierLabel}>
                 <Icon name={group} size={16} />
-                {group === 'food' ? 'Food' : 'Water'}
+                {t(group === 'food' ? 'prepare.food' : 'prepare.water')}
               </span>
               {content.catalog
                 .filter((item) => item.group === group)
@@ -229,7 +235,7 @@ function Preparation({
         </section>
 
         <aside className={styles.sidebar}>
-          <h2 className={styles.sideTitle}>Shelter capacity</h2>
+          <h2 className={styles.sideTitle}>{t('prepare.capacity')}</h2>
           <ul className={styles.stats}>
             {stats.map((s) => (
               <li key={s.label}>
@@ -239,13 +245,10 @@ function Preparation({
               </li>
             ))}
           </ul>
-          <p className={styles.note}>
-            Always included: a 1.5 kWh battery, an electric heater and emergency food and water for
-            about two weeks. When food or water runs out, you must go outside to search.
-          </p>
+          <p className={styles.note}>{t('prepare.included')}</p>
 
           <label className={styles.seed}>
-            <span>World seed</span>
+            <span>{t('prepare.seed')}</span>
             <span className={styles.seedRow}>
               <input
                 inputMode="numeric"
@@ -256,7 +259,7 @@ function Preparation({
               <button
                 type="button"
                 onClick={() => setSeedText(String(randomSeed()))}
-                aria-label="New random seed"
+                aria-label={t('prepare.newSeed')}
               >
                 ↻
               </button>
@@ -264,28 +267,29 @@ function Preparation({
           </label>
 
           {game && game.status === 'running' && (
-            <p className={styles.warning}>Replaces your saved game.</p>
+            <p className={styles.warning}>{t('prepare.replaces')}</p>
           )}
 
           {!confirming ? (
             <Button disabled={!summary.valid || !seedValid} onClick={() => setConfirming(true)}>
-              Confirm
+              {t('common.confirm')}
             </Button>
           ) : (
             <div
               className={styles.confirm}
               role="alertdialog"
-              aria-label="Confirm shelter configuration"
+              aria-label={t('prepare.confirmLabel')}
             >
               <p>
-                Seal the shelter with {selection.length} item{selection.length === 1 ? '' : 's'}? It
-                cannot be changed after the disaster.
+                {selection.length === 1
+                  ? t('prepare.sealOne')
+                  : t('prepare.sealMany', { count: selection.length })}
               </p>
               <div className={styles.confirmActions}>
                 <Button variant="ghost" onClick={() => setConfirming(false)}>
-                  Back
+                  {t('common.back')}
                 </Button>
-                <Button onClick={start}>Begin</Button>
+                <Button onClick={start}>{t('common.begin')}</Button>
               </div>
             </div>
           )}

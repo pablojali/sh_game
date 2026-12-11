@@ -28,6 +28,7 @@ import { MediaContext } from './mediaContext';
 import { saveFiles, saveTarget, type SaveTarget } from './save';
 import { firstSection, SECTIONS, type Scope, type Section } from './sections';
 import { Analysis } from './Analysis';
+import { TextStudio } from './TextStudio';
 import styles from './StudioPage.module.css';
 
 type Values = Record<DataFileId, Json>;
@@ -272,6 +273,7 @@ export function StudioPage() {
   const itemList = drafts.catalog as unknown as { id: string; name: string }[];
   const itemName = (id: string) => itemList.find((x) => x.id === id)?.name ?? id;
   const analysis = sectionId === 'analysis';
+  const text = sectionId === 'text';
   const media = useMemo(
     () => ({
       characters: charactersById(drafts.characters as unknown as CharacterData[]),
@@ -297,7 +299,13 @@ export function StudioPage() {
         <aside className={styles.side}>
           <div className={styles.brand}>
             <strong>Studio</strong>
-            <span>{analysis ? 'How the game is played' : 'Content & ads'}</span>
+            <span>
+              {analysis
+                ? 'How the game is played'
+                : text
+                  ? 'Every text, every language'
+                  : 'Content & ads'}
+            </span>
           </div>
           <div className={styles.modes} role="group" aria-label="Studio">
             <button type="button" aria-pressed={analysis} onClick={() => go('analysis')}>
@@ -305,15 +313,18 @@ export function StudioPage() {
             </button>
             <button
               type="button"
-              aria-pressed={!analysis}
+              aria-pressed={!analysis && !text}
               onClick={() => {
-                if (analysis) go(firstSection(scope));
+                if (analysis || text) go(firstSection(scope));
               }}
             >
               Development
             </button>
+            <button type="button" aria-pressed={text} onClick={() => go('text')}>
+              Text
+            </button>
           </div>
-          {!analysis && (
+          {!analysis && !text && (
             <>
               <div className={styles.scopes} role="tablist" aria-label="Development">
                 {[{ id: 'global', name: 'Global' }, ...scenarioList].map((x) => {
@@ -410,6 +421,8 @@ export function StudioPage() {
         <main className={styles.main}>
           {analysis ? (
             <Analysis scenarioName={scenarioName} itemName={itemName} />
+          ) : text ? (
+            <TextStudio target={target} />
           ) : section && file ? (
             <>
               <header className={styles.head}>
