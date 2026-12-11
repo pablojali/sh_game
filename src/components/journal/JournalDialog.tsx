@@ -3,6 +3,7 @@ import { useGameStore } from '@/app/game/gameContext';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/icons/Icon';
 import { journalDateLabel, journalEntries, REFLECTION_MAX } from '@/engine';
+import { getLocale, t } from '@/i18n/i18n';
 import {
   JOURNAL_MOODS,
   type JournalCondition,
@@ -12,21 +13,8 @@ import {
 import type { SimulationState } from '@/types/simulation.types';
 import styles from './JournalDialog.module.css';
 
-const MOOD_LABEL: Record<JournalMood, string> = {
-  hopeful: 'Hopeful',
-  concerned: 'Concerned',
-  tired: 'Tired',
-  determined: 'Determined',
-  fearful: 'Fearful',
-  calm: 'Calm',
-};
-
-const CONDITION_LABEL: Record<JournalCondition, string> = {
-  steady: 'Steady',
-  strained: 'Strained',
-  weak: 'Weak',
-  critical: 'Critical',
-};
+/** Moods and conditions have a key each under `journal.` (`journal.hopeful`, `journal.weak`…). */
+const label = (x: JournalMood | JournalCondition) => t(`journal.${x}`);
 
 /** Eyes and mouth of a small face for each mood (24×24, drawn in currentColor). */
 const FACES: Record<JournalMood | JournalCondition, string> = {
@@ -59,7 +47,9 @@ function Face({ of }: { of: JournalMood | JournalCondition }) {
 }
 
 const range = (e: JournalEntry) =>
-  e.fromDay === e.toDay ? `Day ${String(e.toDay)}` : `Days ${String(e.fromDay)}–${String(e.toDay)}`;
+  e.fromDay === e.toDay
+    ? t('journal.day', { day: e.toDay })
+    : t('journal.days', { from: e.fromDay, to: e.toDay });
 
 /**
  * The journal of the game being played: time stands still while it is open (the store holds
@@ -77,7 +67,7 @@ export function JournalDialog({
     <JournalBook
       game={game}
       entryId={entryId}
-      closeTitle="Close (time resumes)"
+      closeTitle={t('journal.closeResumes')}
       onClose={() => store.closeJournal()}
       onSave={(id, mood, note) => store.saveJournalEntry(id, mood, note)}
     />
@@ -93,8 +83,8 @@ export function JournalBook({
   entryId,
   onClose,
   onSave,
-  closeTitle = 'Close',
-  subtitle = 'My thoughts. My story. My survival.',
+  closeTitle = t('journal.close'),
+  subtitle = t('journal.subtitle'),
 }: {
   game: SimulationState;
   entryId: string | null;
@@ -126,20 +116,20 @@ export function JournalBook({
 
   return (
     <div className={styles.backdrop}>
-      <div className={styles.card} role="dialog" aria-modal="true" aria-label="Personal journal">
+      <div className={styles.card} role="dialog" aria-modal="true" aria-label={t('journal.title')}>
         <header className={styles.header}>
           <span className={styles.bookIcon}>
             <Icon name="book" size={30} />
           </span>
           <div className={styles.heading}>
-            <h2>Personal journal</h2>
+            <h2>{t('journal.title')}</h2>
             <p>{subtitle}</p>
           </div>
           <button
             ref={closeRef}
             type="button"
             className={styles.close}
-            aria-label="Close the journal"
+            aria-label={t('journal.closeJournal')}
             title={closeTitle}
             onClick={onClose}
           >
@@ -149,7 +139,7 @@ export function JournalBook({
 
         {entry ? (
           <div className={styles.body}>
-            <nav className={styles.list} aria-label="Journal pages">
+            <nav className={styles.list} aria-label={t('journal.pages')}>
               <ol>
                 {newestFirst.map((e) => (
                   <li key={e.id}>
@@ -162,10 +152,10 @@ export function JournalBook({
                         {range(e)} · {journalDateLabel(e)}
                       </span>
                       <span className={styles.preview}>
-                        {e.ending ? `The end · ${e.title}` : e.title}
+                        {e.ending ? t('journal.theEnd', { title: e.title }) : e.title}
                       </span>
                       {(e.mood ?? e.reflection) && (
-                        <span className={styles.annotated} title="You added your thoughts">
+                        <span className={styles.annotated} title={t('journal.annotated')}>
                           ✎
                         </span>
                       )}
@@ -175,19 +165,16 @@ export function JournalBook({
               </ol>
               <p className={styles.next}>
                 {game.status === 'running'
-                  ? `Next page: as you go to sleep on day ${String(nextPageDay)}.`
-                  : 'The journal is complete.'}
+                  ? t('journal.nextPage', { day: nextPageDay })
+                  : t('journal.complete')}
               </p>
             </nav>
             <JournalPage key={entry.id} entry={entry} onSave={onSave} />
           </div>
         ) : (
           <div className={styles.empty}>
-            <p>The journal is still blank.</p>
-            <p>
-              Every third day, as you lie down to sleep, you write about the days behind you. The
-              first page comes on day {nextPageDay}.
-            </p>
+            <p>{t('journal.blank')}</p>
+            <p>{t('journal.blankHelp', { day: nextPageDay })}</p>
           </div>
         )}
       </div>
@@ -215,13 +202,11 @@ function JournalPage({
   return (
     <article className={styles.page}>
       <header className={styles.pageHead}>
-        <h3>
-          Day {entry.toDay} – {journalDateLabel(entry)}
-        </h3>
+        <h3>{t('journal.pageHead', { day: entry.toDay, date: journalDateLabel(entry) })}</h3>
         <p className={styles.condition} data-condition={entry.condition}>
-          <span>Condition:</span>
+          <span>{t('journal.conditionLabel')}</span>
           <Face of={entry.condition} />
-          <strong>{CONDITION_LABEL[entry.condition]}</strong>
+          <strong>{label(entry.condition)}</strong>
         </p>
       </header>
       <p className={styles.pageTitle}>
@@ -235,11 +220,11 @@ function JournalPage({
 
       {entry.moments.length > 0 && (
         <details className={styles.moments}>
-          <summary>What happened ({entry.moments.length})</summary>
+          <summary>{t('journal.whatHappened', { count: entry.moments.length })}</summary>
           <ul>
             {entry.moments.map((m, i) => (
               <li key={i} data-severity={m.severity}>
-                <span>Day {Math.floor(m.tick / 24) + 1}</span> {m.title}
+                <span>{t('journal.day', { day: Math.floor(m.tick / 24) + 1 })}</span> {m.title}
               </li>
             ))}
           </ul>
@@ -248,21 +233,21 @@ function JournalPage({
 
       {!onSave ? (
         (entry.mood ?? entry.reflection) && (
-          <section className={styles.thoughts} aria-label="My thoughts">
-            <h4>My thoughts…</h4>
+          <section className={styles.thoughts} aria-label={t('journal.myThoughts')}>
+            <h4>{t('journal.myThoughts')}</h4>
             {entry.mood && (
               <p className={styles.chosenMood}>
                 <Face of={entry.mood} />
-                {MOOD_LABEL[entry.mood]}
+                {label(entry.mood)}
               </p>
             )}
             {entry.reflection && <p className={styles.reflection}>{entry.reflection}</p>}
           </section>
         )
       ) : (
-        <section className={styles.thoughts} aria-label="My thoughts">
-          <h4>My thoughts today…</h4>
-          <div className={styles.moods} role="radiogroup" aria-label="Mood">
+        <section className={styles.thoughts} aria-label={t('journal.myThoughts')}>
+          <h4>{t('journal.myThoughtsToday')}</h4>
+          <div className={styles.moods} role="radiogroup" aria-label={t('journal.mood')}>
             {JOURNAL_MOODS.map((m) => (
               <button
                 key={m}
@@ -275,7 +260,7 @@ function JournalPage({
                 }}
               >
                 <Face of={m} />
-                {MOOD_LABEL[m]}
+                {label(m)}
               </button>
             ))}
           </div>
@@ -284,8 +269,8 @@ function JournalPage({
               value={note}
               maxLength={REFLECTION_MAX}
               rows={2}
-              placeholder="Add a personal note… (optional)"
-              aria-label="Personal note"
+              placeholder={t('journal.notePlaceholder')}
+              aria-label={t('journal.noteLabel')}
               onChange={(e) => {
                 setNote(e.target.value);
                 setSaved(false);
@@ -293,15 +278,16 @@ function JournalPage({
             />
             <Button onClick={save} disabled={!changed}>
               <Icon name="pencil" size={16} />
-              {saved && !changed ? 'Saved' : 'Save entry'}
+              {saved && !changed ? t('journal.saved') : t('journal.saveEntry')}
             </Button>
           </div>
           {entry.editedAt && (
             <p className={styles.edited}>
-              Last written{' '}
-              {new Date(entry.editedAt).toLocaleString(undefined, {
-                dateStyle: 'medium',
-                timeStyle: 'short',
+              {t('journal.lastWritten', {
+                when: new Date(entry.editedAt).toLocaleString(
+                  getLocale() === 'zh' ? 'zh-Hans' : getLocale(),
+                  { dateStyle: 'medium', timeStyle: 'short' },
+                ),
               })}
             </p>
           )}

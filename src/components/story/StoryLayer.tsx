@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/app/game/gameContext';
 import type { GameSnapshot } from '@/app/game/GameStore';
 import { Button } from '@/components/common/Button';
+import { t } from '@/i18n/i18n';
 import { JournalDialog } from '@/components/journal/JournalDialog';
 import { introByScenario } from '@/data/content';
 import { lockdownDays } from '@/engine';
@@ -101,10 +102,10 @@ export function StoryLayer({
       {story && (
         <StoryDialog
           {...dialogProps}
-          footer={more > 0 ? `${String(more)} more` : undefined}
+          footer={more > 0 ? t('story.more', { count: more }) : undefined}
           actions={
             <Button data-autofocus onClick={dismiss}>
-              {action ?? (story.speaker ? 'Over and out' : 'Continue')}
+              {action ?? (story.speaker ? t('story.overAndOut') : t('common.continue'))}
             </Button>
           }
         >

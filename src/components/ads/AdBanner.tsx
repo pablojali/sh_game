@@ -1,3 +1,4 @@
+import { t } from '@/i18n/i18n';
 import { useEffect, useState } from 'react';
 import { ADS, type AdsConfig } from './ads';
 import styles from './Ads.module.css';
@@ -13,9 +14,9 @@ export function AdBanner({ seed, config = ADS }: { seed: number; config?: AdsCon
   }, [mode, promos.length, rotateMs]);
   if (mode === 'html' && html.trim()) {
     return (
-      <aside className={styles.htmlBanner} aria-label="Advertisement">
+      <aside className={styles.htmlBanner} aria-label={t('ads.advertisement')}>
         <iframe
-          title="Advertisement"
+          title={t('ads.advertisement')}
           srcDoc={html}
           sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
         />
@@ -25,7 +26,7 @@ export function AdBanner({ seed, config = ADS }: { seed: number; config?: AdsCon
   const promo = promos.length > 0 ? promos[i % promos.length] : undefined;
   if (!promo) return null;
   return (
-    <aside className={styles.banner} aria-label="Advertisement">
+    <aside className={styles.banner} aria-label={t('ads.advertisement')}>
       <span className={styles.adTag}>Ad</span>
       <div key={i % promos.length} className={styles.promo}>
         <strong>{promo.title}</strong>

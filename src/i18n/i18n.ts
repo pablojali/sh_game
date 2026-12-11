@@ -1,5 +1,6 @@
 import en from '@/data/i18n/en.json' with { type: 'json' };
 import { readOverrides } from '@/data/overrides';
+import { applyLocaleDates } from './dates';
 import { isLocale, preferredLocale, SOURCE_LOCALE, type Locale, type Messages } from './locales';
 
 /**
@@ -8,7 +9,7 @@ import { isLocale, preferredLocale, SOURCE_LOCALE, type Locale, type Messages } 
  * falls back to English. Only the language in use is downloaded.
  */
 
-const STORAGE_KEY = 'shelter.locale';
+const STORAGE_KEY = 'shelter.locale.v1';
 /** Studio overrides of a language file (edited in the Studio's Text tab, not yet committed). */
 export const overrideId = (locale: Locale) => `i18n:${locale}`;
 
@@ -69,6 +70,7 @@ export function initialLocale(): Locale {
 export async function setLocale(l: Locale): Promise<void> {
   const [next, base] = await Promise.all([loadMessages(l), loadMessages(SOURCE_LOCALE)]);
   locale = l;
+  applyLocaleDates(l);
   messages = next;
   source = base;
   version += 1;

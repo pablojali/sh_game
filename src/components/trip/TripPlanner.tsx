@@ -1,7 +1,8 @@
 import { logTimestamp } from '@/engine';
 import type { ExpeditionObjective } from '@/types/config.types';
 import type { SimulationContent, SimulationState, TripPlan } from '@/types/simulation.types';
-import { OBJECTIVES } from './tripText';
+import { useT } from '@/i18n/useT';
+import { objectiveText } from './tripText';
 import styles from './Trip.module.css';
 
 /**
@@ -19,13 +20,14 @@ export function TripPlanner({
   plan: TripPlan;
   onChange: (plan: TripPlan) => void;
 }) {
+  const t = useT();
   const cfg = content.config.expedition;
   const objectives = Object.keys(cfg.objectives) as ExpeditionObjective[];
 
   return (
     <div className={styles.planner}>
       <fieldset className={styles.group}>
-        <legend>How long · no turning back</legend>
+        <legend>{t('trip.howLong')}</legend>
         <div className={styles.choices} role="radiogroup">
           {cfg.durations.map((hours) => (
             <button
@@ -36,15 +38,17 @@ export function TripPlanner({
               className={styles.choice}
               onClick={() => onChange({ ...plan, hours })}
             >
-              <strong>{hours} h</strong>
-              <span>back {logTimestamp(game.tick + hours, content).time}</span>
+              <strong>{t('trip.hours', { hours })}</strong>
+              <span>
+                {t('trip.backAt', { time: logTimestamp(game.tick + hours, content).time })}
+              </span>
             </button>
           ))}
         </div>
       </fieldset>
 
       <fieldset className={styles.group}>
-        <legend>What for</legend>
+        <legend>{t('trip.whatFor')}</legend>
         <div className={styles.choices} role="radiogroup">
           {objectives.map((id) => (
             <button
@@ -56,16 +60,14 @@ export function TripPlanner({
               data-wide="yes"
               onClick={() => onChange({ ...plan, objective: id })}
             >
-              <strong>{OBJECTIVES[id].label}</strong>
-              <span>{OBJECTIVES[id].text}</span>
+              <strong>{objectiveText(id).label}</strong>
+              <span>{objectiveText(id).text}</span>
             </button>
           ))}
         </div>
       </fieldset>
 
-      <p className={styles.note}>
-        You take nothing from the shelter: its food and water stay for your return.
-      </p>
+      <p className={styles.note}>{t('trip.takeNothing')}</p>
     </div>
   );
 }

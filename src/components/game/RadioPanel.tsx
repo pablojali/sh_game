@@ -22,6 +22,8 @@ import { Panel } from '@/components/common/Panel';
 import { Icon } from '@/components/icons/Icon';
 import { Button } from '@/components/common/Button';
 import { StoryDialog } from '@/components/story/StoryDialog';
+import { t as translate } from '@/i18n/i18n';
+import { useT } from '@/i18n/useT';
 import styles from './panels.module.css';
 
 function windowLabel(w: DayWindow, content: SimulationContent): string {
@@ -35,21 +37,21 @@ function tripWarning(game: SimulationState, content: SimulationContent, plan: Tr
   const known = (list: DayWindow[]) => list.some((w) => day >= w.fromDay && day <= w.toDay);
   const hints: string[] = [];
   if (sweepOnDay(game.seed, day, content) && known(game.radio.knownSweeps))
-    hints.push('The radio said the rescue team is in your district today.');
+    hints.push(translate('radio.sweepToday'));
   if (dropOnDay(game.seed, day, content) && known(game.radio.knownDrops))
-    hints.push('Supplies were dropped nearby.');
+    hints.push(translate('radio.dropNearby'));
   const late = lateDeparture(game.tick, content, plan.hours)
-    ? `It is late: back after ${String(content.config.expedition.returnByHour)}:00 you will be out after dark, when the ruins are at their most dangerous. Getting hurt or killed is far more likely.`
+    ? translate('radio.late', { hour: content.config.expedition.returnByHour })
     : null;
   const sealed = inLockdown(game.tick, content)
-    ? `The hatch should stay sealed until day ${String(lockdownDays(content) + 1)}: the ruins are still collapsing. Going out now, you will come back badly hurt at best, if you come back at all.`
+    ? translate('radio.sealed', { day: lockdownDays(content) + 1 })
     : null;
   return [
     ...(sealed ? [sealed] : []),
     ...(late ? [late] : []),
-    `Once the hatch closes, the trip runs its full ${String(plan.hours)} hours: there is no coming back early.`,
+    translate('radio.fullHours', { hours: plan.hours }),
     ...hints,
-    'You may come back with supplies, with nothing, or hurt. You may not come back at all.',
+    translate('radio.risks'),
   ].join(' ');
 }
 
@@ -62,6 +64,7 @@ export function RadioPanel({
   content: SimulationContent;
 }) {
   const store = useGameStore();
+  const t = useT();
   const [confirming, setConfirming] = useState(false);
   const [plan, setPlan] = useState<TripPlan>(() => defaultPlan(content));
   const radio = game.shelter.equipment.radio;
@@ -74,11 +77,11 @@ export function RadioPanel({
   const status = !radio.installed
     ? null
     : radioWorks(game)
-      ? { label: `On air ${String(content.config.radio.broadcastHour)}:00`, tone: undefined }
-      : { label: 'Broken', tone: 'danger' };
+      ? { label: t('radio.onAir', { hour: content.config.radio.broadcastHour }), tone: undefined }
+      : { label: t('radio.broken'), tone: 'danger' };
 
   return (
-    <Panel label="Radio" className={styles.panel}>
+    <Panel label={t('radio.title')} className={styles.panel}>
       {status ? (
         <>
           <div className={styles.tags}>
@@ -87,12 +90,14 @@ export function RadioPanel({
             </span>
             {sweep && (
               <span className={styles.tag} data-tone={sweep.fromDay <= day ? 'good' : 'warn'}>
-                Rescue {sweep.fromDay <= day ? 'here now' : windowLabel(sweep, content)}
+                {sweep.fromDay <= day
+                  ? t('radio.rescueNow')
+                  : t('radio.rescueWhen', { when: windowLabel(sweep, content) })}
               </span>
             )}
             {drop && (
               <span className={styles.tag} data-tone="good">
-                Supply drop until {logTimestamp(drop.toDay * 24, content).date}
+                {t('radio.dropUntil', { date: logTimestamp(drop.toDay * 24, content).date })}
               </span>
             )}
           </div>
@@ -101,40 +106,37 @@ export function RadioPanel({
               <span>{logTimestamp(lastMessage.tick, content).date}</span> {lastMessage.message}
             </blockquote>
           ) : (
-            <p className={styles.hint}>Static. Broadcasts come in every evening.</p>
+            <p className={styles.hint}>{t('radio.static')}</p>
           )}
         </>
       ) : (
-        <p className={styles.hint}>No radio: you will not hear from the search team.</p>
+        <p className={styles.hint}>{t('radio.noRadio')}</p>
       )}
       <button
         type="button"
         className={styles.outside}
         disabled={blocker !== null}
-        title={blocker ?? 'A trip into the ruins: 2, 4 or 6 hours. Anything can happen.'}
+        title={blocker ?? t('radio.tripHint')}
         onClick={() => setConfirming(true)}
       >
         <Icon name="hatch" size={16} />
-        {game.expedition ? 'Outside…' : 'Go outside'}
+        {game.expedition ? t('radio.outsideNow') : t('radio.goOutside')}
       </button>
       {/* Said in words too: a tooltip never shows on a phone. */}
       {blocker !== null && !game.expedition && <p className={styles.hint}>{blocker}</p>}
       {blocker === null && inLockdown(game.tick, content) && (
-        <p className={styles.hint}>
-          Lockdown until day {String(lockdownDays(content) + 1)}: going out now means a severe
-          injury or death.
-        </p>
+        <p className={styles.hint}>{t('radio.lockdownHint', { day: lockdownDays(content) + 1 })}</p>
       )}
       {confirming && (
         <StoryDialog
           scene="outside"
-          kicker={`Day ${String(day + 1)}`}
-          title={late ? 'Go out this late?' : 'Open the hatch?'}
+          kicker={t('common.day', { day: day + 1 })}
+          title={late ? t('radio.lateTitle') : t('radio.openTitle')}
           text={tripWarning(game, content, plan)}
           actions={
             <>
               <Button variant="ghost" data-autofocus onClick={() => setConfirming(false)}>
-                Stay inside
+                {t('radio.stayInside')}
               </Button>
               <Button
                 onClick={() => {
@@ -142,7 +144,7 @@ export function RadioPanel({
                   store.goOutside(plan);
                 }}
               >
-                {late ? 'Go anyway' : `Go for ${String(plan.hours)} h`}
+                {late ? t('radio.goAnyway') : t('radio.goFor', { hours: plan.hours })}
               </Button>
             </>
           }

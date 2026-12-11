@@ -1,3 +1,4 @@
+import { t } from '@/i18n/i18n';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import baseImg from '@/assets/shelter/base.webp';
 import batteryImg from '@/assets/shelter/battery.webp';
@@ -182,14 +183,13 @@ function Item({
   return (
     <g className={ghost ? styles.ghost : undefined} opacity={ghost ? 1 : statusOpacity(status)}>
       <title>
-        {label}
         {ghost
-          ? ' (not installed)'
+          ? t('view.notInstalled', { label })
           : status === 'failed'
-            ? ' — out of service'
+            ? t('view.outOfService', { label })
             : status === 'worn'
-              ? ' — worn'
-              : ''}
+              ? t('view.worn', { label })
+              : label}
       </title>
       {children}
       {status === 'failed' && !preview && (
@@ -303,7 +303,7 @@ export function ShelterView({
       }
       className={`${styles.view} ${className ?? ''}`}
       role="img"
-      aria-label="Cross-section of the shelter"
+      aria-label={t('view.crossSection')}
       preserveAspectRatio="xMidYMid meet"
     >
       <defs>
@@ -363,7 +363,7 @@ export function ShelterView({
       <g key={quake} className={quake > 0 ? styles.quake : undefined}>
         {m.raining && (
           <g className={styles.rain} stroke="#9aa8b5" strokeWidth="2" opacity="0.6">
-            <title>Raining</title>
+            <title>{t('view.raining')}</title>
             {Array.from({ length: 50 }, (_, i) => (
               <path key={i} d={`M${String(i * 28 + 8)} ${String((i * 37) % 110)}l-8 20`} />
             ))}
@@ -374,7 +374,7 @@ export function ShelterView({
         <g transform={LOWPOLY_SURFACE}>
           {m.rescueNearby && m.arrival === 'none' && (
             <g className={styles.heli}>
-              <title>Rescue helicopter</title>
+              <title>{t('view.helicopter')}</title>
               {/* Flies right to left (the picture faces right), drawn in view units. */}
               <g
                 transform={`scale(${String(960 / W)}) translate(0 ${String(HELI_FLYING.drop)}) scale(-1 1)`}
@@ -386,7 +386,7 @@ export function ShelterView({
           )}
           {m.arrival === 'army' && (
             <g>
-              <title>Army rescue team at the hatch</title>
+              <title>{t('view.armyAtHatch')}</title>
               <g transform="translate(256 108)">
                 <Tris tris={TRUCK} />
               </g>
@@ -396,7 +396,7 @@ export function ShelterView({
           )}
           {m.arrival === 'helicopter' && (
             <g>
-              <title>Rescuer at the hatch</title>
+              <title>{t('view.rescuerAtHatch')}</title>
               <Figure outfit={RESCUER} x={250} y={108} scale={0.34} seed={13} />
             </g>
           )}
@@ -405,7 +405,7 @@ export function ShelterView({
         <Layer id="rim" />
         {hatchOpen && (
           <g>
-            <title>Hatch open</title>
+            <title>{t('view.hatchOpen')}</title>
             <Layer id="hatch-open" />
           </g>
         )}
@@ -422,10 +422,20 @@ export function ShelterView({
         />
 
         <g style={kit}>
-          <Item status={it.solarPanels} preview={preview} label="Solar panels" mark={MARK.solar}>
+          <Item
+            status={it.solarPanels}
+            preview={preview}
+            label={t('view.solarPanels')}
+            mark={MARK.solar}
+          >
             <Layer id="solar-panels" />
           </Item>
-          <Item status={it.rainCollector} preview={preview} label="Rain collector" mark={MARK.rain}>
+          <Item
+            status={it.rainCollector}
+            preview={preview}
+            label={t('view.rainCollector')}
+            mark={MARK.rain}
+          >
             <Layer id="rain-collector" />
             {m.raining && it.rainCollector === 'ok' && (
               <circle
@@ -437,7 +447,12 @@ export function ShelterView({
               />
             )}
           </Item>
-          <Item status={it.ventilation} preview={preview} label="Ventilation" mark={MARK.vent}>
+          <Item
+            status={it.ventilation}
+            preview={preview}
+            label={t('view.ventilation')}
+            mark={MARK.vent}
+          >
             <Layer id="ventilation" />
             {m.ventilating && (
               <g className={styles.air} stroke="#c9d3da" strokeWidth="2" opacity="0.5" fill="none">
@@ -450,13 +465,13 @@ export function ShelterView({
           <Item
             status={it.batteryStorage}
             preview={preview}
-            label="Battery storage"
+            label={t('view.batteryStorage')}
             mark={MARK.battery}
           >
             <Layer id="battery" />
           </Item>
           <g>
-            <title>{`Battery ${String(Math.round(battery * 100))}%`}</title>
+            <title>{t('view.batteryPct', { pct: Math.round(battery * 100) })}</title>
             <circle
               cx={MARK.battery.x - 12}
               cy={MARK.battery.y + 14}
@@ -464,7 +479,7 @@ export function ShelterView({
               fill={battery > 0.4 ? C.good : battery > 0.15 ? C.accent : C.danger}
             />
           </g>
-          <Item status={it.radio} preview={preview} label="Radio" mark={MARK.radio}>
+          <Item status={it.radio} preview={preview} label={t('view.radio')} mark={MARK.radio}>
             <Layer id="radio" />
             {m.radio !== 'off' && (
               <circle
@@ -487,14 +502,14 @@ export function ShelterView({
           <Item
             status={it.medicalSupplies}
             preview={preview}
-            label="Medical supplies"
+            label={t('view.medicalSupplies')}
             mark={MARK.medical}
           >
             <Layer id="medical" />
           </Item>
           {waterLayer && (
             <g>
-              <title>Drinking water</title>
+              <title>{t('view.drinkingWater')}</title>
               <Layer id={waterLayer} />
             </g>
           )}
@@ -502,10 +517,10 @@ export function ShelterView({
             <g>
               <title>
                 {m.lantern === 'lit'
-                  ? 'Crank lantern: lit'
+                  ? t('view.lanternLit')
                   : m.lantern === 'dark'
-                    ? 'Crank lantern: run down, crank it'
-                    : 'Crank lantern: out'}
+                    ? t('view.lanternDark')
+                    : t('view.lanternOut')}
               </title>
               <Layer id="lantern" />
               {lanternLit && (
@@ -529,7 +544,7 @@ export function ShelterView({
             transform={`translate(${String(HELI_LANDED.x)} ${String(HELI_LANDED.y)})`}
             style={dimmed}
           >
-            <title>Rescue helicopter landed</title>
+            <title>{t('view.helicopterLanded')}</title>
             <Sprite strip={HELICOPTER} px={HELI_LANDED.width / HELICOPTER.fw} />
           </g>
         )}
@@ -587,12 +602,12 @@ export function ShelterView({
             <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} fill="#8a8f96" opacity={haze} />
           )}
         </g>
-        {crackCount > 0 && <title>Structural damage</title>}
+        {crackCount > 0 && <title>{t('view.structuralDamage')}</title>}
 
         <Occupant model={m} />
         {quake > 0 && (
           <g className={styles.dust} fill="#b9b2a4">
-            <title>Aftershock</title>
+            <title>{t('view.aftershock')}</title>
             {Array.from({ length: 30 }, (_, i) => (
               <rect
                 key={i}
@@ -609,7 +624,7 @@ export function ShelterView({
         {/* Exhaust from the stack while the generator runs */}
         {m.generatorRunning && (
           <g fill="#8a8e92" className={styles.smoke}>
-            <title>Generator running</title>
+            <title>{t('view.generatorRunning')}</title>
             <circle cx={MARK.smoke.x} cy={MARK.smoke.y} r="10" />
             <circle cx={MARK.smoke.x + 14} cy={MARK.smoke.y - 12} r="13" />
           </g>
@@ -799,12 +814,12 @@ function Occupant({ model }: { model: ShelterViewModel }) {
       >
         <title>
           {outside
-            ? 'Outside, searching for supplies'
+            ? t('view.searching')
             : seated
-              ? 'Eating'
+              ? t('view.eating')
               : repairing
-                ? 'Repairing'
-                : 'Awake'}
+                ? t('view.repairing')
+                : t('view.awake')}
         </title>
         <g className={styles.body}>
           <g transform={heading.left || (seated && set.sit) ? undefined : 'scale(-1 1)'}>
@@ -815,9 +830,7 @@ function Occupant({ model }: { model: ShelterViewModel }) {
               points={`0,${String(-FIGURE_H - 34)} 9,${String(-FIGURE_H - 22)} 0,${String(-FIGURE_H - 10)} -9,${String(-FIGURE_H - 22)}`}
               fill={marker}
             >
-              <title>
-                {occ.condition === 'critical' ? 'In critical condition' : 'In poor condition'}
-              </title>
+              <title>{occ.condition === 'critical' ? t('view.critical') : t('view.poor')}</title>
             </polygon>
           )}
         </g>

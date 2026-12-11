@@ -21,6 +21,18 @@ const CATEGORY_NAMES: Record<string, string> = {
   privacy: 'Privacy',
   achievements: 'Achievements',
   notFound: 'Not found',
+  game: 'Game screen',
+  clock: 'Clock',
+  survivor: 'Survivor',
+  shelter: 'Shelter',
+  resources: 'Resources',
+  orders: 'Orders',
+  radio: 'Radio',
+  trip: 'Trips',
+  story: 'Story',
+  journal: 'Journal',
+  ads: 'Ads',
+  view: 'Shelter view',
 };
 
 const DRAFTS_KEY = 'shelter.studio.i18n.drafts.v1';

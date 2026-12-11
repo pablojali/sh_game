@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { logTimestamp } from '@/engine';
 import type { SimulationContent, TripReport } from '@/types/simulation.types';
-import { OBJECTIVES } from './tripText';
+import { useT } from '@/i18n/useT';
+import { objectiveText, shortageText } from './tripText';
 import styles from './Trip.module.css';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -35,29 +36,37 @@ export function TripSummary({
   report: TripReport;
   content: SimulationContent;
 }) {
+  const t = useT();
   const from = logTimestamp(report.departedTick, content).time;
   const to = logTimestamp(report.departedTick + report.hours, content).time;
   return (
     <dl className={styles.summary}>
-      <Row label="Objective">
+      <Row label={t('trip.objective')}>
         {report.reason === 'voluntary'
-          ? OBJECTIVES[report.objective].label
-          : `${OBJECTIVES[report.objective].label} (forced: ${report.reason === 'both' ? 'food and water' : report.reason} ran out)`}
+          ? objectiveText(report.objective).label
+          : t('trip.forced', {
+              objective: objectiveText(report.objective).label,
+              what: shortageText(report.reason),
+            })}
       </Row>
-      <Row label="Time outside">
-        {report.hours} h · {from} – {to}
+      <Row label={t('trip.timeOutside')}>
+        {t('trip.timeRange', { hours: report.hours, from, to })}
       </Row>
-      <Row label="Found">
-        <List items={report.found.map((f) => f.label)} empty="Nothing" />
+      <Row label={t('trip.found')}>
+        <List items={report.found.map((f) => f.label)} empty={t('trip.nothing')} />
       </Row>
-      <Row label="Injuries">
-        <List items={report.incidents} empty="None along the way" />
+      <Row label={t('trip.injuries')}>
+        <List items={report.incidents} empty={t('trip.noneAlong')} />
       </Row>
-      <Row label="Condition">
-        Health {report.health} · Energy {report.energy} · Fatigue {report.fatigue}
+      <Row label={t('trip.condition')}>
+        {t('trip.conditionLine', {
+          health: report.health,
+          energy: report.energy,
+          fatigue: report.fatigue,
+        })}
       </Row>
       {report.discoveries.length > 0 && (
-        <Row label="Discoveries">
+        <Row label={t('trip.discoveries')}>
           <List items={report.discoveries} empty="" />
         </Row>
       )}

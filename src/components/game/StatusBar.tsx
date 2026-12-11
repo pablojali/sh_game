@@ -2,6 +2,7 @@ import { clockView, type PlaybackSpeed } from '@/engine';
 import type { GameSnapshot } from '@/app/game/GameStore';
 import { useGameStore } from '@/app/game/gameContext';
 import { Icon } from '@/components/icons/Icon';
+import { useT } from '@/i18n/useT';
 import styles from './StatusBar.module.css';
 
 const tri = (x: number) => `M${x} 3 L${x + 7} 8 L${x} 13 Z`;
@@ -18,12 +19,13 @@ function SpeedIcon({ speed }: { speed: PlaybackSpeed }) {
 }
 
 const SPEEDS: { speed: PlaybackSpeed; title: string }[] = [
-  { speed: 'paused', title: 'Pause' },
-  { speed: 'normal', title: 'Play' },
+  { speed: 'paused', title: 'clock.pause' },
+  { speed: 'normal', title: 'clock.play' },
 ];
 
 export function StatusBar({ snapshot }: { snapshot: GameSnapshot }) {
   const store = useGameStore();
+  const t = useT();
   const game = snapshot.game;
   if (!game) return null;
   const clock = clockView(game, store.content);
@@ -34,7 +36,7 @@ export function StatusBar({ snapshot }: { snapshot: GameSnapshot }) {
     <header className={styles.bar}>
       <div className={styles.time}>
         <span className={styles.day}>
-          Day <strong>{clock.dayNumber}</strong>
+          {t('clock.day')} <strong>{clock.dayNumber}</strong>
           <span className={styles.of}> / {store.content.scenario.durationDays}</span>
         </span>
         <span className={styles.date}>
@@ -42,20 +44,20 @@ export function StatusBar({ snapshot }: { snapshot: GameSnapshot }) {
         </span>
       </div>
 
-      <div className={styles.progress} aria-label="Survival progress">
+      <div className={styles.progress} aria-label={t('clock.progress')}>
         <div className={styles.track}>
           <div style={{ width: `${clock.progress * 100}%` }} />
         </div>
         <span>{(clock.progress * 100).toFixed(1)}%</span>
       </div>
 
-      <div className={styles.controls} role="toolbar" aria-label="Time controls">
+      <div className={styles.controls} role="toolbar" aria-label={t('clock.controls')}>
         {SPEEDS.map(({ speed, title }) => (
           <button
             key={speed}
             type="button"
-            title={title}
-            aria-label={title}
+            title={t(title)}
+            aria-label={t(title)}
             aria-pressed={snapshot.playback.speed === speed}
             disabled={!running}
             onClick={() => store.setSpeed(speed)}
@@ -67,7 +69,7 @@ export function StatusBar({ snapshot }: { snapshot: GameSnapshot }) {
           type="button"
           disabled={!running}
           onClick={() => store.stepHour()}
-          title="Advance one hour"
+          title={t('clock.advanceHour')}
         >
           +1h
         </button>
@@ -75,7 +77,7 @@ export function StatusBar({ snapshot }: { snapshot: GameSnapshot }) {
           type="button"
           disabled={!running}
           onClick={() => store.stepDay()}
-          title="Advance to next day"
+          title={t('clock.advanceDay')}
         >
           +1d
         </button>
@@ -83,8 +85,10 @@ export function StatusBar({ snapshot }: { snapshot: GameSnapshot }) {
           type="button"
           className={styles.journal}
           onClick={() => store.openJournal()}
-          title="Personal journal (time stops while it is open)"
-          aria-label={`Personal journal, ${String(pages)} page${pages === 1 ? '' : 's'}`}
+          title={t('clock.journalTitle')}
+          aria-label={
+            pages === 1 ? t('clock.journalOne') : t('clock.journalMany', { count: pages })
+          }
         >
           <Icon name="book" size={18} />
           <span>{pages}</span>
