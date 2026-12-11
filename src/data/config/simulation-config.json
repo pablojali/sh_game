@@ -175,7 +175,29 @@
         "intense": 1.4
       },
       "sleepRecoveryPerHour": 2.2,
-      "poorAirExtraPerHour": 0.3
+      "poorAirExtraPerHour": 0.3,
+      "stress": {
+        "max": 35,
+        "events": {
+          "trauma": 3,
+          "injury": 3,
+          "outage": 2,
+          "breakdown": 1,
+          "suppliesOut": 2,
+          "badNews": 1,
+          "crack": 1,
+          "hope": -4,
+          "tripSuccess": -3,
+          "repair": -1.5,
+          "recovered": -2,
+          "lightsBack": -2
+        },
+        "repeatWindowHours": 72,
+        "dark": { "graceHours": 12, "target": 20, "ratePerHour": 0.01 },
+        "silence": { "graceHours": 72, "target": 15, "ratePerHour": 0.005 },
+        "recovery": { "litAwakePerHour": 0.08, "asleepPerHour": 0.1, "calmHours": 24 },
+        "sleepEnergyPenalty": 0.5
+      }
     },
     "comfort": {
       "sleepLowC": 15,

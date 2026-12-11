@@ -7,6 +7,7 @@ import type {
   ExpeditionOutcome,
   ScenarioDefinition,
   SimulationConfig,
+  StressKind,
 } from './config.types.ts';
 import type { JournalState } from './journal.types.ts';
 import type { SpeakerId } from './story.types.ts';
@@ -191,6 +192,24 @@ export interface SimulationState {
   journal?: JournalState;
   /** The survivor chosen at the start. Absent in saves from before the choice: a man. */
   character?: CharacterState;
+  /**
+   * Hidden bookkeeping of the psychological share of Fatigue (see StressEngine). Not shown to
+   * the player, who only sees Fatigue. Absent in older saves: none yet.
+   */
+  stress?: StressState;
+}
+
+export interface StressState {
+  /** Fatigue points that come from stress rather than the body (0 to the configured max). */
+  strain: number;
+  /** Consecutive waking hours at home without light. */
+  darkHours: number;
+  /** Tick of the last radio broadcast heard (or of the start). */
+  lastNewsTick: number;
+  /** Tick of the last moment that weighed on the mind. */
+  lastBadTick: number | null;
+  /** Each kind of moment: how many times lately and when last (repeats count less). */
+  recent: Partial<Record<StressKind, { n: number; tick: number }>>;
 }
 
 /** All static content the engine runs on. Swap it to change scenario or tuning. */

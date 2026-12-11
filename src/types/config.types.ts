@@ -126,6 +126,52 @@ export interface EarthquakeParameters {
   };
 }
 
+/** Kinds of moments that weigh on the survivor's mind (negative) or lift it (positive). */
+export type StressKind =
+  | 'trauma'
+  | 'injury'
+  | 'outage'
+  | 'breakdown'
+  | 'suppliesOut'
+  | 'badNews'
+  | 'crack'
+  | 'hope'
+  | 'tripSuccess'
+  | 'repair'
+  | 'recovered'
+  | 'lightsBack';
+
+/** A slow pull of the psychological share toward `target` while a condition lasts. */
+export interface StressCondition {
+  /** Hours the condition must last before it weighs (awake, at home). */
+  graceHours: number;
+  target: number;
+  /** Fraction of the gap to `target` closed per hour. */
+  ratePerHour: number;
+}
+
+export interface StressConfig {
+  /** The most Fatigue that psychological stress can account for. */
+  max: number;
+  /** Fatigue points per moment: positive adds, negative relieves. */
+  events: Record<StressKind, number>;
+  /** The same kind again within this many hours counts half as much as the time before. */
+  repeatWindowHours: number;
+  /** Awake at home without light (no power to the lights and no lit lantern). */
+  dark: StressCondition;
+  /** No radio broadcast heard. */
+  silence: StressCondition;
+  recovery: {
+    /** Per hour awake at home with light, or asleep, when nothing bad happened lately. */
+    litAwakePerHour: number;
+    asleepPerHour: number;
+    /** Hours after a negative moment before the mind starts to settle. */
+    calmHours: number;
+  };
+  /** Energy recovered in sleep is cut by this × (share / 100). */
+  sleepEnergyPenalty: number;
+}
+
 export interface SimulationConfig {
   schemaVersion: number;
   defaultDecisions: DailyDecisions;
@@ -198,6 +244,11 @@ export interface SimulationConfig {
       awakeGainPerHour: Record<ActivityLevel, number>;
       sleepRecoveryPerHour: number;
       poorAirExtraPerHour: number;
+      /**
+       * The psychological share of Fatigue (see StressEngine): what isolation and hardship add
+       * to it, how it fades, and how it weighs on rest. Absent: no psychological fatigue.
+       */
+      stress?: StressConfig;
     };
     comfort: {
       sleepLowC: number;

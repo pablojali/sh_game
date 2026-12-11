@@ -50,6 +50,36 @@ All stats are 0–100 except body temperature.
 
 Death occurs only when health reaches 0; the cause is the largest contributor in that hour.
 
+### Psychological fatigue (`StressEngine.ts`)
+
+Fatigue also carries the weight of isolation and hardship. There is no separate meter: a hidden
+share of the same Fatigue value (`state.stress.strain`, at most `human.fatigue.stress.max` = 35)
+comes from the mind, and every change to that share moves Fatigue by the same amount.
+
+- **Moments, once each.** This hour's log entries, read once as they happen: the disaster itself
+  in any scenario (category `disaster`, by severity) +3, an injury +3, a power outage +2, running
+  out of food or water +2, a breakdown +1, a new crack +1, a grim bulletin +1; good radio news
+  (rescue team, supply drop, lockdown lifted) −4, a good trip (cache or supplies; scraps half)
+  −3, a recovery −2, the lights coming back after a long dark −2, a repair −1.5. The same kind
+  again within 72 h counts half as much as the time before. The body's own crises (thirst,
+  hunger, cold, exhaustion) are not counted: they already weigh on health.
+- **Conditions, only while they last.** Awake at home with no power to the lights and no lit
+  lantern for more than 12 h pulls the share toward 20, closing 1 % of the gap per hour; no radio
+  broadcast heard for more than 72 h (no radio, or a broken one) pulls toward 15 at 0.5 %/h. Both
+  at once count once (the stronger). Time alone adds nothing.
+- **Recovery.** With nothing bad for 24 h and no condition pulling, the share fades 0.08/h awake
+  with light and 0.1/h asleep (≈ 2 a day). Sleep rests the body as before, but only down to the
+  share: it cannot wipe what stress added. A high share also restores a little less energy in
+  sleep (× 1 − 0.5 × share/100, at most −17.5 %).
+- **Effects.** Only through Fatigue itself (work efficiency, the fatigue factor of random events,
+  exhaustion at 90) and the small sleep-energy cut above. The player sees Fatigue, nothing else.
+- **Journal.** A page may carry one line about the survivor's state of mind (`entry.mind`): the
+  dark, the silent radio, one setback after another, missing other people; or relief after a
+  good trip, the lights back, good news, a repair. Only when the share rose, eased clearly, or
+  stays high after two pages without a word, only about causes the simulation saw, never the
+  same line within three pages, never on the first or last page.
+- Older saves start with no stress; without `human.fatigue.stress` in the config, none applies.
+
 ## Shelter (`ShelterEngine.ts`)
 
 - **Temperature**: one thermal mass (1,800 Wh/°C). Heat in = body heat + heater + electronics +
