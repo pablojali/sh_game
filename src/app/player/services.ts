@@ -14,6 +14,7 @@ import { SessionSaves } from '@/app/persistence/gameSaves';
 import { PlayerRepository } from '@/app/persistence/PlayerRepository';
 import { sameGame, summarizeRaw } from '@/app/persistence/summary';
 import { defaultContent } from '@/data/content';
+import { httpSend, Telemetry } from '@/app/analytics/telemetry';
 
 /** Everything about the player outside the engine: local data, the game store and the cloud. */
 export interface PlayerServices {
@@ -90,6 +91,21 @@ export function followRemoteChanges(repo: PlayerRepository, saves: SessionSaves,
   });
 }
 
+/**
+ * Anonymous play statistics: only from the public game (not the dev server or the studio site),
+ * with the cloud configured, and never from an automated browser.
+ */
+function createTelemetry(config: ReturnType<typeof cloudConfig>): Telemetry | null {
+  if (!config || !import.meta.env.PROD || __STUDIO__) return null;
+  if (typeof navigator !== 'undefined' && navigator.webdriver) return null;
+  return new Telemetry({
+    send: httpSend(config),
+    local: globalThis.localStorage,
+    session: globalThis.sessionStorage,
+    visible: () => document.visibilityState === 'visible',
+  });
+}
+
 export function createPlayerServices(): PlayerServices {
   // Another tab still runs an older version: the storage upgrade waits until it is closed.
   let blocked = false;
@@ -100,11 +116,12 @@ export function createPlayerServices(): PlayerServices {
     }),
   );
   const repo = new PlayerRepository(store);
-  const saves = new SessionSaves(repo);
+  const config = cloudConfig();
+  const telemetry = createTelemetry(config);
+  const saves = new SessionSaves(repo, telemetry ? (id, s) => telemetry.saved(id, s) : undefined);
   const game = new GameStore(defaultContent, saves);
   if (blocked) game.setStorageBlocked();
   const connectivity = browserConnectivity();
-  const config = cloudConfig();
   const sync = new SyncService({
     repo,
     connectivity,
@@ -129,6 +146,7 @@ export function createPlayerServices(): PlayerServices {
         await absorbFallback(repo, store.kind);
         await repo.migrateLegacy(await readLegacySave(store.kind), summarizeRaw, sameGame);
         await game.init();
+        telemetry?.visit();
         // Ask the browser not to evict the saves under storage pressure (best effort).
         void navigator.storage?.persist?.().catch(() => false);
         await sync.start();

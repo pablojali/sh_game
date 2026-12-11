@@ -196,8 +196,20 @@ set: see [`supabase/README.md`](supabase/README.md).
 
 ## Private content studio
 
-The Studio (`/studio`) edits texts, characters and their avatars, story pictures, equipment,
-rewards, ads and balance. It is **not part of the
+The Studio (`/studio`) has two parts, switched at the top of its sidebar:
+
+- **Analysis** — how the public game is played: visits (and first-time visitors), games started,
+  games being played right now (seen in the last 5 minutes) and games left mid-game; results
+  (rescued early, died, reached the end, abandoned); and per scenario the average real time per
+  game and the average day reached; plus the last 14 days. Read-only, refreshed every 30 s.
+- **Development** — the editors, in tabs: **Global** (what every scenario shares: trip screen,
+  characters and pictures, equipment, scenario list, trips, finds, ads, simulation config) and
+  one tab per scenario with its own files (intro, radio, random events, scenario settings).
+  Scenarios with nothing to edit yet are greyed out. The tools (uploads for Claude, search,
+  changes) are on every tab.
+
+The editors change texts, characters and their avatars, story pictures, equipment, rewards, ads
+and balance. It is **not part of the
 public game**: `npm run build` compiles it away (CI checks that no Studio code ships). It runs in
 two places only:
 
@@ -207,6 +219,23 @@ two places only:
   Studio, for play-testing edits). Every request there asks for the studio key first (a secret
   stored only in Cloudflare), and _Commit all to main_ commits every edited file to GitHub in one
   commit (all or nothing) through `functions/api/studio`, which redeploys both sites.
+
+**Play statistics** (`src/app/analytics/telemetry.ts`, `supabase/migrations/*_play_analytics.sql`).
+The public game reports, anonymously, one row per browser session (a visit, flagged when it is
+that browser's first) and one row per game (its random id, scenario, status, day reached and real
+minutes played: reported when it starts, at most once a minute while played, and when it ends).
+No account, name, device id or address is sent; players can turn it off under Account → Privacy.
+Nothing is sent from the dev server, the studio site, automated browsers, or a build without the
+Supabase variables. Players can only call `track_visit` / `track_game`; the tables cannot be read
+or written directly. The Analysis page reads the summary (`studio_analytics`, service role only)
+through `GET /api/studio/analytics`, which needs two settings on the **studio** Pages project
+(`sh-studio`) — never on the public game:
+
+- `SUPABASE_URL`: the project URL (`https://<ref>.supabase.co`);
+- `SUPABASE_SECRET_KEY` (type **Secret**): a secret key from Supabase → Project Settings → API
+  Keys → _Create new secret key_.
+
+On the dev server, put the same two in a git-ignored `.env.local` instead.
 
 **Uploads for Claude** (Tools in the Studio sidebar): the pictures and videos Claude asked for
 (listed in `src/pages/Studio/inbox.ts`). Each card shows its state: _in the game_ (with what the game

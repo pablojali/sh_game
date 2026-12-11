@@ -6,6 +6,7 @@ import { usePlayer, useOnline, useSync } from '@/app/player/playerContext';
 import { ACHIEVEMENTS } from '@/app/persistence/statistics';
 import type { PlayerProfile, PlayerStatistics, SessionRecord } from '@/app/persistence/types';
 import { readConsent, writeConsent } from '@/app/privacy/consent';
+import { setStatisticsOff, statisticsOff } from '@/app/analytics/telemetry';
 import { ROUTES } from '@/app/routes/paths';
 import { Button } from '@/components/common/Button';
 import { Panel } from '@/components/common/Panel';
@@ -413,12 +414,26 @@ function CloudPanel({
 function PrivacyPanel({ onErase }: { onErase: () => Promise<void> }) {
   const [consent, setConsent] = useState(readConsent);
   const [erased, setErased] = useState(false);
+  const [shareStats, setShareStats] = useState(() => !statisticsOff());
   return (
     <Panel label="Privacy" className={styles.panel}>
       <p className={styles.small}>
-        Playing needs no personal data. The game has no analytics. Ads are never shown offline and
-        never change the game.
+        Playing needs no personal data. To see how the game is played, it counts visits and games
+        anonymously: no account, name, address or device id, only each game&rsquo;s scenario,
+        outcome, day reached and minutes played. Ads are never shown offline and never change the
+        game.
       </p>
+      <label className={styles.check}>
+        <input
+          type="checkbox"
+          checked={shareStats}
+          onChange={(e) => {
+            setStatisticsOff(!e.target.checked);
+            setShareStats(e.target.checked);
+          }}
+        />
+        Share anonymous play statistics
+      </label>
       <label className={styles.check}>
         <input
           type="checkbox"

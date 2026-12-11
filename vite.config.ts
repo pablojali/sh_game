@@ -2,10 +2,11 @@ import { createHash } from 'node:crypto';
 import { access, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import pkg from './package.json' with { type: 'json' };
 import { readFiles } from './functions/api/studio/[[route]]';
+import { readAnalytics, type AnalyticsEnv } from './studio-server/analytics';
 import {
   INBOX_DIR,
   INBOX_FILE,
@@ -20,7 +21,7 @@ import {
  * src/data are writable. (The private studio site commits to GitHub instead: see
  * functions/api/studio.)
  */
-function studioSave(): Plugin {
+function studioSave(env: AnalyticsEnv): Plugin {
   return {
     name: 'studio-save',
     apply: 'serve',
@@ -32,6 +33,10 @@ function studioSave(): Plugin {
           res.end(JSON.stringify(body));
         };
         const inbox = fileURLToPath(new URL(`./${INBOX_DIR}/`, import.meta.url));
+        if (req.method === 'GET' && req.url === '/analytics') {
+          void readAnalytics(env).then(({ status, body }) => reply(status, body));
+          return;
+        }
         if (req.method === 'GET' && req.url === '/info') {
           reply(200, { target: 'disk' });
           return;
@@ -215,7 +220,13 @@ function checkUpload(dir: unknown, name: unknown, base64: unknown): Buffer {
 
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => ({
-  plugins: [react(), studioSave(), pagesRoutes(mode === 'studio'), offlineShell(mode !== 'studio')],
+  // The dev server's Analysis reads SUPABASE_* from a local, git-ignored .env file (all prefixes).
+  plugins: [
+    react(),
+    studioSave(loadEnv(mode, process.cwd(), 'SUPABASE_') as AnalyticsEnv),
+    pagesRoutes(mode === 'studio'),
+    offlineShell(mode !== 'studio'),
+  ],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     // The Studio is in the dev server and the private studio build only, never the public game.

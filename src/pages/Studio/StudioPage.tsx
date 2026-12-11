@@ -26,7 +26,8 @@ import { getIn, humanize, same, setIn, stringLeaves, type Json, type JsonPath } 
 import { MediaLibrary } from './media';
 import { MediaContext } from './mediaContext';
 import { saveFiles, saveTarget, type SaveTarget } from './save';
-import { SECTIONS, type Section } from './sections';
+import { firstSection, SECTIONS, type Scope, type Section } from './sections';
+import { Analysis } from './Analysis';
 import styles from './StudioPage.module.css';
 
 type Values = Record<DataFileId, Json>;
@@ -117,7 +118,11 @@ export function StudioPage() {
   );
   const [applied, setApplied] = useState<Values>(() => toValues(dataValues()));
   const [drafts, setDrafts] = useState<Values>(() => loadDrafts(toValues(dataValues())));
-  const [sectionId, setSectionId] = useState(() => location.hash.slice(1) || 'intro');
+  const [sectionId, setSectionId] = useState(() => location.hash.slice(1) || 'analysis');
+  /** Development's tab: global, or a scenario (follows the section shown). */
+  const [pickedScope, setScope] = useState<Scope>('global');
+  // A section belongs to one tab; the tools (search, changes…) stay on the tab picked last.
+  const scope = SECTIONS.find((s) => s.id === sectionId)?.scope ?? pickedScope;
   const [filter, setFilter] = useState('');
   const [view, setView] = useState<'form' | 'json'>('form');
   const [status, setStatus] = useState<Status>(null);
@@ -150,7 +155,7 @@ export function StudioPage() {
   // Follow the address bar (back/forward, pasted links to a section).
   useEffect(() => {
     const onHash = () => {
-      setSectionId(location.hash.slice(1) || 'intro');
+      setSectionId(location.hash.slice(1) || 'analysis');
       setFilter('');
       setStatus(null);
     };
@@ -176,6 +181,7 @@ export function StudioPage() {
     [],
   );
   const go = (id: string) => {
+    setScope(SECTIONS.find((s) => s.id === id)?.scope ?? scope);
     setSectionId(id);
     setFilter('');
     setStatus(null);
@@ -259,7 +265,11 @@ export function StudioPage() {
     setStatus({ kind: 'ok', text: 'Back to the project version.' });
   };
 
-  const groups = [...new Set(SECTIONS.map((s) => s.group))];
+  const inScope = SECTIONS.filter((s) => s.scope === scope);
+  const groups = [...new Set(inScope.map((s) => s.group))];
+  const scenarioList = drafts.scenarioIndex as unknown as { id: string; name: string }[];
+  const scenarioName = (id: string) => scenarioList.find((x) => x.id === id)?.name ?? id;
+  const analysis = sectionId === 'analysis';
   const media = useMemo(
     () => ({
       characters: charactersById(drafts.characters as unknown as CharacterData[]),
@@ -285,65 +295,107 @@ export function StudioPage() {
         <aside className={styles.side}>
           <div className={styles.brand}>
             <strong>Studio</strong>
-            <span>Content &amp; ads</span>
+            <span>{analysis ? 'How the game is played' : 'Content & ads'}</span>
           </div>
-          <nav>
-            {groups.map((g) => (
-              <div key={g} className={styles.navGroup}>
-                <span className={styles.navTitle}>{g}</span>
-                {SECTIONS.filter((s) => s.group === g).map((s) => (
+          <div className={styles.modes} role="group" aria-label="Studio">
+            <button type="button" aria-pressed={analysis} onClick={() => go('analysis')}>
+              Analysis
+            </button>
+            <button
+              type="button"
+              aria-pressed={!analysis}
+              onClick={() => {
+                if (analysis) go(firstSection(scope));
+              }}
+            >
+              Development
+            </button>
+          </div>
+          {!analysis && (
+            <>
+              <div className={styles.scopes} role="tablist" aria-label="Development">
+                {[{ id: 'global', name: 'Global' }, ...scenarioList].map((x) => {
+                  const has = SECTIONS.some((s) => s.scope === x.id);
+                  return (
+                    <button
+                      key={x.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={scope === x.id}
+                      disabled={!has}
+                      title={has ? undefined : 'Nothing to edit for this scenario yet'}
+                      onClick={() => {
+                        setScope(x.id);
+                        if (SECTIONS.find((s) => s.id === sectionId)?.scope !== x.id)
+                          go(firstSection(x.id));
+                      }}
+                    >
+                      {x.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <nav>
+                {groups.map((g) => (
+                  <div key={g} className={styles.navGroup}>
+                    <span className={styles.navTitle}>{g}</span>
+                    {inScope
+                      .filter((s) => s.group === g)
+                      .map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          className={s.id === sectionId ? styles.navActive : undefined}
+                          onClick={() => go(s.id)}
+                        >
+                          {s.label}
+                          {fileState(s.file) !== 'clean' && (
+                            <span className={styles.dot} data-state={fileState(s.file)} />
+                          )}
+                        </button>
+                      ))}
+                    {g === 'People & pictures' && (
+                      <button
+                        type="button"
+                        className={sectionId === 'pictures' ? styles.navActive : undefined}
+                        onClick={() => go('pictures')}
+                      >
+                        Pictures
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <div className={styles.navGroup}>
+                  <span className={styles.navTitle}>Tools</span>
                   <button
-                    key={s.id}
                     type="button"
-                    className={s.id === sectionId ? styles.navActive : undefined}
-                    onClick={() => go(s.id)}
+                    className={sectionId === 'inbox' ? styles.navActive : undefined}
+                    onClick={() => go('inbox')}
                   >
-                    {s.label}
-                    {fileState(s.file) !== 'clean' && (
-                      <span className={styles.dot} data-state={fileState(s.file)} />
+                    Uploads for Claude
+                    {inboxMissing !== null && inboxMissing > 0 && (
+                      <span className={styles.count}>{inboxMissing}</span>
                     )}
                   </button>
-                ))}
-                {g === 'People & pictures' && (
                   <button
                     type="button"
-                    className={sectionId === 'pictures' ? styles.navActive : undefined}
-                    onClick={() => go('pictures')}
+                    className={sectionId === 'search' ? styles.navActive : undefined}
+                    onClick={() => go('search')}
                   >
-                    Pictures
+                    Search all texts
                   </button>
-                )}
-              </div>
-            ))}
-            <div className={styles.navGroup}>
-              <span className={styles.navTitle}>Tools</span>
-              <button
-                type="button"
-                className={sectionId === 'inbox' ? styles.navActive : undefined}
-                onClick={() => go('inbox')}
-              >
-                Uploads for Claude
-                {inboxMissing !== null && inboxMissing > 0 && (
-                  <span className={styles.count}>{inboxMissing}</span>
-                )}
-              </button>
-              <button
-                type="button"
-                className={sectionId === 'search' ? styles.navActive : undefined}
-                onClick={() => go('search')}
-              >
-                Search all texts
-              </button>
-              <button
-                type="button"
-                className={sectionId === 'changes' ? styles.navActive : undefined}
-                onClick={() => go('changes')}
-              >
-                Changes
-                {changed.length > 0 && <span className={styles.count}>{changed.length}</span>}
-              </button>
-            </div>
-          </nav>
+                  <button
+                    type="button"
+                    className={sectionId === 'changes' ? styles.navActive : undefined}
+                    onClick={() => go('changes')}
+                  >
+                    Changes
+                    {changed.length > 0 && <span className={styles.count}>{changed.length}</span>}
+                  </button>
+                </div>
+              </nav>
+            </>
+          )}
           <div className={styles.sideFoot}>
             <a href={ROUTES.newGame} target="_blank" rel="noreferrer">
               Play-test ↗
@@ -354,11 +406,14 @@ export function StudioPage() {
         </aside>
 
         <main className={styles.main}>
-          {section && file ? (
+          {analysis ? (
+            <Analysis scenarioName={scenarioName} />
+          ) : section && file ? (
             <>
               <header className={styles.head}>
                 <div>
                   <p className={styles.kicker}>
+                    {section.scope === 'global' ? 'Global' : scenarioName(section.scope)} ·{' '}
                     {section.group} · src/data/{DATA_FILES[file].path}
                   </p>
                   <h1>{section.label}</h1>
