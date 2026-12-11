@@ -37,6 +37,27 @@ describe('Studio analytics reader', () => {
     expect(r.status).toBe(502);
     expect(JSON.stringify(r.body)).toMatch(/401: permission denied/);
   });
+
+  it('accepts the dashboard link or a bare ref as the project URL', async () => {
+    const { projectUrl } = await import('../../../studio-server/analytics');
+    const ref = 'abcdefghijklmnopqrst';
+    expect(projectUrl(`https://supabase.com/dashboard/project/${ref}/settings/api`)).toBe(
+      `https://${ref}.supabase.co`,
+    );
+    expect(projectUrl(ref)).toBe(`https://${ref}.supabase.co`);
+    expect(projectUrl(`${ref}.supabase.co/rest/v1/`)).toBe(`https://${ref}.supabase.co`);
+    expect(projectUrl('nonsense')).toBeNull();
+  });
+
+  it('says why when Supabase cannot be reached', async () => {
+    const fetchImpl = vi.fn(() => Promise.reject(new Error('getaddrinfo ENOTFOUND')));
+    const r = await readAnalytics(
+      { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SECRET_KEY: 'sb_secret_abc' },
+      fetchImpl as unknown as typeof fetch,
+    );
+    expect(r.status).toBe(502);
+    expect(JSON.stringify(r.body)).toMatch(/x\.supabase\.co: getaddrinfo ENOTFOUND/);
+  });
 });
 
 describe('Analysis helpers', () => {

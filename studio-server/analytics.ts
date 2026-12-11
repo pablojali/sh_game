@@ -18,36 +18,78 @@ export const ANALYTICS_SETUP =
 
 const clean = (v: string | undefined) => (v ?? '').trim().replace(/^["']|["']$/g, '');
 
+/**
+ * The project's API base URL from whatever was pasted: the API URL itself (with or without a
+ * trailing path), the dashboard link (supabase.com/dashboard/project/<ref>…) or a bare ref.
+ */
+export function projectUrl(raw: string): string | null {
+  const v = raw.trim();
+  const dashboard = /supabase\.com\/dashboard\/project\/([a-z0-9]{20})/i.exec(v);
+  if (dashboard) return `https://${(dashboard[1] ?? '').toLowerCase()}.supabase.co`;
+  if (/^[a-z0-9]{20}$/i.test(v)) return `https://${v.toLowerCase()}.supabase.co`;
+  try {
+    const u = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
+    if (!u.hostname.includes('.')) return null;
+    return `https://${u.host}`;
+  } catch {
+    return null;
+  }
+}
+
 export async function readAnalytics(
   env: AnalyticsEnv,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ status: number; body: object }> {
-  const url = clean(env.SUPABASE_URL) || clean(env.VITE_SUPABASE_URL);
+  const raw = clean(env.SUPABASE_URL) || clean(env.VITE_SUPABASE_URL);
   const key = clean(env.SUPABASE_SECRET_KEY);
-  if (!url || !key) return { status: 503, body: { error: ANALYTICS_SETUP, setup: true } };
-  if (!/^https:\/\/[a-z0-9.-]+$/i.test(url.replace(/\/+$/, '')))
-    return { status: 503, body: { error: 'SUPABASE_URL is not a project URL.', setup: true } };
+  if (!raw || !key) return { status: 503, body: { error: ANALYTICS_SETUP, setup: true } };
+  const url = projectUrl(raw);
+  if (!url)
+    return {
+      status: 503,
+      body: {
+        error: 'SUPABASE_URL is not a project URL (https://<ref>.supabase.co).',
+        setup: true,
+      },
+    };
   const headers: Record<string, string> = { 'content-type': 'application/json', apikey: key };
   // Legacy service_role keys are JWTs and go in Authorization too; new secret keys do not.
   if (key.startsWith('eyJ')) headers.authorization = `Bearer ${key}`;
   try {
-    const res = await fetchImpl(`${url.replace(/\/+$/, '')}/rest/v1/rpc/studio_analytics`, {
+    const res = await fetchImpl(`${url}/rest/v1/rpc/studio_analytics`, {
       method: 'POST',
       headers,
       body: '{}',
     });
-    const body = (await res.json().catch(() => null)) as object | null;
-    if (!res.ok)
+    const text = await res.text().catch(() => '');
+    let body: object | null = null;
+    try {
+      body = JSON.parse(text) as object;
+    } catch {
+      body = null;
+    }
+    if (!res.ok) {
+      const msg =
+        body && 'message' in body
+          ? String((body as { message: unknown }).message)
+          : text
+              .replace(/<[^>]*>/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim()
+              .slice(0, 160);
       return {
         status: 502,
         body: {
-          error: `Supabase answered ${String(res.status)}${
-            body && 'message' in body ? `: ${String((body as { message: unknown }).message)}` : ''
-          }`,
+          error: `${new URL(url).host} answered ${String(res.status)}${msg ? `: ${msg}` : ''}`,
         },
       };
+    }
     return { status: 200, body: body ?? {} };
-  } catch {
-    return { status: 502, body: { error: 'Could not reach Supabase.' } };
+  } catch (e) {
+    const why = e instanceof Error ? e.message : String(e);
+    return {
+      status: 502,
+      body: { error: `Could not reach Supabase at ${new URL(url).host}: ${why}` },
+    };
   }
 }
