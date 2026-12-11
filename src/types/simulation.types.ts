@@ -224,6 +224,11 @@ export interface SimulationContent {
   events: EventDefinition[];
   config: SimulationConfig;
   radio: RadioScript;
+  /**
+   * The scenario's own words in the event log and the journal (`log`, `narrative`: the quake, its
+   * shocks, the ending), next to the shared ones in src/data/i18n.
+   */
+  story?: Record<string, Record<string, string>>;
 }
 
 /** Radio texts for a scenario. `{from}`, `{to}` and `{place}` are filled in by the engine. */

@@ -1,4 +1,4 @@
-import { midSentence, num, say } from './text.ts';
+import { midSentence, num, say, tell } from './text.ts';
 import type { EarthquakeParameters } from '../types/config.types.ts';
 import { injure } from './HumanEngine.ts';
 import type { SimulationContent, SimulationState } from '../types/simulation.types.ts';
@@ -40,7 +40,9 @@ function applyShock(
   sh.structural = Math.max(0, sh.structural - structuralLoss);
   sh.seepage += structuralLoss * 0.02;
   if (structuralLoss >= 1)
-    consequences.push(say('log.structureLoss', { amount: Math.round(structuralLoss) }));
+    consequences.push(
+      tell(content.story, 'log', 'structureLoss', { amount: Math.round(structuralLoss) }),
+    );
 
   // Equipment (fixed catalogue order keeps the random sequence deterministic).
   for (const def of content.catalog) {
@@ -54,14 +56,17 @@ function applyShock(
       eq.failed = true;
       logs.push({
         eventId: `quake-failure-${def.id}`,
-        title: say('log.knockedOutTitle', { name: def.name }),
-        message: say('log.knockedOut', { shock: label, name: midSentence(def.name) }),
+        title: tell(content.story, 'log', 'knockedOutTitle', { name: def.name }),
+        message: tell(content.story, 'log', 'knockedOut', {
+          shock: label,
+          name: midSentence(def.name),
+        }),
         severity: 'warning',
         category: 'equipment',
         origin: 'disaster',
       });
     } else if (damage >= 5) {
-      consequences.push(say('log.damaged', { name: midSentence(def.name) }));
+      consequences.push(tell(content.story, 'log', 'damaged', { name: midSentence(def.name) }));
     }
   }
 
@@ -71,8 +76,10 @@ function applyShock(
       title: label,
       message:
         consequences.length > 0
-          ? say('log.shockDamage', { list: consequences.join(say('log.listSeparator')) })
-          : say('log.shockHeld'),
+          ? tell(content.story, 'log', 'shockDamage', {
+              list: consequences.join(say('log.listSeparator')),
+            })
+          : tell(content.story, 'log', 'shockHeld'),
       severity: scale >= 1 ? 'critical' : structuralLoss >= 3 ? 'warning' : 'info',
       category: 'disaster',
       origin: 'disaster',
@@ -88,7 +95,7 @@ export const earthquakeModule: DisasterModule = {
     const p = earthquakeParameters(content);
     const logs = applyShock(draft, content, rng, {
       scale: 1,
-      label: say('log.quakeTitle', { magnitude: num(p.magnitude, 1) }),
+      label: tell(content.story, 'log', 'quakeTitle', { magnitude: num(p.magnitude, 1) }),
     });
     const r = draft.resources;
 
@@ -105,8 +112,8 @@ export const earthquakeModule: DisasterModule = {
     if (potableLost > 0 || foodLost > 0) {
       logs.push({
         eventId: 'quake-supplies',
-        title: say('log.suppliesLostTitle'),
-        message: say('log.suppliesLost', {
+        title: tell(content.story, 'log', 'suppliesLostTitle'),
+        message: tell(content.story, 'log', 'suppliesLost', {
           water: Math.round(potableLost),
           food: Math.round(foodLost / 1000),
         }),
@@ -120,8 +127,8 @@ export const earthquakeModule: DisasterModule = {
       const lost = injure(draft.human, rng.range(p.injury.min, p.injury.max), content.config);
       logs.push({
         eventId: 'quake-injury',
-        title: say('log.quakeInjuryTitle'),
-        message: say('log.quakeInjury', { amount: lost }),
+        title: tell(content.story, 'log', 'quakeInjuryTitle'),
+        message: tell(content.story, 'log', 'quakeInjury', { amount: lost }),
         severity: 'warning',
         category: 'health',
         origin: 'disaster',
@@ -146,7 +153,7 @@ export const earthquakeModule: DisasterModule = {
     draft.disaster.lastAftershockTick = time.tick;
     return applyShock(draft, content, rng, {
       scale,
-      label: say('log.aftershockTitle', { magnitude: num(magnitude, 1) }),
+      label: tell(content.story, 'log', 'aftershockTitle', { magnitude: num(magnitude, 1) }),
     });
   },
 };

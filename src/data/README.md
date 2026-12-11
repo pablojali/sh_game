@@ -10,6 +10,7 @@ All tunable content. Changing these files changes the game without touching engi
 | `config/simulation-config.json` | Decision options, schedule, physiology, shelter physics, power, wear, thresholds, playback speeds.                 |
 | `intro/earthquake.json`         | The narrated opening slides.                                                                                       |
 | `radio/earthquake-radio.json`   | Broadcasts, chatter and family messages.                                                                           |
+| `story/earthquake-story.json`   | What the event log and the journal say about the quake: shocks, damage, injuries, the rescue at the end.           |
 | `characters/characters.json`    | Who speaks in popups and on the radio: name, role and avatar (a file in `src/assets/avatars`).                     |
 | `ads/ads.json`                  | Trip waiting screen texts, banner (house promos or HTML), rewarded video (stand-in, video URL or HTML), AdMob ids. |
 | `files.ts`                      | Registry of the editable files and this browser's Studio overrides on top of them.                                 |

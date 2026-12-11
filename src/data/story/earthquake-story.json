@@ -1,0 +1,42 @@
+{
+  "log": {
+    "structureLoss": "structure −{amount}%",
+    "damaged": "{name} damaged",
+    "knockedOutTitle": "{name} knocked out",
+    "knockedOut": "{shock} left the {name} out of service. It needs repair.",
+    "shockDamage": "Damage: {list}.",
+    "shockHeld": "The shelter held. No significant damage.",
+    "quakeTitle": "Earthquake — magnitude {magnitude}",
+    "aftershockTitle": "Aftershock — magnitude {magnitude}",
+    "suppliesLostTitle": "Supplies lost",
+    "suppliesLost": "Falling shelves destroyed {water} L of bottled water and {food}k kcal of food.",
+    "quakeInjuryTitle": "Injured during the quake",
+    "quakeInjury": "You were hit by falling debris on the way in. Health −{amount}; the wound will heal slowly.",
+    "survivedTitle": "Rescue at the hatch",
+    "survived": "Three knocks on the hatch. \"Army Rescue Command! Anyone down there? You held out {days} days. The district is secure and a truck is waiting. Open up and come with us: it's over.\"",
+    "rescuedTitle": "Rescued!",
+    "rescued": "A rescue convoy spotted your signal fire. You are evacuated to a camp beyond the quake zone. You made it.",
+    "lostTitle": "Lost in the ruins",
+    "lost": "An aftershock brought a wall down while you searched. You never made it back."
+  },
+  "narrative": {
+    "quakeTitle": "The ground opened",
+    "quake1": "The quake caught me on the way in and I barely made it down the ladder.",
+    "quake2": "I can still feel the first shock in my legs: the street heaving, the hatch slamming shut above me.",
+    "quakeLost": "Falling shelves smashed part of my supplies.",
+    "quakeKnocked": "The {list} stopped working.",
+    "quakeAftershocks": "Since then the ground has shaken {times} more.",
+    "quakeAftershock": "An aftershock followed, as if to remind me.",
+    "shocksTitle": "The ground will not rest",
+    "shocksKnocked": "One of them knocked out the {list}.",
+    "shocksMany1": "The ground shook {times}. Every aftershock sends dust down from the ceiling and my heart into my throat.",
+    "shocksMany2": "{count} aftershocks in three days. I have stopped counting the cracks in the walls.",
+    "shocksOne1": "An aftershock rattled the shelter. I held my breath until the dust settled.",
+    "shocksOne2": "One aftershock, short and sharp. The walls held.",
+    "quakeInjury": "Falling debris hit me on the way in. The wound is healing, slowly.",
+    "openFirst1": "Three days since the ground tore the city apart. I am still alive, and underground.",
+    "openFirst2": "It has been three days since the quake. I am writing this to remember that I am still here.",
+    "endSurvived1": "Three knocks on the hatch this morning, and a voice: the army. After {day} days, it is over.",
+    "endSurvived2": "They came. Soldiers at the hatch, daylight on the ladder. {day} days, and I am still here to climb out."
+  }
+}

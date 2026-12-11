@@ -26,6 +26,7 @@ export function assembleContent(v: DataValues): {
       events: v.earthquakeEvents as EventDefinition[],
       config: v.simulationConfig as unknown as SimulationConfig,
       radio: v.earthquakeRadio as RadioScript,
+      story: v.earthquakeStory,
     },
     scenarios: v.scenarioIndex,
     intro: v.earthquakeIntro as IntroSlide[],

@@ -17,7 +17,7 @@ import { dropOnDay, rescueSweeps, sweepOnDay } from './RadioEngine.ts';
 import { logTimestamp } from './selectors.ts';
 import { deposit, getCapacities } from './ResourceEngine.ts';
 import { findSalvage, openReliefCrate } from './salvage.ts';
-import { list, num, say } from './text.ts';
+import { list, num, say, tell } from './text.ts';
 
 /**
  * Trips outside.
@@ -478,12 +478,20 @@ export function maybeReturn(
       }
       case 'rescued':
         draft.status = 'rescued';
-        return [entry(say('log.rescuedTitle'), say('log.rescued'), true)];
+        return [
+          entry(
+            tell(content.story, 'log', 'rescuedTitle'),
+            tell(content.story, 'log', 'rescued'),
+            true,
+          ),
+        ];
       case 'killed':
         draft.human.health = 0;
         draft.human.alive = false;
         draft.human.causeOfDeath = say('log.causeAccident');
-        return [entry(say('log.lostTitle'), say('log.lost'), false)];
+        return [
+          entry(tell(content.story, 'log', 'lostTitle'), tell(content.story, 'log', 'lost'), false),
+        ];
     }
   })();
   const home = outcome !== 'rescued' && outcome !== 'killed';

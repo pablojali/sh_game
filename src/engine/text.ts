@@ -35,9 +35,26 @@ export function hasText(key: string): boolean {
   return lookup(SOURCE, key) !== undefined;
 }
 
+/**
+ * A scenario's own text (`section` is `log` or `narrative`): the content's words, already in the
+ * player's language. Falls back to the shared texts, then to the key.
+ */
+export function tell(
+  story: TextTable | undefined,
+  section: string,
+  key: string,
+  params?: TextParams,
+): string {
+  const own = story?.[section]?.[key];
+  return own ? fill(own, params) : say(`${section}.${key}`, params);
+}
+
 /** The text for `key` in the engine's language, `{name}` placeholders filled in. */
 export function say(key: string, params?: TextParams): string {
-  const text = lookup(table, key) ?? lookup(SOURCE, key) ?? key;
+  return fill(lookup(table, key) ?? lookup(SOURCE, key) ?? key, params);
+}
+
+function fill(text: string, params?: TextParams): string {
   if (!params) return text;
   return text.replace(/\{(\w+)\}/g, (all, name: string) =>
     name in params ? String(params[name]) : all,

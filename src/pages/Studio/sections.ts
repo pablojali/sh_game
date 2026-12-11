@@ -38,6 +38,14 @@ export const SECTIONS: Section[] = [
     help: 'Broadcasts, survivor chatter and family messages. Chatter and family lines are dealt from a shuffled deck, so a game only uses some of them. Each situation report picks who reads it; Voices picks who reads every other kind of message (and who knocks on the hatch at the end).',
   },
   {
+    id: 'story',
+    scope: 'earthquake',
+    group: 'Texts',
+    label: 'Log & journal',
+    file: 'earthquakeStory',
+    help: 'What the event log and the journal say about this scenario: the quake and its shocks, injuries and lost supplies, the rescue at the end. Words in {braces} are filled in by the game and must stay. The rest of the log and journal is shared by every scenario (Global, Texts).',
+  },
+  {
     id: 'events',
     scope: 'earthquake',
     group: 'Texts',

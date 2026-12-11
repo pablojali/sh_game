@@ -49,6 +49,7 @@ const FILE_NAMES: Record<string, string> = {
   earthquakeEvents: 'Random events',
   earthquakeIntro: 'Intro',
   earthquakeRadio: 'Radio',
+  earthquakeStory: 'Log & journal',
 };
 
 /** One set of texts the Studio translates: the interface, or the data of a Development tab. */
