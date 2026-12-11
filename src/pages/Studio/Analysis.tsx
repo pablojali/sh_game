@@ -117,37 +117,112 @@ export function Analysis({ scenarioName }: { scenarioName: (id: string) => strin
         <Tile label="Left mid-game" value={r.games.unfinished} note="still running, not playing" />
       </section>
 
-      <section className={styles.extra}>
-        <h2>Results</h2>
-        <p className={styles.muted}>
-          Every finished game, all scenarios ({finished} finished of {t.games} started).
-        </p>
-        <table className={styles.table}>
-          <tbody>
-            {(
-              [
-                ['Rescued early', t.rescued],
-                ['Died', t.deceased],
-                ['Reached the end', t.survived],
-                ['Abandoned', t.abandoned],
-              ] as const
-            ).map(([label, n]) => (
-              <tr key={label}>
-                <td>{label}</td>
-                <td>{n}</td>
-                <td>
-                  <span
-                    className={styles.bar}
-                    title={`${label}: ${String(n)} (${pct(n, finished)})`}
-                    style={{ width: `${String(finished > 0 ? (n / finished) * 100 : 0)}%` }}
-                  />
-                </td>
-                <td>{pct(n, finished)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      <div className={styles.cols}>
+        <section className={styles.extra}>
+          <h2>Retention</h2>
+          <p className={styles.muted}>
+            Of the new players whose first visit was long enough ago, how many came back. Counted
+            per browser with no id: each browser only remembers when it first came. Days are UTC
+            days.
+            {r.visits.returning7d !== undefined &&
+              ` ${String(r.visits.returning7d)} return visits in the last 7 days.`}
+          </p>
+          <div className={styles.tiles}>
+            {retTile('Came back', ret?.cameBack, 'on a later day')}
+            {retTile('Day 1', ret?.day1, 'the next day')}
+            {retTile('Day 7', ret?.day7, '7 days later')}
+            {retTile('Day 30', ret?.day30, '30 days later')}
+          </div>
+        </section>
+        <section className={styles.extra}>
+          <h2>Play time</h2>
+          <p className={styles.muted}>
+            Active time: the game on screen and the player tapping, clicking or typing in the last 3
+            minutes (idle time is left out).
+          </p>
+          {play ? (
+            <>
+              <div className={styles.tiles}>
+                <Tile
+                  label="Total played"
+                  value={
+                    play.totalMinutes >= 60
+                      ? `${(play.totalMinutes / 60).toFixed(1)} h`
+                      : minutes(play.totalMinutes)
+                  }
+                  note="every game"
+                />
+                <Tile label="Per game" value={minutes(play.avgMinutes)} note="average" />
+                <Tile label="Typical game" value={minutes(play.medianMinutes)} note="median" />
+                <Tile
+                  label="Per player"
+                  value={minutes(play.perPlayerMinutes)}
+                  note="total ÷ new visitors"
+                />
+              </div>
+              <table className={styles.table}>
+                <tbody>
+                  {play.buckets.map((b) => (
+                    <tr key={b.label}>
+                      <td>{b.label}</td>
+                      <td>{b.games}</td>
+                      <td>
+                        <span
+                          className={styles.bar}
+                          title={`${b.label}: ${String(b.games)} games`}
+                          style={{ width: `${String((b.games / maxBucket) * 100)}%` }}
+                        />
+                      </td>
+                      <td>{pct(b.games, t.games)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          ) : (
+            <p className={styles.muted}>Needs the latest database update.</p>
+          )}
+        </section>
+      </div>
+
+      <div className={styles.cols}>
+        <section className={styles.extra}>
+          <h2>Results</h2>
+          <p className={styles.muted}>
+            Every finished game, all scenarios ({finished} finished of {t.games} started).
+          </p>
+          <table className={styles.table}>
+            <tbody>
+              {(
+                [
+                  ['Rescued early', t.rescued],
+                  ['Died', t.deceased],
+                  ['Reached the end', t.survived],
+                  ['Abandoned', t.abandoned],
+                ] as const
+              ).map(([label, n]) => (
+                <tr key={label}>
+                  <td>{label}</td>
+                  <td>{n}</td>
+                  <td>
+                    <span
+                      className={styles.bar}
+                      title={`${label}: ${String(n)} (${pct(n, finished)})`}
+                      style={{ width: `${String(finished > 0 ? (n / finished) * 100 : 0)}%` }}
+                    />
+                  </td>
+                  <td>{pct(n, finished)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+        <section className={styles.extra}>
+          <h2>Last 14 days</h2>
+          <p className={styles.muted}>Hover a day for its numbers.</p>
+          <DailyChart daily={daily} />
+        </section>
+      </div>
 
       <section className={styles.extra}>
         <h2>By scenario</h2>
@@ -194,78 +269,6 @@ export function Analysis({ scenarioName }: { scenarioName: (id: string) => strin
               </tbody>
             </table>
           </div>
-        )}
-      </section>
-
-      <section className={styles.extra}>
-        <h2>Last 14 days</h2>
-        <p className={styles.muted}>Hover a day for its numbers.</p>
-        <DailyChart daily={daily} />
-      </section>
-
-      <section className={styles.extra}>
-        <h2>Retention</h2>
-        <p className={styles.muted}>
-          Of the new players whose first visit was long enough ago, how many came back. Counted per
-          browser with no id: each browser only remembers when it first came. Days are UTC days.
-          {r.visits.returning7d !== undefined &&
-            ` ${String(r.visits.returning7d)} return visits in the last 7 days.`}
-        </p>
-        <div className={styles.tiles}>
-          {retTile('Came back', ret?.cameBack, 'on a later day')}
-          {retTile('Day 1', ret?.day1, 'the next day')}
-          {retTile('Day 7', ret?.day7, '7 days later')}
-          {retTile('Day 30', ret?.day30, '30 days later')}
-        </div>
-      </section>
-
-      <section className={styles.extra}>
-        <h2>Play time</h2>
-        <p className={styles.muted}>
-          Active time: the game on screen and the player tapping, clicking or typing in the last 3
-          minutes (idle time is left out).
-        </p>
-        {play ? (
-          <>
-            <div className={styles.tiles}>
-              <Tile
-                label="Total played"
-                value={
-                  play.totalMinutes >= 60
-                    ? `${(play.totalMinutes / 60).toFixed(1)} h`
-                    : minutes(play.totalMinutes)
-                }
-                note="every game"
-              />
-              <Tile label="Per game" value={minutes(play.avgMinutes)} note="average" />
-              <Tile label="Typical game" value={minutes(play.medianMinutes)} note="median" />
-              <Tile
-                label="Per player"
-                value={minutes(play.perPlayerMinutes)}
-                note="total ÷ new visitors"
-              />
-            </div>
-            <table className={styles.table}>
-              <tbody>
-                {play.buckets.map((b) => (
-                  <tr key={b.label}>
-                    <td>{b.label}</td>
-                    <td>{b.games}</td>
-                    <td>
-                      <span
-                        className={styles.bar}
-                        title={`${b.label}: ${String(b.games)} games`}
-                        style={{ width: `${String((b.games / maxBucket) * 100)}%` }}
-                      />
-                    </td>
-                    <td>{pct(b.games, t.games)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        ) : (
-          <p className={styles.muted}>Needs the latest database update.</p>
         )}
       </section>
 
