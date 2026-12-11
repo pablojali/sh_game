@@ -26,4 +26,6 @@ contacts Supabase.
 `studio_analytics()`, which only the service role can call. The private studio site reads it
 server side with a **secret key**: in the `sh-studio` Cloudflare project add `SUPABASE_URL` and
 `SUPABASE_SECRET_KEY` (type Secret; Supabase → Project Settings → API Keys → Create new secret
-key). Never add the secret key to the public game.
+key). Never add the secret key to the public game. `*_play_retention.sql` adds what retention
+needs to the visits (days since the browser's first visit, first visit of the day, first
+comeback) and play-time figures to the summary.

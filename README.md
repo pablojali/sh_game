@@ -222,8 +222,10 @@ two places only:
 
 **Play statistics** (`src/app/analytics/telemetry.ts`, `supabase/migrations/*_play_analytics.sql`).
 The public game reports, anonymously, one row per browser session (a visit, flagged when it is
-that browser's first) and one row per game (its random id, scenario, status, day reached and real
-minutes played: reported when it starts, at most once a minute while played, and when it ends).
+that browser's first, with the days since its first visit so the Analysis page can show how many
+players come back after 1, 7 or 30 days) and one row per game (its random id, scenario, status,
+day reached and active minutes played, idle time left out: reported when it starts, at most once a
+minute while played, and when it ends).
 No account, name, device id or address is sent; players can turn it off under Account → Privacy.
 Nothing is sent from the dev server, the studio site, automated browsers, or a build without the
 Supabase variables. Players can only call `track_visit` / `track_game`; the tables cannot be read

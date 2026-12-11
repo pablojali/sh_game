@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { fetchAnalytics, minutes, pct, totals, type Load } from './analytics';
+import { DailyChart } from './DailyChart';
 import styles from './StudioPage.module.css';
 
 function Tile({ label, value, note }: { label: string; value: number | string; note?: string }) {
@@ -78,8 +79,20 @@ export function Analysis({ scenarioName }: { scenarioName: (id: string) => strin
   const t = totals(r.scenarios);
   const finished = t.rescued + t.deceased + t.survived + t.abandoned;
   const daily = r.daily ?? [];
-  const maxVisits = Math.max(1, ...daily.map((d) => d.visits));
-  const maxGames = Math.max(1, ...daily.map((d) => d.games));
+  const ret = r.retention;
+  const play = r.play;
+  const maxBucket = Math.max(1, ...(play?.buckets ?? []).map((b) => b.games));
+  const retTile = (label: string, m: { base: number; back: number } | undefined, when: string) => (
+    <Tile
+      label={label}
+      value={m && m.base > 0 ? pct(m.back, m.base) : '–'}
+      note={
+        m && m.base > 0
+          ? `${String(m.back)} of ${String(m.base)} new players ${when}`
+          : `no new players old enough yet`
+      }
+    />
+  );
 
   return (
     <>
@@ -139,8 +152,8 @@ export function Analysis({ scenarioName }: { scenarioName: (id: string) => strin
       <section className={styles.extra}>
         <h2>By scenario</h2>
         <p className={styles.muted}>
-          Time is real time spent playing (with the page on screen); “finished” leaves out the games
-          still running. Avg day is the survival day finished games reached.
+          Time is active play time (see Play time); “finished” leaves out the games still running.
+          Avg day is the survival day finished games reached.
         </p>
         {r.scenarios.length === 0 ? (
           <p className={styles.muted}>No games yet.</p>
@@ -186,43 +199,76 @@ export function Analysis({ scenarioName }: { scenarioName: (id: string) => strin
 
       <section className={styles.extra}>
         <h2>Last 14 days</h2>
-        <div className={styles.scroll}>
-          <table className={styles.grid}>
-            <thead>
-              <tr>
-                <th>Day</th>
-                <th>Visits</th>
-                <th />
-                <th>Games started</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {[...daily].reverse().map((d) => (
-                <tr key={d.day}>
-                  <td>{d.day}</td>
-                  <td>{d.visits}</td>
-                  <td className={styles.barCell}>
-                    <span
-                      className={styles.bar}
-                      title={`${d.day}: ${String(d.visits)} visits`}
-                      style={{ width: `${String((d.visits / maxVisits) * 100)}%` }}
-                    />
-                  </td>
-                  <td>{d.games}</td>
-                  <td className={styles.barCell}>
-                    <span
-                      className={styles.bar}
-                      title={`${d.day}: ${String(d.games)} games`}
-                      style={{ width: `${String((d.games / maxGames) * 100)}%` }}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <p className={styles.muted}>Hover a day for its numbers.</p>
+        <DailyChart daily={daily} />
+      </section>
+
+      <section className={styles.extra}>
+        <h2>Retention</h2>
+        <p className={styles.muted}>
+          Of the new players whose first visit was long enough ago, how many came back. Counted per
+          browser with no id: each browser only remembers when it first came. Days are UTC days.
+          {r.visits.returning7d !== undefined &&
+            ` ${String(r.visits.returning7d)} return visits in the last 7 days.`}
+        </p>
+        <div className={styles.tiles}>
+          {retTile('Came back', ret?.cameBack, 'on a later day')}
+          {retTile('Day 1', ret?.day1, 'the next day')}
+          {retTile('Day 7', ret?.day7, '7 days later')}
+          {retTile('Day 30', ret?.day30, '30 days later')}
         </div>
       </section>
+
+      <section className={styles.extra}>
+        <h2>Play time</h2>
+        <p className={styles.muted}>
+          Active time: the game on screen and the player tapping, clicking or typing in the last 3
+          minutes (idle time is left out).
+        </p>
+        {play ? (
+          <>
+            <div className={styles.tiles}>
+              <Tile
+                label="Total played"
+                value={
+                  play.totalMinutes >= 60
+                    ? `${(play.totalMinutes / 60).toFixed(1)} h`
+                    : minutes(play.totalMinutes)
+                }
+                note="every game"
+              />
+              <Tile label="Per game" value={minutes(play.avgMinutes)} note="average" />
+              <Tile label="Typical game" value={minutes(play.medianMinutes)} note="median" />
+              <Tile
+                label="Per player"
+                value={minutes(play.perPlayerMinutes)}
+                note="total ÷ new visitors"
+              />
+            </div>
+            <table className={styles.table}>
+              <tbody>
+                {play.buckets.map((b) => (
+                  <tr key={b.label}>
+                    <td>{b.label}</td>
+                    <td>{b.games}</td>
+                    <td>
+                      <span
+                        className={styles.bar}
+                        title={`${b.label}: ${String(b.games)} games`}
+                        style={{ width: `${String((b.games / maxBucket) * 100)}%` }}
+                      />
+                    </td>
+                    <td>{pct(b.games, t.games)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        ) : (
+          <p className={styles.muted}>Needs the latest database update.</p>
+        )}
+      </section>
+
       <p className={styles.muted}>
         Updated {new Date(r.generatedAt).toLocaleString()}. Players can turn the statistics off on
         their account page; visits from automated browsers are not counted.

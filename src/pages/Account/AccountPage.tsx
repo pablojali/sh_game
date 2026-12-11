@@ -420,8 +420,8 @@ function PrivacyPanel({ onErase }: { onErase: () => Promise<void> }) {
       <p className={styles.small}>
         Playing needs no personal data. To see how the game is played, it counts visits and games
         anonymously: no account, name, address or device id, only each game&rsquo;s scenario,
-        outcome, day reached and minutes played. Ads are never shown offline and never change the
-        game.
+        outcome, day reached and minutes played, and on each visit how many days ago you first came.
+        Ads are never shown offline and never change the game.
       </p>
       <label className={styles.check}>
         <input

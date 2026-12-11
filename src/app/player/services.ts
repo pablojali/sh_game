@@ -14,7 +14,7 @@ import { SessionSaves } from '@/app/persistence/gameSaves';
 import { PlayerRepository } from '@/app/persistence/PlayerRepository';
 import { sameGame, summarizeRaw } from '@/app/persistence/summary';
 import { defaultContent } from '@/data/content';
-import { httpSend, Telemetry } from '@/app/analytics/telemetry';
+import { httpSend, Telemetry, TICK_MS } from '@/app/analytics/telemetry';
 
 /** Everything about the player outside the engine: local data, the game store and the cloud. */
 export interface PlayerServices {
@@ -146,7 +146,12 @@ export function createPlayerServices(): PlayerServices {
         await absorbFallback(repo, store.kind);
         await repo.migrateLegacy(await readLegacySave(store.kind), summarizeRaw, sameGame);
         await game.init();
-        telemetry?.visit();
+        if (telemetry) {
+          telemetry.visit();
+          for (const type of ['pointerdown', 'keydown', 'wheel'] as const)
+            window.addEventListener(type, () => telemetry.active(), { passive: true });
+          window.setInterval(() => telemetry.tick(), TICK_MS);
+        }
         // Ask the browser not to evict the saves under storage pressure (best effort).
         void navigator.storage?.persist?.().catch(() => false);
         await sync.start();
