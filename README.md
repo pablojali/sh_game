@@ -43,6 +43,13 @@ phones held sideways); in portrait the layout stacks and scrolls.
 
 ---
 
+## Languages
+
+The game is offered in English, Spanish, German, French, Portuguese, Simplified Chinese and
+Japanese (the flag on the home screen). All texts are in `src/data/i18n/`; see
+[docs/I18N.md](docs/I18N.md) and the Studio's _Text_ tab, which exports and imports a CSV for
+translators.
+
 ## Technology stack
 
 | Concern   | Choice                                   |

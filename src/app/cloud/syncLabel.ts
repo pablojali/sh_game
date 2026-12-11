@@ -1,27 +1,29 @@
+import { t } from '@/i18n/i18n';
 import type { SyncSnapshot } from './SyncService';
 
 /** The one place the game suggests an account: never as a popup, never while playing. */
-export const ACCOUNT_PITCH =
-  'Create a free account to back up your survival progress and continue playing on other devices.';
+export function accountPitch(): string {
+  return t('cloud.pitch');
+}
 
 export type SyncTone = 'quiet' | 'good' | 'busy' | 'bad';
 
 /** A short, calm status for the footer and the account page. */
 export function syncLabel(online: boolean, sync: SyncSnapshot): { text: string; tone: SyncTone } {
-  if (!online) return { text: 'Offline', tone: 'quiet' };
+  if (!online) return { text: t('sync.offline'), tone: 'quiet' };
   switch (sync.state) {
     case 'disabled':
     case 'signed-out':
-      return { text: 'Saved on this device', tone: 'quiet' };
+      return { text: t('sync.local'), tone: 'quiet' };
     case 'syncing':
-      return { text: 'Synchronizing', tone: 'busy' };
+      return { text: t('sync.syncing'), tone: 'busy' };
     case 'synced':
-      return { text: 'Synchronized', tone: 'good' };
+      return { text: t('sync.synced'), tone: 'good' };
     case 'pending':
-      return { text: 'Waiting to sync', tone: 'busy' };
+      return { text: t('sync.pending'), tone: 'busy' };
     case 'offline':
-      return { text: 'Offline', tone: 'quiet' };
+      return { text: t('sync.offline'), tone: 'quiet' };
     case 'error':
-      return { text: 'Sync error · will retry', tone: 'bad' };
+      return { text: t('sync.error'), tone: 'bad' };
   }
 }

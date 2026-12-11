@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { ACCOUNT_PITCH, syncLabel } from '@/app/cloud/syncLabel';
+import { accountPitch, syncLabel } from '@/app/cloud/syncLabel';
 import { useGame } from '@/app/game/gameContext';
 import { usePlayer, useOnline, useSync } from '@/app/player/playerContext';
 import { ACHIEVEMENTS } from '@/app/persistence/statistics';
@@ -12,6 +12,8 @@ import { Button } from '@/components/common/Button';
 import { Panel } from '@/components/common/Panel';
 import { ReadJournalButton } from '@/components/journal/JournalArchive';
 import { dataValues } from '@/data/files';
+import { getLocale, t } from '@/i18n/i18n';
+import { useT } from '@/i18n/useT';
 import styles from './AccountPage.module.css';
 
 const SCENARIO_NAMES = Object.fromEntries(
@@ -19,26 +21,33 @@ const SCENARIO_NAMES = Object.fromEntries(
 );
 
 const OUTCOME: Record<SessionRecord['summary']['status'], string> = {
-  running: 'In progress',
-  survived: 'Survived',
-  rescued: 'Rescued',
-  deceased: 'Did not survive',
-  abandoned: 'Abandoned',
+  running: 'account.inProgress',
+  survived: 'account.survived',
+  rescued: 'account.rescued',
+  deceased: 'account.deceased',
+  abandoned: 'account.abandoned',
 };
 
+/** `first-night` → `achievements.firstNight` (and its `…Text`). */
+const achievementKey = (id: string) =>
+  `achievements.${id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())}`;
+
 function syncBadge(s: SessionRecord, signedInAs: string | null): string {
-  if (!s.ownerId) return 'This device only';
-  if (s.ownerId !== signedInAs) return 'Another account';
-  if (s.syncStatus === 'synced') return 'Backed up';
-  if (s.syncStatus === 'error') return 'Backup failed · retrying';
-  return 'Waiting to back up';
+  if (!s.ownerId) return t('account.deviceOnly');
+  if (s.ownerId !== signedInAs) return t('account.otherAccount');
+  if (s.syncStatus === 'synced') return t('account.backedUp');
+  if (s.syncStatus === 'error') return t('account.backupFailed');
+  return t('account.waitingBackup');
 }
 
 function when(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? ''
-    : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    : d.toLocaleString(getLocale() === 'zh' ? 'zh-Hans' : getLocale(), {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
 }
 
 /** Saved games, optional cloud backup, statistics and privacy. Playing never needs any of it. */
@@ -49,6 +58,7 @@ export function AccountPage() {
   const { ready } = useGame();
   const navigate = useNavigate();
   const location = useLocation();
+  const t = useT();
   const [player, setPlayer] = useState<PlayerProfile | null>(null);
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [stats, setStats] = useState<PlayerStatistics | null>(null);
@@ -86,29 +96,25 @@ export function AccountPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <Link to={ROUTES.home} className={styles.back}>
-          ← Back
+          {t('account.back')}
         </Link>
-        <h1>Saves &amp; account</h1>
-        <p className={styles.lead}>
-          Your progress is saved on this device and the game works fully offline. No account needed.
-        </p>
-        {confirmed && syncState.user && (
-          <p className={styles.note}>
-            Email confirmed: you are signed in, and this device’s games are being backed up. Sign in
-            on your other devices to back up their games too.
-          </p>
-        )}
+        <h1>{t('account.title')}</h1>
+        <p className={styles.lead}>{t('account.lead')}</p>
+        {confirmed && syncState.user && <p className={styles.note}>{t('account.confirmed')}</p>}
         <p className={styles.status} data-tone={status.tone}>
           ● {status.text}
           {player && (
-            <span className={styles.muted}> · Survivor {player.playerId.slice(0, 8)}</span>
+            <span className={styles.muted}>
+              {' '}
+              · {t('account.survivorId', { id: player.playerId.slice(0, 8) })}
+            </span>
           )}
         </p>
       </header>
 
-      <Panel label="Saved games" className={styles.panel}>
+      <Panel label={t('account.savedGames')} className={styles.panel}>
         {sessions.length === 0 ? (
-          <p className={styles.muted}>No games yet.</p>
+          <p className={styles.muted}>{t('account.noGames')}</p>
         ) : (
           <ul className={styles.list}>
             {sessions.map((s) => (
@@ -117,11 +123,11 @@ export function AccountPage() {
                   <strong>{SCENARIO_NAMES[s.summary.scenarioId] ?? s.summary.scenarioId}</strong>
                   <span className={styles.muted}>
                     {' '}
-                    · Day {s.summary.day} · {OUTCOME[s.summary.status]}
+                    · {t('common.day', { day: s.summary.day })} · {t(OUTCOME[s.summary.status])}
                   </span>
                   <div className={styles.small}>
                     {when(s.updatedAt)} · {syncBadge(s, user?.id ?? null)}
-                    {s.conflictOf && ' · Copy kept from a sync conflict'}
+                    {s.conflictOf && ` · ${t('account.conflictCopy')}`}
                   </div>
                 </div>
                 {s.summary.status === 'running' && (
@@ -134,7 +140,7 @@ export function AccountPage() {
                       })()
                     }
                   >
-                    Continue
+                    {t('common.continue')}
                   </Button>
                 )}
                 {s.summary.status !== 'running' && <ReadJournalButton record={s} />}
@@ -151,37 +157,38 @@ export function AccountPage() {
       />
 
       {stats && stats.gamesStarted > 0 && (
-        <Panel label="Statistics" className={styles.panel}>
+        <Panel label={t('account.statistics')} className={styles.panel}>
           <dl className={styles.stats}>
             <div>
-              <dt>Games</dt>
+              <dt>{t('account.games')}</dt>
               <dd>{stats.gamesStarted}</dd>
             </div>
             <div>
-              <dt>Survived</dt>
+              <dt>{t('account.survived')}</dt>
               <dd>{stats.survived + stats.rescued}</dd>
             </div>
             <div>
-              <dt>Did not survive</dt>
+              <dt>{t('account.deceased')}</dt>
               <dd>{stats.died}</dd>
             </div>
             <div>
-              <dt>Best day</dt>
+              <dt>{t('account.bestDay')}</dt>
               <dd>{stats.bestDay}</dd>
             </div>
             <div>
-              <dt>Days underground</dt>
+              <dt>{t('account.daysUnderground')}</dt>
               <dd>{stats.totalDays}</dd>
             </div>
             <div>
-              <dt>Trips outside</dt>
+              <dt>{t('account.tripsOutside')}</dt>
               <dd>{stats.totalTrips}</dd>
             </div>
           </dl>
           <ul className={styles.achievements}>
             {ACHIEVEMENTS.map((a) => (
               <li key={a.id} data-earned={stats.achievements.includes(a.id)}>
-                <strong>{a.title}</strong> <span>{a.description}</span>
+                <strong>{t(achievementKey(a.id))}</strong>{' '}
+                <span>{t(`${achievementKey(a.id)}Text`)}</span>
               </li>
             ))}
           </ul>
@@ -210,6 +217,7 @@ function CloudPanel({
   status: string;
 }) {
   const { sync } = usePlayer();
+  const t = useT();
   const syncState = useSync();
   const online = useOnline();
   const [mode, setMode] = useState<'signup' | 'signin'>('signup');
@@ -221,10 +229,8 @@ function CloudPanel({
 
   if (!sync.enabled)
     return (
-      <Panel label="Cloud backup" className={styles.panel}>
-        <p className={styles.muted}>
-          Cloud backup is not available in this version. Your games are saved on this device.
-        </p>
+      <Panel label={t('cloud.title')} className={styles.panel}>
+        <p className={styles.muted}>{t('cloud.unavailable')}</p>
       </Panel>
     );
 
@@ -238,9 +244,7 @@ function CloudPanel({
       const text = error instanceof Error ? error.message : String(error);
       setNote({
         kind: 'error',
-        text: /fetch|network/i.test(text)
-          ? 'Could not reach the server. Your games are safe on this device; try again later.'
-          : text,
+        text: /fetch|network/i.test(text) ? t('cloud.unreachable') : text,
       });
     } finally {
       setBusy(false);
@@ -250,30 +254,27 @@ function CloudPanel({
   const user = syncState.user;
   if (user)
     return (
-      <Panel label="Cloud backup" className={styles.panel}>
+      <Panel label={t('cloud.title')} className={styles.panel}>
         <p>
-          Signed in as <strong>{user.email ?? 'your account'}</strong>. {status}
+          {t('cloud.signedInAs')} <strong>{user.email ?? t('cloud.yourAccount')}</strong>. {status}
           {syncState.lastSyncedAt && (
-            <span className={styles.muted}> · last backup {when(syncState.lastSyncedAt)}</span>
+            <span className={styles.muted}>
+              {' '}
+              · {t('cloud.lastBackup', { when: when(syncState.lastSyncedAt) })}
+            </span>
           )}
         </p>
         {syncState.state === 'error' && syncState.error && (
-          <p className={styles.small}>
-            {syncState.error}. Your games are safe on this device; the backup will retry.
-          </p>
+          <p className={styles.small}>{t('cloud.errorRetry', { error: syncState.error })}</p>
         )}
-        {syncState.conflicts > 0 && (
-          <p className={styles.small}>
-            A game was changed on two devices at once: both versions are kept in your saved games.
-          </p>
-        )}
+        {syncState.conflicts > 0 && <p className={styles.small}>{t('cloud.conflicts')}</p>}
         <div className={styles.row}>
           <Button
             variant="ghost"
             disabled={busy || !online}
             onClick={() => void run(async () => (await sync.syncNow(), null))}
           >
-            Sync now
+            {t('cloud.syncNow')}
           </Button>
           <Button
             variant="ghost"
@@ -281,22 +282,19 @@ function CloudPanel({
             onClick={() =>
               void run(async () => {
                 await sync.signOut();
-                return 'Signed out. Your games stay on this device.';
+                return t('cloud.signedOut');
               })
             }
           >
-            Sign out
+            {t('cloud.signOut')}
           </Button>
         </div>
         <details className={styles.danger}>
-          <summary>Delete account</summary>
-          <p className={styles.small}>
-            Deletes your account and every backup in the cloud. The games on this device are kept.
-            Type DELETE to confirm.
-          </p>
+          <summary>{t('cloud.deleteAccount')}</summary>
+          <p className={styles.small}>{t('cloud.deleteHelp')}</p>
           <div className={styles.row}>
             <input
-              aria-label="Type DELETE to confirm"
+              aria-label={t('cloud.typeDelete')}
               value={confirmDelete}
               onChange={(e) => setConfirmDelete(e.target.value)}
             />
@@ -306,11 +304,11 @@ function CloudPanel({
                 void run(async () => {
                   await sync.deleteAccount();
                   setConfirmDelete('');
-                  return 'Account and cloud backups deleted. Your games stay on this device.';
+                  return t('cloud.deleted');
                 })
               }
             >
-              Delete account
+              {t('cloud.deleteAccount')}
             </Button>
           </div>
         </details>
@@ -329,28 +327,26 @@ function CloudPanel({
       mode === 'signup' &&
       otherAccount &&
       otherAccount !== email.trim() &&
-      !window.confirm(
-        `This device was last linked to ${otherAccount}. Create a different account? Games of ${otherAccount} stay with it.`,
-      )
+      !window.confirm(t('cloud.otherDevice', { email: otherAccount }))
     )
       return;
     void run(async () => {
       if (mode === 'signin') {
         await sync.signIn(email.trim(), password);
-        return 'Signed in. Backing up your games…';
+        return t('cloud.signedIn');
       }
       const result = await sync.signUp(email.trim(), password);
       if (result.confirmEmail) {
         setMode('signin');
-        return 'Check your email to confirm the account, then sign in here. Your games stay on this device meanwhile.';
+        return t('cloud.checkEmail');
       }
-      return 'Account created. Backing up your games…';
+      return t('cloud.created');
     });
   };
 
   return (
-    <Panel label="Cloud backup" className={styles.panel}>
-      <p>{ACCOUNT_PITCH}</p>
+    <Panel label={t('cloud.title')} className={styles.panel}>
+      <p>{accountPitch()}</p>
       <form className={styles.form} onSubmit={submit}>
         <div className={styles.tabs} role="tablist">
           <button
@@ -359,7 +355,7 @@ function CloudPanel({
             aria-selected={mode === 'signup'}
             onClick={() => setMode('signup')}
           >
-            Create account
+            {t('cloud.createAccount')}
           </button>
           <button
             type="button"
@@ -367,11 +363,11 @@ function CloudPanel({
             aria-selected={mode === 'signin'}
             onClick={() => setMode('signin')}
           >
-            Sign in
+            {t('cloud.signIn')}
           </button>
         </div>
         <label>
-          Email
+          {t('cloud.email')}
           <input
             type="email"
             autoComplete="email"
@@ -381,7 +377,7 @@ function CloudPanel({
           />
         </label>
         <label>
-          Password
+          {t('cloud.password')}
           <input
             type="password"
             autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
@@ -393,14 +389,13 @@ function CloudPanel({
         </label>
         {localGames > 0 && (
           <p className={styles.small}>
-            The {localGames} game{localGames === 1 ? '' : 's'} on this device will be backed up to
-            the account and stay playable here.
+            {localGames === 1 ? t('cloud.localOne') : t('cloud.localMany', { count: localGames })}
           </p>
         )}
         <Button type="submit" disabled={busy || !online}>
-          {mode === 'signup' ? 'Create free account' : 'Sign in'}
+          {mode === 'signup' ? t('cloud.createFree') : t('cloud.signIn')}
         </Button>
-        {!online && <p className={styles.small}>Connect to the internet to use an account.</p>}
+        {!online && <p className={styles.small}>{t('cloud.needInternet')}</p>}
       </form>
       {note && (
         <p className={styles.note} data-kind={note.kind}>
@@ -415,15 +410,10 @@ function PrivacyPanel({ onErase }: { onErase: () => Promise<void> }) {
   const [consent, setConsent] = useState(readConsent);
   const [erased, setErased] = useState(false);
   const [shareStats, setShareStats] = useState(() => !statisticsOff());
+  const t = useT();
   return (
-    <Panel label="Privacy" className={styles.panel}>
-      <p className={styles.small}>
-        Playing needs no personal data. To see how the game is played, it counts visits and games
-        anonymously: no account, name, address or device id, only each game&rsquo;s scenario,
-        outcome, day reached, minutes played and how it was played (survivor, equipment bought,
-        trips outside), and on each visit how many days ago you first came. Ads are never shown
-        offline and never change the game.
-      </p>
+    <Panel label={t('privacy.title')} className={styles.panel}>
+      <p className={styles.small}>{t('privacy.text')}</p>
       <label className={styles.check}>
         <input
           type="checkbox"
@@ -433,7 +423,7 @@ function PrivacyPanel({ onErase }: { onErase: () => Promise<void> }) {
             setShareStats(e.target.checked);
           }}
         />
-        Share anonymous play statistics
+        {t('privacy.shareStats')}
       </label>
       <label className={styles.check}>
         <input
@@ -441,27 +431,24 @@ function PrivacyPanel({ onErase }: { onErase: () => Promise<void> }) {
           checked={consent.personalisedAds}
           onChange={(e) => setConsent(writeConsent({ personalisedAds: e.target.checked }))}
         />
-        Allow personalised ads
+        {t('privacy.personalisedAds')}
       </label>
       <details className={styles.danger}>
-        <summary>Erase this device’s data</summary>
-        <p className={styles.small}>
-          Deletes every game and statistic stored on this device. Games backed up to an account can
-          be downloaded again by signing in.
-        </p>
+        <summary>{t('privacy.erase')}</summary>
+        <p className={styles.small}>{t('privacy.eraseHelp')}</p>
         <Button
           variant="ghost"
           onClick={() =>
             void (async () => {
-              if (!window.confirm('Erase every game on this device?')) return;
+              if (!window.confirm(t('privacy.eraseConfirm'))) return;
               await onErase();
               setErased(true);
             })()
           }
         >
-          Erase this device’s data
+          {t('privacy.erase')}
         </Button>
-        {erased && <p className={styles.small}>Erased.</p>}
+        {erased && <p className={styles.small}>{t('privacy.erased')}</p>}
       </details>
     </Panel>
   );

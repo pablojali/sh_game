@@ -7,11 +7,15 @@ import { formatCredits } from '@/app/format';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/icons/Icon';
 import { DISASTER_IMAGES } from '@/components/illustrations/disasterImages';
-import { SURVIVOR_FULL, SURVIVOR_LABEL } from '@/components/illustrations/survivorAvatars';
+import { SURVIVOR_FULL } from '@/components/illustrations/survivorAvatars';
+import { t as translate } from '@/i18n/i18n';
+import { useT } from '@/i18n/useT';
 import type { Gender } from '@/types/simulation.types';
 import styles from './NewGamePage.module.css';
 
 const GENDERS: Gender[] = ['male', 'female'];
+
+const survivorLabel = (g: Gender) => translate(g === 'male' ? 'newGame.man' : 'newGame.woman');
 
 /**
  * New game, steps 1 and 2: the disaster, then the survivor (step 3 is the shelter, on the
@@ -37,6 +41,7 @@ export function NewGamePage() {
 
 function DisasterStep({ initial }: { initial: string | null }) {
   const navigate = useNavigate();
+  const t = useT();
   const [selected, setSelected] = useState<string | null>(initial);
 
   return (
@@ -46,17 +51,17 @@ function DisasterStep({ initial }: { initial: string | null }) {
           type="button"
           className={styles.back}
           onClick={() => void navigate(ROUTES.home)}
-          aria-label="Back"
+          aria-label={t('common.back')}
         >
           <Icon name="back" size={22} />
         </button>
         <div>
-          <p className={styles.kicker}>New game · Step 1 of 3</p>
-          <h1 className={styles.title}>Choose the disaster</h1>
+          <p className={styles.kicker}>{t('newGame.step1')}</p>
+          <h1 className={styles.title}>{t('newGame.chooseDisaster')}</h1>
         </div>
       </header>
 
-      <div className={styles.cards} role="radiogroup" aria-label="Disaster">
+      <div className={styles.cards} role="radiogroup" aria-label={t('newGame.disaster')}>
         {scenarioList.map((s) => {
           const active = selected === s.id;
           return (
@@ -87,11 +92,11 @@ function DisasterStep({ initial }: { initial: string | null }) {
                 </span>
                 <span className={styles.tagline}>{s.tagline}</span>
                 <span className={styles.stats}>
-                  <span className={styles.days}>{s.durationDays} days</span>
+                  <span className={styles.days}>{t('common.days', { count: s.durationDays })}</span>
                   <span
                     className={styles.pips}
                     role="img"
-                    aria-label={`Difficulty ${s.difficulty} of 5`}
+                    aria-label={t('newGame.difficulty', { level: s.difficulty })}
                   >
                     {[1, 2, 3, 4, 5].map((n) => (
                       <span key={n} className={styles.pip} data-on={n <= s.difficulty} />
@@ -99,7 +104,7 @@ function DisasterStep({ initial }: { initial: string | null }) {
                   </span>
                   <span className={styles.budget}>{formatCredits(s.budget)}</span>
                 </span>
-                {!s.available && <span className={styles.soon}>Coming soon</span>}
+                {!s.available && <span className={styles.soon}>{t('newGame.comingSoon')}</span>}
               </span>
             </button>
           );
@@ -113,7 +118,7 @@ function DisasterStep({ initial }: { initial: string | null }) {
             void navigate(`${ROUTES.newGame}?scenario=${selected ?? ''}&step=survivor`)
           }
         >
-          Continue
+          {t('common.continue')}
         </Button>
       </footer>
     </div>
@@ -130,6 +135,7 @@ function SurvivorStep({
   initial: Gender | null;
 }) {
   const navigate = useNavigate();
+  const t = useT();
   const [survivor, setSurvivor] = useState<Gender | null>(initial);
 
   return (
@@ -139,17 +145,21 @@ function SurvivorStep({
           type="button"
           className={styles.back}
           onClick={() => void navigate(`${ROUTES.newGame}?scenario=${scenarioId}`)}
-          aria-label="Back"
+          aria-label={t('common.back')}
         >
           <Icon name="back" size={22} />
         </button>
         <div>
-          <p className={styles.kicker}>New game · Step 2 of 3 · {scenarioName}</p>
-          <h1 className={styles.title}>Choose your survivor</h1>
+          <p className={styles.kicker}>{t('newGame.step2', { scenario: scenarioName })}</p>
+          <h1 className={styles.title}>{t('newGame.chooseSurvivor')}</h1>
         </div>
       </header>
 
-      <div className={styles.survivorCards} role="radiogroup" aria-label="Your survivor">
+      <div
+        className={styles.survivorCards}
+        role="radiogroup"
+        aria-label={t('newGame.yourSurvivor')}
+      >
         {GENDERS.map((g) => {
           const active = survivor === g;
           return (
@@ -158,7 +168,7 @@ function SurvivorStep({
               type="button"
               role="radio"
               aria-checked={active}
-              aria-label={SURVIVOR_LABEL[g]}
+              aria-label={survivorLabel(g)}
               className={`${styles.card} ${styles.survivorCard}`}
               data-active={active}
               onClick={() => setSurvivor(g)}
@@ -172,7 +182,7 @@ function SurvivorStep({
                   <span className={styles.check} aria-hidden="true">
                     {active && <Icon name="check" size={16} />}
                   </span>
-                  <span className={styles.name}>{SURVIVOR_LABEL[g]}</span>
+                  <span className={styles.name}>{survivorLabel(g)}</span>
                 </span>
               </span>
             </button>
@@ -187,7 +197,7 @@ function SurvivorStep({
             void navigate(`${ROUTES.prepare}?scenario=${scenarioId}&survivor=${survivor ?? ''}`)
           }
         >
-          Continue
+          {t('common.continue')}
         </Button>
       </footer>
     </div>
