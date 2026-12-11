@@ -8,8 +8,8 @@ const SERIES = [
   { key: 'games', label: 'Games started', color: '#5b9bd5' },
 ] as const;
 
-const W = 720;
-const H = 220;
+const W = 480;
+const H = 230;
 const PAD = { top: 12, right: 8, bottom: 26, left: 32 };
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
@@ -72,7 +72,7 @@ export function DailyChart({ daily }: { daily: DailyStats[] }) {
                 x={PAD.left - 6}
                 y={y(v) + 3}
                 textAnchor="end"
-                fontSize="10"
+                fontSize="11"
                 fill="var(--color-text-faint)"
               >
                 {v}
@@ -109,12 +109,12 @@ export function DailyChart({ daily }: { daily: DailyStats[] }) {
                     />
                   );
                 })}
-                {(i % 2 === daily.length % 2 || daily.length <= 7) && (
+                {(i % 3 === (daily.length - 1) % 3 || daily.length <= 7) && (
                   <text
                     x={PAD.left + i * slot + slot / 2}
                     y={H - 8}
                     textAnchor="middle"
-                    fontSize="10"
+                    fontSize="11"
                     fill="var(--color-text-faint)"
                   >
                     {shortDay(d.day)}
