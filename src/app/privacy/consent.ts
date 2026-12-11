@@ -1,7 +1,7 @@
 /**
  * The player's privacy choices, kept on the device. Nothing here is needed to play: with no
- * choice made, ads are not personalised and nothing is collected for analytics (the game has
- * no analytics).
+ * choice made, ads are not personalised. (Anonymous play statistics, which hold nothing
+ * personal, have their own switch: see app/analytics/telemetry.ts.)
  */
 export interface Consent {
   /** Allow ad networks to personalise ads (for the future AdMob / web ad integration). */

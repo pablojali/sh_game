@@ -17,6 +17,7 @@ const migrations = readdirSync(dir)
 const SUPABASE_STANDIN = `
   create role anon nologin;
   create role authenticated nologin;
+  create role service_role nologin;
   create schema auth;
   create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable as $$
@@ -148,5 +149,61 @@ describe('Supabase migration', () => {
     );
     expect(left.rows[0]?.n).toBe(0);
     expect((await as(BOB, 'select id from public.player_saves')).rows).toHaveLength(1);
+  });
+
+  it('collects anonymous play statistics that only the studio can read', async () => {
+    const GAME = '99999999-9999-4999-8999-999999999999';
+    await as(null, 'select public.track_visit(true)');
+    await as(null, 'select public.track_visit(false)');
+    const track = (status: string, day: number, seconds: number) =>
+      as(null, 'select public.track_game($1, $2, $3, $4, $5)', [
+        GAME,
+        'earthquake',
+        status,
+        day,
+        seconds,
+      ]);
+    await track('running', 1, 0);
+    await track('running', 12, 600);
+    await track('deceased', 20, 900);
+    // A finished game keeps its outcome; time and day only grow.
+    await track('running', 3, 100);
+    // Players can neither read the tables nor write them directly, nor read the summary.
+    expect((await as(null, 'select * from public.analytics_games')).rows).toHaveLength(0);
+    expect((await as(ALICE, 'select * from public.analytics_visits')).rows).toHaveLength(0);
+    await expect(
+      as(null, `insert into public.analytics_visits (first_visit) values (true)`),
+    ).rejects.toThrow(/row-level security/);
+    await expect(as(null, 'select public.studio_analytics()')).rejects.toThrow(/permission denied/);
+    await expect(
+      as(null, "select public.track_game($1, 'earthquake', 'won', 1, 1)", [GAME]),
+    ).rejects.toThrow(/unknown status/);
+
+    await db.exec('set role service_role');
+    try {
+      const { rows } = await db.query<{ r: Record<string, unknown> }>(
+        'select public.studio_analytics() as r',
+      );
+      const r = rows[0]?.r as {
+        visits: { total: number; firstVisits: number };
+        games: { total: number; playingNow: number };
+        scenarios: Record<string, unknown>[];
+        daily: unknown[];
+      };
+      expect(r.visits).toMatchObject({ total: 2, firstVisits: 1 });
+      expect(r.games).toMatchObject({ total: 1, playingNow: 0 });
+      expect(r.scenarios).toEqual([
+        expect.objectContaining({
+          scenarioId: 'earthquake',
+          games: 1,
+          deceased: 1,
+          avgPlayedMinutes: 15,
+          avgDays: 20,
+        }),
+      ]);
+      expect(r.daily).toHaveLength(14);
+    } finally {
+      await db.exec('reset role');
+    }
   });
 });

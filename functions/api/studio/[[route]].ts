@@ -1,3 +1,4 @@
+import { readAnalytics, type AnalyticsEnv } from '../../../studio-server/analytics';
 import { signedIn } from '../../../studio-server/auth';
 import {
   INBOX_DIR,
@@ -22,9 +23,11 @@ import {
  *   GITHUB_TOKEN   fine-grained token, Contents: read and write, this repository only (secret)
  *   GITHUB_REPO    owner/name, e.g. pablojali/sh_game
  *   GITHUB_BRANCH  branch to commit to, e.g. main
+ *   SUPABASE_URL, SUPABASE_SECRET_KEY  for `GET /api/studio/analytics` (see
+ *                  studio-server/analytics.ts; the key is a secret)
  */
 
-interface Env {
+interface Env extends AnalyticsEnv {
   STUDIO_KEY?: string;
   GITHUB_TOKEN?: string;
   GITHUB_REPO?: string;
@@ -75,6 +78,10 @@ export async function onRequest({ request, env, params }: Context): Promise<Resp
     return json(200, { target: 'github', repo, branch, ...(problem ? { problem } : {}) });
   }
 
+  if (route === 'analytics' && request.method === 'GET') {
+    const { status, body } = await readAnalytics(env);
+    return json(status, body);
+  }
   if (route === 'upload' && request.method === 'POST') return upload(request, gh, repo, branch);
   if (route === 'inbox' && request.method === 'GET') {
     const files = await inboxFiles(gh, repo, branch);

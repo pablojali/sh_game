@@ -1,8 +1,13 @@
 import type { DataFileId } from '@/data/files';
 import type { JsonPath } from './json';
 
+/** Where a section lives in Development: shared by every scenario, or one scenario's own. */
+export type Scope = 'global' | string;
+
 export interface Section {
   id: string;
+  /** `global`, or the id of the scenario the file belongs to. */
+  scope: Scope;
   group: string;
   label: string;
   file: DataFileId;
@@ -15,6 +20,7 @@ export interface Section {
 export const SECTIONS: Section[] = [
   {
     id: 'intro',
+    scope: 'earthquake',
     group: 'Texts',
     label: 'Intro',
     file: 'earthquakeIntro',
@@ -22,6 +28,7 @@ export const SECTIONS: Section[] = [
   },
   {
     id: 'radio',
+    scope: 'earthquake',
     group: 'Texts',
     label: 'Radio',
     file: 'earthquakeRadio',
@@ -29,6 +36,7 @@ export const SECTIONS: Section[] = [
   },
   {
     id: 'events',
+    scope: 'earthquake',
     group: 'Texts',
     label: 'Random events',
     file: 'earthquakeEvents',
@@ -36,6 +44,7 @@ export const SECTIONS: Section[] = [
   },
   {
     id: 'trip',
+    scope: 'global',
     group: 'Texts',
     label: 'Trip screen',
     file: 'ads',
@@ -44,6 +53,7 @@ export const SECTIONS: Section[] = [
   },
   {
     id: 'characters',
+    scope: 'global',
     group: 'People & pictures',
     label: 'Characters',
     file: 'characters',
@@ -51,6 +61,7 @@ export const SECTIONS: Section[] = [
   },
   {
     id: 'equipment',
+    scope: 'global',
     group: 'Shelter',
     label: 'Equipment',
     file: 'catalog',
@@ -58,13 +69,15 @@ export const SECTIONS: Section[] = [
   },
   {
     id: 'scenario',
-    group: 'Shelter',
-    label: 'Earthquake scenario',
+    scope: 'earthquake',
+    group: 'Scenario',
+    label: 'Scenario settings',
     file: 'earthquake',
     help: 'Length, budget, climate, the starting shelter and the damage of the main shock.',
   },
   {
     id: 'scenarios',
+    scope: 'global',
     group: 'Shelter',
     label: 'Scenario list',
     file: 'scenarioIndex',
@@ -72,6 +85,7 @@ export const SECTIONS: Section[] = [
   },
   {
     id: 'trips',
+    scope: 'global',
     group: 'Rewards',
     label: 'Trips outside',
     file: 'simulationConfig',
@@ -88,6 +102,7 @@ export const SECTIONS: Section[] = [
   },
   {
     id: 'rewards',
+    scope: 'global',
     group: 'Rewards',
     label: 'Finds & relief crate',
     file: 'simulationConfig',
@@ -100,6 +115,7 @@ export const SECTIONS: Section[] = [
   },
   {
     id: 'ads',
+    scope: 'global',
     group: 'Ads',
     label: 'Banner & video',
     file: 'ads',
@@ -109,12 +125,18 @@ export const SECTIONS: Section[] = [
   },
   {
     id: 'balance',
+    scope: 'global',
     group: 'Balance',
     label: 'Simulation config',
     file: 'simulationConfig',
     help: 'Every tuning number of the simulation: body, power, weather, trips, radio. Small changes have big effects.',
   },
 ];
+
+/** The first section of a scope (where Development opens on it). */
+export function firstSection(scope: Scope): string {
+  return SECTIONS.find((s) => s.scope === scope)?.id ?? 'balance';
+}
 
 /** Fixed choices for some fields, by key name (and parent key where it matters). */
 export function choicesFor(path: JsonPath): string[] | undefined {

@@ -127,6 +127,18 @@ scenario_id, status, created_at)`. `save_data` holds the engine save as a string
 The client uses only the project URL and the **publishable (anon) key**. The service-role key is
 never used by the game.
 
+## Play statistics
+
+Separate from saves and accounts: anonymous counts for the Studio's Analysis page
+(`app/analytics/telemetry.ts`, hooked to `SessionSaves` through its `onSaved` callback). A visit
+is sent once per browser session (`sessionStorage`), with a first-visit flag kept in
+`localStorage`; a game is sent by its session id with scenario, status, day and real seconds
+played (time between saves at most 30 s apart, with the page visible; kept per game in
+`localStorage` so a reload does not reset it). Calls go to the `track_visit` / `track_game`
+database functions with the publishable key; failures are ignored. Off on the dev server, the
+studio site, automated browsers, without the Supabase variables, or when the player unticks
+_Share anonymous play statistics_ (Account → Privacy).
+
 ## Ads and connectivity
 
 Ads are separate from the engine (`components/ads`). No ad is shown offline. Until an ad network

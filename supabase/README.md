@@ -18,3 +18,12 @@ The game works without it. These steps turn on accounts and cloud backup; see
 
 Without these variables the game shows "Cloud backup is not available in this version" and never
 contacts Supabase.
+
+## Play statistics (Studio → Analysis)
+
+`migrations/*_play_analytics.sql` adds two tables that players can only write through the
+`track_visit` and `track_game` functions (anonymous: no account, device or address), and
+`studio_analytics()`, which only the service role can call. The private studio site reads it
+server side with a **secret key**: in the `sh-studio` Cloudflare project add `SUPABASE_URL` and
+`SUPABASE_SECRET_KEY` (type Secret; Supabase → Project Settings → API Keys → Create new secret
+key). Never add the secret key to the public game.
