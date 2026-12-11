@@ -9,7 +9,6 @@ import {
   logTimestamp,
   radioWorks,
   sweepOnDay,
-  tripSuppliesShort,
 } from '@/engine';
 import type {
   DayWindow,
@@ -71,8 +70,6 @@ export function RadioPanel({
   const sweep = game.radio.knownSweeps.find((w) => w.toDay >= day);
   const drop = game.radio.knownDrops.find((w) => w.toDay >= day);
   const blocker = goOutsideBlocker(game, content);
-  // Short of supplies: no reason to stay in, but worth saying out loud.
-  const short = blocker === null && !game.expedition ? tripSuppliesShort(game, content) : null;
   const late = lateDeparture(game.tick, content, plan.hours);
   const status = !radio.installed
     ? null
@@ -128,7 +125,6 @@ export function RadioPanel({
           injury or death.
         </p>
       )}
-      {short && <p className={styles.hint}>{short}</p>}
       {confirming && (
         <StoryDialog
           scene="outside"

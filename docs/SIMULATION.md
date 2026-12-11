@@ -154,17 +154,14 @@ supplies: heating off, exposed to the outside temperature. On return one outcome
 | killed   | 3           | **game lost** — an accident in the ruins                               |
 
 The pack holds at most **8 kg** (`expedition.carryKg`; 1 L of water = 1 kg, 1 kg of food =
-3,000 kcal), the trip's own supplies included. The load is split half and half, or 75 % towards
+3,000 kcal). The load is split half and half, or 75 % towards
 whatever ran out. A trip buys a day or two of water, never weeks: the shelter has to be stocked
 before the disaster.
 
-**Supplies** (`expedition.supplies`). Every trip takes **2 L of drinking water and a 1,000 kcal
-food ration** (≈ 2.3 kg) from the stores when the hatch opens. Outside, the survivor lives off
-the pack instead of the meals at home: the supplies are spread over the trip's hours and always
-all used up, however long it lasts — nothing comes back. Short of them, the survivor takes what
-there is, even nothing, and goes anyway (the radio panel says what the pack lacks): staying in is
-never forced. Weakness (energy below 20) keeps the survivor in only while the stores still hold a
-full pack.
+**Supplies** (`expedition.supplies`, now 0 L and 0 kcal). A trip takes nothing from the
+shelter's stores: outside the survivor neither eats nor drinks, and the whole pack is free for
+what is found. Weakness (energy below 20) keeps the survivor in, unless water (< 0.5 L) or food
+is gone.
 
 **Planning a voluntary trip.** Before opening the hatch the player chooses:
 

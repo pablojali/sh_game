@@ -1,12 +1,12 @@
-import { logTimestamp, tripSupplies } from '@/engine';
+import { logTimestamp } from '@/engine';
 import type { ExpeditionObjective } from '@/types/config.types';
 import type { SimulationContent, SimulationState, TripPlan } from '@/types/simulation.types';
-import { OBJECTIVES, kcal, liters } from './tripText';
+import { OBJECTIVES } from './tripText';
 import styles from './Trip.module.css';
 
 /**
- * Before a trip: how long (fixed once the hatch closes behind the survivor) and what for. Every
- * trip takes the same supplies, all used up on the way.
+ * Before a trip: how long (fixed once the hatch closes behind the survivor) and what for. Trips take
+ * nothing from the shelter's stores.
  */
 export function TripPlanner({
   game,
@@ -20,7 +20,6 @@ export function TripPlanner({
   onChange: (plan: TripPlan) => void;
 }) {
   const cfg = content.config.expedition;
-  const supplies = tripSupplies(content);
   const objectives = Object.keys(cfg.objectives) as ExpeditionObjective[];
 
   return (
@@ -65,8 +64,7 @@ export function TripPlanner({
       </fieldset>
 
       <p className={styles.note}>
-        You take {liters(supplies.waterL)} of drinking water and a {kcal(supplies.foodKcal)} food
-        ration from the shelter. They are all used up on the way.
+        You take nothing from the shelter: its food and water stay for your return.
       </p>
     </div>
   );
