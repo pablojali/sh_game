@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { fetchAnalytics, minutes, pct, totals, type Load } from './analytics';
 import { DailyChart } from './DailyChart';
+import { Choices, LatestGames, Trips } from './GameDetails';
 import styles from './StudioPage.module.css';
 
 function Tile({ label, value, note }: { label: string; value: number | string; note?: string }) {
@@ -17,7 +18,13 @@ function Tile({ label, value, note }: { label: string; value: number | string; n
 const REFRESH_MS = 30_000;
 
 /** Studio → Analysis: how the public game is being played. Read-only. */
-export function Analysis({ scenarioName }: { scenarioName: (id: string) => string }) {
+export function Analysis({
+  scenarioName,
+  itemName,
+}: {
+  scenarioName: (id: string) => string;
+  itemName: (id: string) => string;
+}) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const refresh = useCallback(() => {
     void fetchAnalytics().then(setLoad);
@@ -185,6 +192,13 @@ export function Analysis({ scenarioName }: { scenarioName: (id: string) => strin
         </section>
       </div>
 
+      {r.profiles && r.profiles.games > 0 && (
+        <div className={styles.cols}>
+          <Choices p={r.profiles} itemName={itemName} />
+          <Trips p={r.profiles} />
+        </div>
+      )}
+
       <div className={styles.cols}>
         <section className={styles.extra}>
           <h2>Results</h2>
@@ -271,6 +285,10 @@ export function Analysis({ scenarioName }: { scenarioName: (id: string) => strin
           </div>
         )}
       </section>
+
+      {r.recentGames && (
+        <LatestGames games={r.recentGames} scenarioName={scenarioName} itemName={itemName} />
+      )}
 
       <p className={styles.muted}>
         Updated {new Date(r.generatedAt).toLocaleString()}. Players can turn the statistics off on

@@ -92,6 +92,8 @@ export interface TelemetryOptions {
   now?: () => number;
   /** Whether the page is being looked at (time in a hidden tab is not play). */
   visible?: () => boolean;
+  /** How the game is being played (survivor, equipment, trips), read from its save. */
+  details?: (data: string) => object | null;
 }
 
 export class Telemetry {
@@ -100,9 +102,10 @@ export class Telemetry {
   #session: Storage | undefined;
   #now: () => number;
   #visible: () => boolean;
+  #details: (data: string) => object | null;
   #last = new Map<string, { status: string; at: number }>();
   #played: Record<string, number>;
-  #current: { id: string; summary: SessionSummary } | null = null;
+  #current: { id: string; summary: SessionSummary; data: string | undefined } | null = null;
   #activeAt = -Infinity;
   #tickAt: number | null = null;
 
@@ -112,6 +115,7 @@ export class Telemetry {
     this.#session = options.session;
     this.#now = options.now ?? Date.now;
     this.#visible = options.visible ?? (() => true);
+    this.#details = options.details ?? (() => null);
     try {
       this.#played = JSON.parse(read(this.#local, PLAYED_KEY) ?? '{}') as Record<string, number>;
     } catch {
@@ -170,22 +174,23 @@ export class Telemetry {
       this.#played[cur.id] = (this.#played[cur.id] ?? 0) + since / 1000;
       this.#remember();
     }
-    this.#report(cur.id, cur.summary, now);
+    this.#report(cur.id, cur.summary, cur.data, now);
   }
 
   /** A save of the game being played (`id` is its session id). */
-  saved(id: string, summary: SessionSummary): void {
+  saved(id: string, summary: SessionSummary, data?: string): void {
     if (this.#off()) return;
-    this.#current = { id, summary };
-    this.#report(id, summary, this.#now());
+    this.#current = { id, summary, data };
+    this.#report(id, summary, data, this.#now());
   }
 
-  #report(id: string, summary: SessionSummary, now: number): void {
+  #report(id: string, summary: SessionSummary, data: string | undefined, now: number): void {
     const last = this.#last.get(id);
     const changed = !last || last.status !== summary.status;
     if (!changed && now - last.at < HEARTBEAT_MS) return;
     this.#last.set(id, { status: summary.status, at: now });
     const played = Math.round(this.#played[id] ?? 0);
+    const details = data === undefined ? null : this.#details(data);
     if (summary.status === 'running') this.#remember();
     else {
       // A finished game is reported for the last time: forget its clock.
@@ -198,6 +203,7 @@ export class Telemetry {
       p_status: summary.status,
       p_day: Math.round(summary.day),
       p_played_seconds: played,
+      ...(details ? { p_details: details } : {}),
     });
   }
 

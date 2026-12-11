@@ -14,6 +14,7 @@ import { SessionSaves } from '@/app/persistence/gameSaves';
 import { PlayerRepository } from '@/app/persistence/PlayerRepository';
 import { sameGame, summarizeRaw } from '@/app/persistence/summary';
 import { defaultContent } from '@/data/content';
+import { profileOfSave } from '@/app/analytics/profile';
 import { httpSend, Telemetry, TICK_MS } from '@/app/analytics/telemetry';
 
 /** Everything about the player outside the engine: local data, the game store and the cloud. */
@@ -103,6 +104,7 @@ function createTelemetry(config: ReturnType<typeof cloudConfig>): Telemetry | nu
     local: globalThis.localStorage,
     session: globalThis.sessionStorage,
     visible: () => document.visibilityState === 'visible',
+    details: profileOfSave,
   });
 }
 
@@ -118,7 +120,10 @@ export function createPlayerServices(): PlayerServices {
   const repo = new PlayerRepository(store);
   const config = cloudConfig();
   const telemetry = createTelemetry(config);
-  const saves = new SessionSaves(repo, telemetry ? (id, s) => telemetry.saved(id, s) : undefined);
+  const saves = new SessionSaves(
+    repo,
+    telemetry ? (id, s, data) => telemetry.saved(id, s, data) : undefined,
+  );
   const game = new GameStore(defaultContent, saves);
   if (blocked) game.setStorageBlocked();
   const connectivity = browserConnectivity();

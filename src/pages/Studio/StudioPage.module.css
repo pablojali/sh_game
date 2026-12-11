@@ -1215,3 +1215,43 @@ button.inboxPick:disabled {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.subhead {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.extra > .table {
+  align-self: stretch;
+}
+
+.gameRow[aria-expanded] {
+  cursor: pointer;
+}
+
+.gameRow[aria-expanded]:hover td,
+.gameRow[aria-expanded='true'] td {
+  background: var(--color-surface-raised);
+}
+
+.gameInfo {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px var(--space-4);
+  margin: 0;
+  padding: var(--space-2) 0;
+  white-space: normal;
+}
+
+.gameInfo dt {
+  color: var(--color-text-muted);
+}
+
+.gameInfo dd {
+  margin: 0;
+}

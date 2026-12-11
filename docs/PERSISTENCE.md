@@ -135,7 +135,9 @@ is sent once per browser session (`sessionStorage`), with a first-visit flag, th
 browser's first visit, whether it is its first visit of the UTC day and whether it is the first
 time it comes back on a later day (all kept in `localStorage`; no id leaves the device, and the
 Analysis page turns them into day 1 / 7 / 30 retention). A game is sent by its session id with
-scenario, status, day and active seconds played: a 15 s clock counts while a game is running, the
+scenario, status, day, a profile of play read from the save (`app/analytics/profile.ts`: survivor,
+equipment bought, trips by objective and length, signals, medical uses, cause of death) and
+active seconds played: a 15 s clock counts while a game is running, the
 page is visible and the player tapped, clicked or pressed a key in the last 3 minutes; kept per
 game in `localStorage` so a reload does not reset it. Calls go to the `track_visit` / `track_game`
 database functions with the publishable key; failures are ignored. Off on the dev server, the

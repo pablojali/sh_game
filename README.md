@@ -224,7 +224,8 @@ two places only:
 The public game reports, anonymously, one row per browser session (a visit, flagged when it is
 that browser's first, with the days since its first visit so the Analysis page can show how many
 players come back after 1, 7 or 30 days) and one row per game (its random id, scenario, status,
-day reached and active minutes played, idle time left out: reported when it starts, at most once a
+day reached, active minutes played with idle time left out, and how it is played: survivor,
+equipment bought, trips by objective and length, signals, cause of death; reported when it starts, at most once a
 minute while played, and when it ends).
 No account, name, device id or address is sent; players can turn it off under Account → Privacy.
 Nothing is sent from the dev server, the studio site, automated browsers, or a build without the

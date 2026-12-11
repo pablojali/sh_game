@@ -25,6 +25,51 @@ export interface AnalyticsReport {
   games: { total: number; last24h: number; last7d: number; playingNow: number; unfinished: number };
   scenarios: ScenarioStats[];
   daily: DailyStats[] | null;
+  /** How games are played (games that report it: newer game versions). */
+  profiles?: Profiles;
+  /** The latest 100 games, newest first. */
+  recentGames?: GameRow[];
+}
+
+export interface Profiles {
+  games: number;
+  genders: Record<string, number>;
+  equipment: { id: string; games: number }[];
+  avgSpent: number | null;
+  avgBudget: number | null;
+  avgTrips: number | null;
+  avgVoluntaryTrips: number | null;
+  objectives: Record<string, number>;
+  hours: Record<string, number>;
+  causes: { cause: string; games: number }[];
+}
+
+/** What a game reports about how it is played (see app/analytics/profile.ts). */
+export interface GameDetails {
+  gender?: string;
+  purchased?: string[];
+  spent?: number;
+  budget?: number;
+  trips?: number;
+  voluntaryTrips?: number;
+  objectives?: Record<string, number>;
+  hours?: Record<string, number>;
+  signals?: number;
+  medicalUses?: number;
+  health?: number;
+  cause?: string | null;
+}
+
+export interface GameRow {
+  id: string;
+  scenarioId: string;
+  startedAt: string;
+  lastSeenAt: string;
+  status: string;
+  live: boolean;
+  day: number;
+  playedSeconds: number;
+  details: GameDetails | null;
 }
 
 export interface DailyStats {

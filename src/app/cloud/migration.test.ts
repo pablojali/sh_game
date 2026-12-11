@@ -245,4 +245,80 @@ describe('Supabase migration', () => {
       await db.exec('reset role');
     }
   });
+
+  it('keeps how each game is played, and sums it for the studio', async () => {
+    const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const details = (gender: string, purchased: string[], extra: object = {}) =>
+      JSON.stringify({
+        gender,
+        purchased,
+        spent: 9000,
+        budget: 12000,
+        trips: 2,
+        voluntaryTrips: 1,
+        objectives: { signals: 1 },
+        hours: { '4': 1 },
+        signals: 1,
+        medicalUses: 0,
+        health: 50,
+        cause: null,
+        ...extra,
+      });
+    const track = (id: string, status: string, d: string | null) =>
+      as(null, 'select public.track_game($1, $2, $3, $4, $5, $6::jsonb)', [
+        id,
+        'earthquake',
+        status,
+        5,
+        60,
+        d,
+      ]);
+    await track(A, 'running', details('female', ['waterTank', 'solarPanels']));
+    await track(
+      A,
+      'deceased',
+      details('female', ['waterTank', 'solarPanels'], { cause: 'thirst' }),
+    );
+    await track(B, 'running', details('male', ['waterTank']));
+    // Too big, or not an object: ignored, the game is still counted.
+    await track(B, 'running', JSON.stringify({ gender: 'x'.repeat(5000) }));
+    await track(B, 'running', '[1]');
+    // An older game version: five arguments.
+    await as(null, "select public.track_game($1, 'earthquake', 'running', 1, 0)", [
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    ]);
+
+    await db.exec('set role service_role');
+    try {
+      const { rows } = await db.query<{ r: Record<string, unknown> }>(
+        'select public.studio_analytics() as r',
+      );
+      const r = rows[0]?.r as {
+        visits: unknown;
+        profiles: {
+          games: number;
+          genders: Record<string, number>;
+          equipment: { id: string; games: number }[];
+          objectives: Record<string, number>;
+          causes: { cause: string; games: number }[];
+          avgTrips: number;
+        };
+        recentGames: { id: string; details: { gender: string } | null }[];
+      };
+      expect(r.visits).toBeDefined();
+      expect(r.profiles.games).toBe(2);
+      expect(r.profiles.genders).toEqual({ female: 1, male: 1 });
+      expect(r.profiles.equipment).toEqual([
+        { id: 'waterTank', games: 2 },
+        { id: 'solarPanels', games: 1 },
+      ]);
+      expect(r.profiles.objectives).toEqual({ signals: 2 });
+      expect(r.profiles.causes).toEqual([{ cause: 'thirst', games: 1 }]);
+      expect(r.profiles.avgTrips).toBe(2);
+      expect(r.recentGames.find((g) => g.id === B)?.details?.gender).toBe('male');
+    } finally {
+      await db.exec('reset role');
+    }
+  });
 });

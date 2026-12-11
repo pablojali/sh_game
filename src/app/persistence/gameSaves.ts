@@ -21,12 +21,12 @@ export class SessionSaves implements GameSaves {
   #repo: PlayerRepository;
   #sessionId: string | null = null;
   #version: number | null = null;
-  #onSaved: ((sessionId: string, summary: SessionSummary) => void) | undefined;
+  #onSaved: ((sessionId: string, summary: SessionSummary, data: string) => void) | undefined;
 
   /** `onSaved` hears of every save of the game being played (for the play statistics). */
   constructor(
     repo: PlayerRepository,
-    onSaved?: (sessionId: string, summary: SessionSummary) => void,
+    onSaved?: (sessionId: string, summary: SessionSummary, data: string) => void,
   ) {
     this.#repo = repo;
     this.#onSaved = onSaved;
@@ -67,7 +67,7 @@ export class SessionSaves implements GameSaves {
     });
     this.#sessionId = result.sessionId;
     this.#version = result.version;
-    this.#onSaved?.(result.sessionId, summary);
+    this.#onSaved?.(result.sessionId, summary, data);
   }
 
   async close(): Promise<void> {
