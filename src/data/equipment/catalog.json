@@ -181,7 +181,7 @@
   {
     "id": "foodLittle",
     "name": "Food · little",
-    "description": "Canned and dried food for about 2 months.",
+    "description": "Canned and dried food for about a month.",
     "price": 800,
     "kind": "supply",
     "category": "food",
@@ -205,12 +205,12 @@
   {
     "id": "foodMedium",
     "name": "Food · medium",
-    "description": "Canned and dried food for about 6 months.",
+    "description": "Canned and dried food for about 4 months.",
     "price": 2000,
     "kind": "supply",
     "category": "food",
     "group": "food",
-    "effects": ["Adds 200,000 kcal (about 90 days at a reduced ration)."],
+    "effects": ["Adds 200,000 kcal (about 120 days at a reduced ration)."],
     "limitations": [
       "Shelf-stable; may spoil a little in damp conditions.",
       "When the store is empty you must go outside to find more."
@@ -229,12 +229,12 @@
   {
     "id": "foodLots",
     "name": "Food · lots",
-    "description": "Canned and dried food for a full year.",
+    "description": "Canned and dried food for about 8 months.",
     "price": 3500,
     "kind": "supply",
     "category": "food",
     "group": "food",
-    "effects": ["Adds 400,000 kcal (about 200 days at a reduced ration)."],
+    "effects": ["Adds 400,000 kcal (about 240 days at a reduced ration)."],
     "limitations": [
       "Shelf-stable; may spoil a little in damp conditions.",
       "When the store is empty you must go outside to find more."
@@ -253,7 +253,7 @@
   {
     "id": "waterLittle",
     "name": "Water · little",
-    "description": "Bottled drinking water for about 2 months.",
+    "description": "Bottled drinking water for about 6 weeks.",
     "price": 500,
     "kind": "supply",
     "category": "water",
@@ -274,7 +274,7 @@
   {
     "id": "waterMedium",
     "name": "Water · medium",
-    "description": "Bottled drinking water for about 6 months.",
+    "description": "Bottled drinking water for about 3 months.",
     "price": 1200,
     "kind": "supply",
     "category": "water",
@@ -295,7 +295,7 @@
   {
     "id": "waterLots",
     "name": "Water · lots",
-    "description": "Bottled drinking water for a full year.",
+    "description": "Bottled drinking water for about 8 months.",
     "price": 2500,
     "kind": "supply",
     "category": "water",

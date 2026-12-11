@@ -7,6 +7,7 @@ import earthquakeIntro from './intro/earthquake.json' with { type: 'json' };
 import earthquakeRadio from './radio/earthquake-radio.json' with { type: 'json' };
 import ads from './ads/ads.json' with { type: 'json' };
 import characters from './characters/characters.json' with { type: 'json' };
+import earthquakeStory from './story/earthquake-story.json' with { type: 'json' };
 import { readOverrides } from './overrides.ts';
 
 /**
@@ -21,6 +22,7 @@ export const DATA_FILES = {
   simulationConfig: { path: 'config/simulation-config.json', value: simulationConfig },
   earthquakeIntro: { path: 'intro/earthquake.json', value: earthquakeIntro },
   earthquakeRadio: { path: 'radio/earthquake-radio.json', value: earthquakeRadio },
+  earthquakeStory: { path: 'story/earthquake-story.json', value: earthquakeStory },
   ads: { path: 'ads/ads.json', value: ads },
   characters: { path: 'characters/characters.json', value: characters },
 };

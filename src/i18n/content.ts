@@ -15,7 +15,13 @@ import { SOURCE_LOCALE, type Locale, type Messages } from './locales';
 
 export const CONTENT_BUNDLES = {
   global: ['scenarioIndex', 'catalog', 'simulationConfig', 'ads', 'characters'],
-  earthquake: ['earthquake', 'earthquakeEvents', 'earthquakeIntro', 'earthquakeRadio'],
+  earthquake: [
+    'earthquake',
+    'earthquakeEvents',
+    'earthquakeIntro',
+    'earthquakeRadio',
+    'earthquakeStory',
+  ],
 } as const satisfies Record<string, readonly DataFileId[]>;
 
 export type ContentBundle = keyof typeof CONTENT_BUNDLES;
@@ -49,6 +55,7 @@ export const TEXT_FIELDS: Partial<Record<DataFileId, string[]>> = {
   earthquake: ['name', 'description'],
   earthquakeEvents: ['*.title', '*.message', '*.effect.name'],
   earthquakeIntro: ['*.text'],
+  earthquakeStory: ['log.*', 'narrative.*'],
   earthquakeRadio: [
     'places.*',
     'sweepAnnounce.*',

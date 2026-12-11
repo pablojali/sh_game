@@ -1,4 +1,4 @@
-import { say } from './text.ts';
+import { say, tell } from './text.ts';
 import { stepStress, strainOf } from './StressEngine.ts';
 import type { EquipmentId } from '../types/shelter.types.ts';
 import type {
@@ -469,8 +469,8 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
     draft.status = 'survived';
     logs.push({
       eventId: 'survived',
-      title: say('log.survivedTitle'),
-      message: say('log.survived', { days: scenario.durationDays }),
+      title: tell(content.story, 'log', 'survivedTitle'),
+      message: tell(content.story, 'log', 'survived', { days: scenario.durationDays }),
       severity: 'info',
       category: 'milestone',
       origin: 'consequence',

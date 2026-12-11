@@ -16,7 +16,7 @@ import { hashRandom } from './RandomGenerator.ts';
 import { withArticle } from './salvage.ts';
 import { calendarDate, resourceView } from './selectors.ts';
 import { stressConfig, strainOf, stressOf } from './StressEngine.ts';
-import { capitalize, list, midSentence, num, say, type TextParams } from './text.ts';
+import { capitalize, list, midSentence, num, tell, type TextParams } from './text.ts';
 import { getTimeInfo, type TimeInfo } from './TimeEngine.ts';
 
 /**
@@ -180,8 +180,14 @@ export function journalDateLabel(entry: Pick<JournalEntry, 'date'>): string {
   return calendarDate(y, m, d, 'long');
 }
 
-/** A sentence (or a phrase) of the page, in the game's language. */
-const n = (key: string, params?: TextParams) => say(`narrative.${key}`, params);
+/** The scenario's own words for the page being written (set by `composeEntry`). */
+let story: SimulationContent['story'];
+
+/**
+ * A sentence (or a phrase) of the page, in the game's language: the scenario's own (the quake,
+ * its shocks, the ending), else the shared one.
+ */
+const n = (key: string, params?: TextParams) => tell(story, 'narrative', key, params);
 
 function dayDate(day: number, content: SimulationContent): string {
   const t = getTimeInfo(day * 24, content.scenario);
@@ -749,6 +755,7 @@ function composeEntry(
   journal: JournalState,
   ending?: JournalEnding,
 ): JournalEntry {
+  story = content.story;
   const period = journal.entries.length;
   const pick: Chooser = (key, variants) =>
     Math.floor(hashRandom(draft.seed, 'journal', period, key) * variants);
