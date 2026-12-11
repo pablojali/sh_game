@@ -210,7 +210,7 @@
     "kind": "supply",
     "category": "food",
     "group": "food",
-    "effects": ["Adds 1200,000 kcal (about 90 days at a reduced ration)."],
+    "effects": ["Adds 200,000 kcal (about 90 days at a reduced ration)."],
     "limitations": [
       "Shelf-stable; may spoil a little in damp conditions.",
       "When the store is empty you must go outside to find more."

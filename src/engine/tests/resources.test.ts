@@ -27,8 +27,10 @@ describe('Resource consumption', () => {
   it('adds the chosen food and water packs to the emergency rations', () => {
     const base = content.scenario.baseShelter;
     const s = newGame(['foodMedium', 'waterLots'], {}, content);
-    expect(s.resources.foodKcal).toBe(base.foodKcal + 300000);
-    expect(s.resources.potableWaterL).toBe(base.potableWaterL + 900);
+    const kcal = content.catalog.find((c) => c.id === 'foodMedium')!.params.kcal!;
+    expect(s.resources.foodKcal).toBe(base.foodKcal + kcal);
+    const liters = content.catalog.find((c) => c.id === 'waterLots')!.params.liters!;
+    expect(s.resources.potableWaterL).toBe(base.potableWaterL + liters);
   });
 
   it('never lets stock go negative and reduces intake when stock runs out', () => {

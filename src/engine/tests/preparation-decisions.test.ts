@@ -3,6 +3,7 @@ import { canAfford, projectShelter, summarizeSelection, toggleItem } from '../Pr
 import { advance, createGame, setDecisions } from '../SimulationEngine.ts';
 import { validateContent } from '../validateContent.ts';
 import { defaultContent, FULL_KIT, newGame, quietContent } from './helpers.ts';
+import type { EquipmentId } from '../../types/shelter.types.ts';
 
 const content = defaultContent;
 const budget = content.scenario.defaultBudget;
@@ -21,10 +22,9 @@ describe('Shelter preparation', () => {
   });
 
   it('refuses purchases beyond the budget', () => {
-    let selection = toggleItem('solarPanels', [], content);
-    selection = toggleItem('batteryStorage', selection, content);
-    selection = toggleItem('foodLots', selection, content);
-    selection = toggleItem('ventilation', selection, content);
+    // As much as fits, in catalogue order.
+    let selection: EquipmentId[] = [];
+    for (const item of content.catalog) selection = toggleItem(item.id, selection, content);
     const before = summarizeSelection(selection, content);
     expect(before.valid).toBe(true);
     const tooMuch = content.catalog.find(
