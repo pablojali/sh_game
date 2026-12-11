@@ -269,6 +269,8 @@ export function StudioPage() {
   const groups = [...new Set(inScope.map((s) => s.group))];
   const scenarioList = drafts.scenarioIndex as unknown as { id: string; name: string }[];
   const scenarioName = (id: string) => scenarioList.find((x) => x.id === id)?.name ?? id;
+  const itemList = drafts.catalog as unknown as { id: string; name: string }[];
+  const itemName = (id: string) => itemList.find((x) => x.id === id)?.name ?? id;
   const analysis = sectionId === 'analysis';
   const media = useMemo(
     () => ({
@@ -407,7 +409,7 @@ export function StudioPage() {
 
         <main className={styles.main}>
           {analysis ? (
-            <Analysis scenarioName={scenarioName} />
+            <Analysis scenarioName={scenarioName} itemName={itemName} />
           ) : section && file ? (
             <>
               <header className={styles.head}>

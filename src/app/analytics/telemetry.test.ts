@@ -150,6 +150,20 @@ describe('Play statistics', () => {
     });
   });
 
+  it('sends how the game is played along with it, when it can be read', () => {
+    const calls: { fn: string; body: Record<string, unknown> }[] = [];
+    const t = new Telemetry({
+      send: (fn, body) => calls.push({ fn, body }),
+      local: new MemoryStorage(),
+      session: new MemoryStorage(),
+      details: (data) => (data === 'save' ? { gender: 'female' } : null),
+    });
+    t.saved('g1', summary('running'), 'save');
+    expect(calls[0]?.body).toMatchObject({ p_details: { gender: 'female' } });
+    t.saved('g2', summary('running'), 'broken');
+    expect(calls[1]?.body).not.toHaveProperty('p_details');
+  });
+
   it('sends nothing once the player turns it off', () => {
     const { t, calls, local } = setup();
     setStatisticsOff(true, local);

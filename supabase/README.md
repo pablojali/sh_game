@@ -28,4 +28,6 @@ server side with a **secret key**: in the `sh-studio` Cloudflare project add `SU
 `SUPABASE_SECRET_KEY` (type Secret; Supabase → Project Settings → API Keys → Create new secret
 key). Never add the secret key to the public game. `*_play_retention.sql` adds what retention
 needs to the visits (days since the browser's first visit, first visit of the day, first
-comeback) and play-time figures to the summary.
+comeback) and play-time figures to the summary. `*_game_details.sql` keeps each game's profile of
+play (survivor, equipment, trips, cause of death) and adds the choices, trips and the latest 100
+games to the summary.
