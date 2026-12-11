@@ -1,4 +1,5 @@
 import type { DataFileId } from '@/data/files';
+import type { ContentBundle } from '@/i18n/content';
 import type { JsonPath } from './json';
 
 /** Where a section lives in Development: shared by every scenario, or one scenario's own. */
@@ -15,6 +16,8 @@ export interface Section {
   focus?: JsonPath[];
   help: string;
   extra?: 'crateOdds' | 'adsPreview';
+  /** The tab's translations (every language) instead of a file's form. */
+  translations?: ContentBundle;
 }
 
 export const SECTIONS: Section[] = [
@@ -130,6 +133,24 @@ export const SECTIONS: Section[] = [
     label: 'Simulation config',
     file: 'simulationConfig',
     help: 'Every tuning number of the simulation: body, power, weather, trips, radio. Small changes have big effects.',
+  },
+  {
+    id: 'translations',
+    scope: 'global',
+    group: 'Texts',
+    label: 'Translations',
+    file: 'catalog',
+    translations: 'global',
+    help: 'Equipment, scenario list, orders, finds, trip screen, ads and character roles in every language.',
+  },
+  {
+    id: 'earthquake-translations',
+    scope: 'earthquake',
+    group: 'Texts',
+    label: 'Translations',
+    file: 'earthquake',
+    translations: 'earthquake',
+    help: 'The intro, radio, random events and scenario texts in every language.',
   },
 ];
 

@@ -1,6 +1,5 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from '@/app/App';
 import { initialLocale, setLocale } from '@/i18n/i18n';
 import '@/styles/variables.css';
 import '@/styles/global.css';
@@ -11,10 +10,12 @@ if (!rootElement) {
   throw new Error('Root element #root not found in index.html');
 }
 
-// The language's texts first (a small download), so the first screen is already translated.
+// The language's texts first (a small download), so the first screen is already translated. The
+// game itself loads after them: it reads its data (equipment, events, radio…) in that language.
 void setLocale(initialLocale())
   .catch(() => undefined)
-  .finally(() => {
+  .then(() => import('@/app/App'))
+  .then(({ App }) => {
     createRoot(rootElement).render(
       <StrictMode>
         <App />

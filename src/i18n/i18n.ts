@@ -1,5 +1,6 @@
 import en from '@/data/i18n/en.json' with { type: 'json' };
 import { readOverrides } from '@/data/overrides';
+import { loadContentTexts } from './content';
 import { applyLocaleDates } from './dates';
 import { isLocale, preferredLocale, SOURCE_LOCALE, type Locale, type Messages } from './locales';
 
@@ -68,7 +69,11 @@ export function initialLocale(): Locale {
 
 /** Switches the language (remembered on this device). Resolves once its texts are in. */
 export async function setLocale(l: Locale): Promise<void> {
-  const [next, base] = await Promise.all([loadMessages(l), loadMessages(SOURCE_LOCALE)]);
+  const [next, base] = await Promise.all([
+    loadMessages(l),
+    loadMessages(SOURCE_LOCALE),
+    loadContentTexts(l),
+  ]);
   locale = l;
   applyLocaleDates(l);
   messages = next;

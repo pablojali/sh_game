@@ -1,5 +1,5 @@
 import { deserializeGame } from '@/engine';
-import { dataValues } from '@/data/files';
+import { gameValues } from '@/data/files';
 import type { SimulationState } from '@/types/simulation.types';
 import type { SessionSummary } from './types';
 
@@ -10,7 +10,7 @@ interface ScenarioCard {
 
 /** What the save list and statistics show about a game. */
 export function summarize(state: SimulationState): SessionSummary {
-  const scenarios = dataValues().scenarioIndex as ScenarioCard[];
+  const scenarios = gameValues().scenarioIndex as ScenarioCard[];
   return {
     scenarioId: state.scenarioId,
     difficulty: scenarios.find((s) => s.id === state.scenarioId)?.difficulty ?? 1,

@@ -54,7 +54,8 @@ export function LanguagePicker({ className }: { className?: string | undefined }
                 lang={l.id}
                 onClick={() => {
                   setOpen(false);
-                  void setLocale(l.id);
+                  // The game's data is read in one language when it loads: reload into the new one.
+                  if (l.id !== locale) void setLocale(l.id).then(() => window.location.reload());
                 }}
               >
                 <Flag locale={l.id} />

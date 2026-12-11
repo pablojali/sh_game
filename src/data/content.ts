@@ -7,7 +7,7 @@ import type {
 } from '../types/config.types.ts';
 import type { RadioScript, SimulationContent } from '../types/simulation.types.ts';
 import type { IntroSlide } from '../types/story.types.ts';
-import { dataValues, type DataValues } from './files.ts';
+import { gameValues, type DataValues } from './files.ts';
 
 /**
  * Assembles the JSON content into the typed bundle the engine runs on.
@@ -32,7 +32,7 @@ export function assembleContent(v: DataValues): {
   };
 }
 
-const assembled = assembleContent(dataValues());
+const assembled = assembleContent(gameValues());
 
 export const earthquakeContent: SimulationContent = assembled.earthquake;
 

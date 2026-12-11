@@ -1,4 +1,4 @@
-import { dataValues } from '@/data/files';
+import { gameValues } from '@/data/files';
 
 /**
  * The trip waiting screen and its advertising, configured in `data/ads/ads.json` (editable in the Studio).
@@ -46,7 +46,7 @@ export interface AdsConfig {
   admob: { appId: string; bannerUnitId: string; rewardedUnitId: string };
 }
 
-export const ADS: AdsConfig = dataValues().ads;
+export const ADS: AdsConfig = gameValues().ads;
 
 /** The message a rewarded-video snippet posts to say the reward was earned. */
 export const REWARD_MESSAGE = 'shelter:reward';

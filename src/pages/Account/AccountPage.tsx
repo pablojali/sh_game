@@ -11,13 +11,13 @@ import { ROUTES } from '@/app/routes/paths';
 import { Button } from '@/components/common/Button';
 import { Panel } from '@/components/common/Panel';
 import { ReadJournalButton } from '@/components/journal/JournalArchive';
-import { dataValues } from '@/data/files';
+import { gameValues } from '@/data/files';
 import { getLocale, t } from '@/i18n/i18n';
 import { useT } from '@/i18n/useT';
 import styles from './AccountPage.module.css';
 
 const SCENARIO_NAMES = Object.fromEntries(
-  (dataValues().scenarioIndex as { id: string; name: string }[]).map((s) => [s.id, s.name]),
+  (gameValues().scenarioIndex as { id: string; name: string }[]).map((s) => [s.id, s.name]),
 );
 
 const OUTCOME: Record<SessionRecord['summary']['status'], string> = {
