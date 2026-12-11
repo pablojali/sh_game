@@ -1,5 +1,5 @@
 import { mediaUrl } from '@/components/illustrations/media';
-import { dataValues } from '@/data/files';
+import { gameValues } from '@/data/files';
 import type { SpeakerId } from '@/types/story.types';
 
 export interface Character {
@@ -26,7 +26,7 @@ export function charactersById(list: readonly CharacterData[]): Record<string, C
 
 /** The voices of the outside world: data/characters/characters.json, avatars by name. */
 const CHARACTERS: Record<string, Character> = Object.fromEntries(
-  Object.entries(charactersById(dataValues().characters as CharacterData[])).map(([id, c]) => [
+  Object.entries(charactersById(gameValues().characters as CharacterData[])).map(([id, c]) => [
     id,
     { name: c.name, role: c.role, image: mediaUrl('avatars', c.avatar) ?? '' },
   ]),

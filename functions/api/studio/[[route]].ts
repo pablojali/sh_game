@@ -40,7 +40,8 @@ interface Context {
   params: { route?: string | string[] };
 }
 
-const DATA_PATH = /^[a-z0-9-]+\/[a-z0-9-]+\.json$/;
+/** `folder/file.json`, or one level deeper (`i18n/earthquake/es.json`): never outside src/data. */
+const DATA_PATH = /^[a-z0-9-]+(\/[a-z0-9-]+)?\/[a-z0-9-]+\.json$/;
 const MAX_BYTES = 2_000_000;
 
 const json = (status: number, body: object) =>

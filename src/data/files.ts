@@ -51,3 +51,16 @@ export function overriddenIds(): DataFileId[] {
   const overrides = STUDIO ? readOverrides() : {};
   return DATA_FILE_IDS.filter((id) => id in overrides);
 }
+
+let localizer: ((values: DataValues) => DataValues) | null = null;
+
+/** Puts the current language's texts into the data (set by src/i18n/content.ts). */
+export function setLocalizer(fn: ((values: DataValues) => DataValues) | null): void {
+  localizer = fn;
+}
+
+/** What the game runs on: `dataValues()` in the player's language. */
+export function gameValues(): DataValues {
+  const values = dataValues();
+  return localizer ? localizer(values) : values;
+}

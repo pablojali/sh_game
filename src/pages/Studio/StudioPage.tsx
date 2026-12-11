@@ -29,6 +29,7 @@ import { saveFiles, saveTarget, type SaveTarget } from './save';
 import { firstSection, SECTIONS, type Scope, type Section } from './sections';
 import { Analysis } from './Analysis';
 import { TextStudio } from './TextStudio';
+import { contentTexts, UI_TEXTS } from './textSets';
 import styles from './StudioPage.module.css';
 
 type Values = Record<DataFileId, Json>;
@@ -292,6 +293,11 @@ export function StudioPage() {
       .filter((x): x is string => x !== null);
   };
   const changed = DATA_FILE_IDS.filter((id) => fileState(id) !== 'clean');
+  const bundle = section?.translations;
+  const tabName = section?.scope === 'global' ? 'Global' : scenarioName(section?.scope ?? '');
+  const translationSet = bundle
+    ? contentTexts(bundle, drafts as unknown as DataValues, tabName)
+    : null;
 
   return (
     <MediaContext.Provider value={media}>
@@ -362,7 +368,7 @@ export function StudioPage() {
                           onClick={() => go(s.id)}
                         >
                           {s.label}
-                          {fileState(s.file) !== 'clean' && (
+                          {!s.translations && fileState(s.file) !== 'clean' && (
                             <span className={styles.dot} data-state={fileState(s.file)} />
                           )}
                         </button>
@@ -422,7 +428,9 @@ export function StudioPage() {
           {analysis ? (
             <Analysis scenarioName={scenarioName} itemName={itemName} />
           ) : text ? (
-            <TextStudio target={target} />
+            <TextStudio key="ui" target={target} set={UI_TEXTS} />
+          ) : translationSet ? (
+            <TextStudio key={translationSet.id} target={target} set={translationSet} />
           ) : section && file ? (
             <>
               <header className={styles.head}>

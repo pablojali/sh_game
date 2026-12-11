@@ -3,47 +3,22 @@ import { Button } from '@/components/common/Button';
 import { Flag } from '@/components/common/Flag';
 import { writeOverride } from '@/data/overrides';
 import { fromCsv, placeholders, toCsv } from '@/i18n/csv';
-import { getLocale, loadShipped, overrideId, setLocale } from '@/i18n/i18n';
+import { getLocale, setLocale } from '@/i18n/i18n';
 import { LOCALES, LOCALE_IDS, SOURCE_LOCALE, type Locale, type Messages } from '@/i18n/locales';
 import { saveFiles, type SaveTarget } from './save';
+import { loadSetShipped, type TextSet } from './textSets';
 import styles from './StudioPage.module.css';
 
-/** Names of the categories (the first part of every key); an unknown one shows its id. */
-const CATEGORY_NAMES: Record<string, string> = {
-  common: 'Common',
-  app: 'Title',
-  home: 'Home',
-  newGame: 'New game',
-  prepare: 'Prepare',
-  account: 'Account',
-  cloud: 'Cloud backup',
-  sync: 'Sync status',
-  privacy: 'Privacy',
-  achievements: 'Achievements',
-  notFound: 'Not found',
-  game: 'Game screen',
-  clock: 'Clock',
-  survivor: 'Survivor',
-  shelter: 'Shelter',
-  resources: 'Resources',
-  orders: 'Orders',
-  radio: 'Radio',
-  trip: 'Trips',
-  story: 'Story',
-  journal: 'Journal',
-  ads: 'Ads',
-  view: 'Shelter view',
-};
-
-const DRAFTS_KEY = 'shelter.studio.i18n.drafts.v1';
+const draftsKey = (set: string) =>
+  set === 'ui' ? 'shelter.studio.i18n.drafts.v1' : `shelter.studio.i18n.drafts.v1:${set}`;
 
 type Files = Record<Locale, Messages>;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-function readDrafts(): Partial<Files> {
+function readDrafts(set: string): Partial<Files> {
   try {
-    return JSON.parse(localStorage.getItem(DRAFTS_KEY) ?? '{}') as Partial<Files>;
+    return JSON.parse(localStorage.getItem(draftsKey(set)) ?? '{}') as Partial<Files>;
   } catch {
     return {};
   }
@@ -72,17 +47,18 @@ function download(name: string, text: string, type: string) {
 }
 
 /**
- * Studio → Text: every text of the game, one sub-tab per category, the English source beside a
- * language's translation. Edits stay in this browser until applied (shown in the game here) or
- * committed; the whole set goes out to translators as one CSV and comes back the same way.
+ * Studio → Text (the interface) and Development → Translations (a tab's data): one sub-tab per
+ * category, the English source beside a language's translation. Edits stay in this browser until
+ * applied (shown in the game here) or committed; the whole set goes out to translators as one CSV
+ * and comes back the same way.
  */
-export function TextStudio({ target }: { target: SaveTarget }) {
+export function TextStudio({ target, set }: { target: SaveTarget; set: TextSet }) {
   const [shipped, setShipped] = useState<Files | null>(null);
-  const [drafts, setDrafts] = useState<Partial<Files>>(readDrafts);
+  const [drafts, setDrafts] = useState<Partial<Files>>(() => readDrafts(set.id));
   const [language, setLanguage] = useState<Locale>(() =>
     getLocale() === SOURCE_LOCALE ? 'es' : getLocale(),
   );
-  const [category, setCategory] = useState<string>('common');
+  const [category, setCategory] = useState<string>('');
   const [filter, setFilter] = useState('');
   const [missingOnly, setMissingOnly] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -90,20 +66,23 @@ export function TextStudio({ target }: { target: SaveTarget }) {
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    void Promise.all(LOCALE_IDS.map(async (l) => [l, await loadShipped(l)] as const)).then((list) =>
-      setShipped(Object.fromEntries(list) as Files),
-    );
-  }, []);
+    void Promise.all(
+      LOCALE_IDS.map(async (l) => [l, await loadSetShipped(set.id, l)] as const),
+    ).then((list) => setShipped(Object.fromEntries(list) as Files));
+  }, [set.id]);
   useEffect(() => {
-    if (Object.keys(drafts).length === 0) localStorage.removeItem(DRAFTS_KEY);
-    else localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
-  }, [drafts]);
+    const key = draftsKey(set.id);
+    if (Object.keys(drafts).length === 0) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(drafts));
+  }, [drafts, set.id]);
 
-  const files = useMemo(
-    () =>
-      shipped && (Object.fromEntries(LOCALE_IDS.map((l) => [l, drafts[l] ?? shipped[l]])) as Files),
-    [shipped, drafts],
-  );
+  const files = useMemo(() => {
+    if (!shipped) return null;
+    const all = Object.fromEntries(LOCALE_IDS.map((l) => [l, drafts[l] ?? shipped[l]])) as Files;
+    // Content: English is the data itself, edited in its own sections.
+    if (!set.sourceEditable) all[SOURCE_LOCALE] = set.source;
+    return all;
+  }, [shipped, drafts, set]);
   if (!shipped || !files) return <p className={styles.help}>Loading the texts…</p>;
 
   const source = files[SOURCE_LOCALE];
@@ -128,20 +107,20 @@ export function TextStudio({ target }: { target: SaveTarget }) {
   });
 
   const apply = async () => {
-    for (const l of LOCALE_IDS) writeOverride(overrideId(l), drafts[l]);
+    for (const l of LOCALE_IDS) writeOverride(set.overrideId(l), drafts[l]);
     await setLocale(getLocale());
-    setStatus({ kind: 'ok', text: 'Applied in this browser: the game shows these texts now.' });
+    setStatus({ kind: 'ok', text: set.applied });
   };
 
   const commit = async () => {
     setBusy(true);
     try {
       const message = await saveFiles(
-        changed.map((l) => ({ path: `i18n/${l}.json`, data: ordered(source, files[l]) })),
+        changed.map((l) => ({ path: set.path(l), data: ordered(source, files[l]) })),
       );
       // Shown here until the deploy brings the files (on disk the dev server reloads at once).
       for (const l of changed)
-        writeOverride(overrideId(l), target.target === 'disk' ? undefined : files[l]);
+        writeOverride(set.overrideId(l), target.target === 'disk' ? undefined : files[l]);
       setShipped((s) => s && { ...s, ...Object.fromEntries(changed.map((l) => [l, files[l]])) });
       setDrafts({});
       setStatus({ kind: 'ok', text: message });
@@ -184,13 +163,9 @@ export function TextStudio({ target }: { target: SaveTarget }) {
     <>
       <header className={styles.head}>
         <div>
-          <p className={styles.kicker}>Text · src/data/i18n/&lt;language&gt;.json</p>
-          <h1>Texts &amp; translations</h1>
-          <p className={styles.help}>
-            Every text of the game has a key; English is the source and each language translates it.
-            An empty translation shows the English text. Keep the {'{placeholders}'} as they are.
-            Export the CSV for translators (one column per language) and import it back.
-          </p>
+          <p className={styles.kicker}>{set.kicker}</p>
+          <h1>{set.title}</h1>
+          <p className={styles.help}>{set.help}</p>
         </div>
         <div className={styles.actions}>
           <Button
@@ -205,7 +180,7 @@ export function TextStudio({ target }: { target: SaveTarget }) {
               variant="ghost"
               onClick={() => void commit()}
               disabled={busy || changed.length === 0}
-              title={changed.map((l) => `src/data/i18n/${l}.json`).join(', ')}
+              title={changed.map((l) => `src/data/${set.path(l)}`).join(', ')}
             >
               {busy
                 ? 'Saving…'
@@ -216,9 +191,7 @@ export function TextStudio({ target }: { target: SaveTarget }) {
           )}
           <Button
             variant="ghost"
-            onClick={() =>
-              download('shelter-texts.csv', toCsv(source, files), 'text/csv;charset=utf-8')
-            }
+            onClick={() => download(set.csvName, toCsv(source, files), 'text/csv;charset=utf-8')}
           >
             Export CSV
           </Button>
@@ -241,7 +214,7 @@ export function TextStudio({ target }: { target: SaveTarget }) {
             disabled={changed.length === 0}
             onClick={() => {
               if (!window.confirm('Drop every text edit not yet committed?')) return;
-              for (const l of LOCALE_IDS) writeOverride(overrideId(l), undefined);
+              for (const l of LOCALE_IDS) writeOverride(set.overrideId(l), undefined);
               setDrafts({});
               void setLocale(getLocale());
             }}
@@ -257,7 +230,7 @@ export function TextStudio({ target }: { target: SaveTarget }) {
       )}
 
       <div className={styles.langBar} role="tablist" aria-label="Language">
-        {LOCALES.map((l) => (
+        {LOCALES.filter((l) => set.sourceEditable || l.id !== SOURCE_LOCALE).map((l) => (
           <button
             key={l.id}
             type="button"
@@ -281,7 +254,7 @@ export function TextStudio({ target }: { target: SaveTarget }) {
             aria-selected={current === c}
             onClick={() => setCategory(c)}
           >
-            {CATEGORY_NAMES[c] ?? c}
+            {set.categoryName(c)}
             <span className={styles.subCount}>{Object.keys(source[c] ?? {}).length}</span>
             {missing(c) > 0 && <span className={styles.count}>{missing(c)}</span>}
           </button>
@@ -326,7 +299,7 @@ export function TextStudio({ target }: { target: SaveTarget }) {
               <tr key={key}>
                 <td className={styles.textKey}>{key}</td>
                 <td>
-                  {language === SOURCE_LOCALE ? (
+                  {language === SOURCE_LOCALE && set.sourceEditable ? (
                     <textarea
                       value={en}
                       rows={Math.max(1, Math.ceil(en.length / 60))}

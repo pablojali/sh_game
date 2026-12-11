@@ -1,11 +1,11 @@
 import type { SessionRecord } from '@/app/persistence/types';
-import { dataValues } from '@/data/files';
+import { gameValues } from '@/data/files';
 import { deserializeGame } from '@/engine';
 import { t } from '@/i18n/i18n';
 import type { SimulationState } from '@/types/simulation.types';
 
 export const SCENARIO_NAMES = Object.fromEntries(
-  (dataValues().scenarioIndex as { id: string; name: string }[]).map((s) => [s.id, s.name]),
+  (gameValues().scenarioIndex as { id: string; name: string }[]).map((s) => [s.id, s.name]),
 );
 
 const OUTCOME_KEY: Record<SessionRecord['summary']['status'], string> = {

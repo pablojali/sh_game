@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { onRequest as save } from '../../../functions/api/studio/[[route]]';
+import { readFiles, onRequest as save } from '../../../functions/api/studio/[[route]]';
 import { onRequest as lock } from '../../../functions/_middleware';
 import { newSession, validSession } from '../../../studio-server/auth';
 
@@ -135,6 +135,20 @@ describe('studio save function', () => {
       params: { route: ['info'] },
     });
     expect(res.status).toBe(404);
+  });
+
+  it('takes data paths one folder deep or two (translations), never outside src/data', () => {
+    const one = (path: string) => () => readFiles({ path, text: '{}' });
+    expect(one('ads/ads.json')()).toHaveLength(1);
+    expect(one('i18n/earthquake/es.json')()).toHaveLength(1);
+    for (const bad of [
+      '../secrets.json',
+      'i18n/../../x.json',
+      'a/b/c/d.json',
+      'ads.json',
+      'ads/ads.ts',
+    ])
+      expect(one(bad), bad).toThrow('Not a data file path');
   });
 
   it('needs a session', async () => {
