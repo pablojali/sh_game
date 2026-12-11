@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ExpeditionOutcome } from '../../types/config.types.ts';
 import type { SimulationContent, SimulationState } from '../../types/simulation.types.ts';
-import { outcomeWeights, packWeight, tripSuppliesBlocker } from '../ExpeditionEngine.ts';
+import { outcomeWeights, packWeight, tripSuppliesShort } from '../ExpeditionEngine.ts';
 import { rescueSweeps } from '../RadioEngine.ts';
 import { goOutside, goOutsideBlocker, replay } from '../SimulationEngine.ts';
 import { newGame, quietContent, run } from './helpers.ts';
@@ -47,14 +47,29 @@ describe('Planning a trip', () => {
     expect(packWeight(out.expedition!.pack!, content)).toBeLessThanOrEqual(carryKg);
   });
 
-  it('says what is missing when the shelter cannot spare the supplies', () => {
+  it('goes out anyway when the shelter cannot spare the supplies, with what there is', () => {
     const s0 = morning(content);
     const dry = { ...s0, resources: { ...s0.resources, potableWaterL: 1.2 } };
-    expect(goOutsideBlocker(dry, content)).toMatch(/2 L of drinking water.*1\.2 L/);
-    expect(goOutside(dry, content)).toBe(dry);
+    expect(tripSuppliesShort(dry, content)).toMatch(/2 L of drinking water.*1\.2 L/);
+    expect(goOutsideBlocker(dry, content)).toBeNull();
+    const out = goOutside(dry, content);
+    expect(out.expedition?.pack?.waterL).toBeCloseTo(1.2);
+    expect(out.resources.potableWaterL).toBeCloseTo(0);
+    expect(out.events.at(-1)?.message).toMatch(/the last 1\.2 L of water and a food ration/);
     const hungry = { ...s0, resources: { ...s0.resources, foodKcal: 400 } };
-    expect(tripSuppliesBlocker(hungry, content)).toMatch(/food ration.*400 kcal/);
-    expect(goOutside(hungry, content)).toBe(hungry);
+    expect(tripSuppliesShort(hungry, content)).toMatch(/food ration.*400 kcal/);
+    expect(goOutside(hungry, content).expedition?.pack?.foodKcal).toBeCloseTo(400);
+    // Nothing at all, and weak from it: still free to go.
+    const empty = {
+      ...s0,
+      human: { ...s0.human, energy: 5 },
+      resources: { ...s0.resources, potableWaterL: 1, foodKcal: 0 },
+    };
+    expect(goOutsideBlocker(empty, content)).toBeNull();
+    expect(goOutside(empty, content).expedition).not.toBeNull();
+    // Weak with a full larder: rest first.
+    const weak = { ...s0, human: { ...s0.human, energy: 5 } };
+    expect(goOutsideBlocker(weak, content)).toMatch(/weak/);
   });
 
   it('refuses a length that is not offered', () => {

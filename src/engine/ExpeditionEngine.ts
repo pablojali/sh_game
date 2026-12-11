@@ -95,8 +95,11 @@ export function lateDeparture(
   return getTimeInfo(tick, content.scenario).hourOfDay + hours > cfg.returnByHour;
 }
 
-/** What the shelter lacks for the trip's supplies, or null if it has them. */
-export function tripSuppliesBlocker(
+/**
+ * What the shelter lacks for the trip's full supplies, or null if it has them. Never a reason to
+ * stay in: the survivor takes what there is (even nothing) and goes.
+ */
+export function tripSuppliesShort(
   state: SimulationState,
   content: SimulationContent,
 ): string | null {
@@ -112,7 +115,7 @@ export function tripSuppliesBlocker(
       `a ${need.foodKcal.toLocaleString('en-US')} kcal food ration (the shelter has ${Math.floor(r.foodKcal).toLocaleString('en-US')} kcal)`,
     );
   return missing.length > 0
-    ? `Not enough supplies for a trip: you need ${missing.join(' and ')}.`
+    ? `Short of supplies: a full pack is ${missing.join(' and ')}. You will take what there is.`
     : null;
 }
 
@@ -128,9 +131,13 @@ export function voluntaryTripBlocker(
     return `The hatch stays sealed until day ${String(lockdownDays(content) + 1)}.`;
   if (asleepNow) return 'It is the middle of the night.';
   if (state.tick < state.trips.nextAllowedTick) return 'Too exhausted from the last trip.';
-  if (state.human.energy < content.config.human.energy.minForMaintenance)
+  // Short of food or water, staying in is no option: even a weak survivor may go out.
+  if (
+    state.human.energy < content.config.human.energy.minForMaintenance &&
+    tripSuppliesShort(state, content) === null
+  )
     return 'Too weak to go out.';
-  return tripSuppliesBlocker(state, content);
+  return null;
 }
 
 /**
@@ -177,11 +184,29 @@ export function departVoluntarily(
   plan: TripPlan = defaultPlan(content),
 ): LogDraft[] {
   depart(draft, content, 'voluntary', plan);
+  const need = tripSupplies(content);
+  const pack = draft.expedition?.pack ?? { waterL: 0, foodKcal: 0 };
+  const water =
+    pack.waterL >= need.waterL
+      ? `${String(need.waterL)} L of water`
+      : pack.waterL > 0
+        ? `the last ${pack.waterL.toFixed(1)} L of water`
+        : null;
+  const food =
+    pack.foodKcal >= need.foodKcal
+      ? 'a food ration'
+      : pack.foodKcal > 0
+        ? 'the last scraps of food'
+        : null;
+  const packed =
+    water || food
+      ? `You pack ${[water, food].filter(Boolean).join(' and ')}`
+      : 'With nothing to pack, you';
   return [
     {
       eventId: 'expedition-depart',
       title: 'Going outside',
-      message: `You pack ${String(content.config.expedition.supplies.waterL)} L of water and a food ration, open the hatch and climb out into the ruins ${PURPOSE[plan.objective]}. Back in ${String(plan.hours)} hours — if all goes well.`,
+      message: `${packed}${water || food ? ',' : ''} open the hatch and climb out into the ruins ${PURPOSE[plan.objective]}. Back in ${String(plan.hours)} hours — if all goes well.`,
       severity: 'warning',
       category: 'expedition',
       origin: 'player',
