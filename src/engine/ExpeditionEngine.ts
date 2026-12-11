@@ -119,6 +119,11 @@ export function tripSuppliesShort(
     : null;
 }
 
+/** The shelter's water or food is gone (the "No water left" / "food store is empty" notices). */
+export function outOfSupplies(state: SimulationState): boolean {
+  return state.resources.potableWaterL < 0.5 || state.resources.foodKcal < 1;
+}
+
 /** Why the survivor cannot choose to go out right now, or null if they can. */
 export function voluntaryTripBlocker(
   state: SimulationState,
@@ -127,9 +132,12 @@ export function voluntaryTripBlocker(
 ): string | null {
   if (state.status !== 'running') return 'The game is over.';
   if (state.expedition) return 'Already outside.';
+  if (asleepNow) return 'It is the middle of the night.';
+  // Out of water or food, staying in means dying in the dark: neither the lockdown nor the rest
+  // after a bad trip keeps the hatch shut.
+  if (outOfSupplies(state)) return null;
   if (inLockdown(state.tick, content))
     return `The hatch stays sealed until day ${String(lockdownDays(content) + 1)}.`;
-  if (asleepNow) return 'It is the middle of the night.';
   if (state.tick < state.trips.nextAllowedTick) return 'Too exhausted from the last trip.';
   // Short of food or water, staying in is no option: even a weak survivor may go out.
   if (

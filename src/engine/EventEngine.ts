@@ -236,8 +236,7 @@ const NOTICES: NoticeRule[] = [
     entry: {
       eventId: 'water-out',
       title: 'No water left',
-      message:
-        'The last bottle is empty. When the hatch can open, you will have to go outside to find water.',
+      message: 'The last bottle is empty. You will have to go outside to find water.',
       severity: 'critical',
       category: 'water',
     },
@@ -263,8 +262,7 @@ const NOTICES: NoticeRule[] = [
     entry: {
       eventId: 'food-out',
       title: 'No food left',
-      message:
-        'The food store is empty. When the hatch can open, you will have to go outside to find food.',
+      message: 'The food store is empty. You will have to go outside to find food.',
       severity: 'critical',
       category: 'food',
     },
