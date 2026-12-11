@@ -1,3 +1,4 @@
+import { t } from '@/i18n/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { ADS, REWARD_MESSAGE, rewardedSource, type AdsConfig } from './ads';
@@ -95,7 +96,7 @@ export function RewardedVideo({
           <iframe
             ref={frame}
             className={styles.media}
-            title="Sponsored video"
+            title={t('ads.sponsoredVideo')}
             srcDoc={r.html}
             sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
             allow="autoplay"
@@ -116,11 +117,13 @@ export function RewardedVideo({
           <>
             {source === 'house' && !failed && (
               <span className={styles.videoLeft}>
-                Reward in {Math.max(0, Math.ceil((r.minMs - elapsed) / 1000))} s
+                {t('ads.rewardIn', {
+                  seconds: Math.max(0, Math.ceil((r.minMs - elapsed) / 1000)),
+                })}
               </span>
             )}
             <Button variant="ghost" onClick={onClose}>
-              {failed ? 'Close' : 'Close (no reward)'}
+              {failed ? t('ads.close') : t('ads.closeNoReward')}
             </Button>
           </>
         )}

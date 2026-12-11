@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logTimestamp } from '@/engine';
 import { Icon } from '@/components/icons/Icon';
+import { t } from '@/i18n/i18n';
 import type { EventLogEntry } from '@/types/event.types';
 import type { SimulationContent, SimulationState } from '@/types/simulation.types';
 import { storyFor } from './eventStory';
@@ -69,7 +70,9 @@ export function EventToasts({
       {toasts.map((entry) => {
         const radio = entry.category === 'radio';
         const ts = logTimestamp(entry.tick, content);
-        const title = radio ? entry.title.replace(/^Radio:?\s*/, '') || 'Radio' : entry.title;
+        const title = radio
+          ? entry.title.replace(/^Radio:?\s*/, '') || t('story.radio')
+          : entry.title;
         return (
           <li
             key={entry.seq}
@@ -92,7 +95,7 @@ export function EventToasts({
             <button
               type="button"
               className={styles.close}
-              aria-label="Dismiss"
+              aria-label={t('story.dismiss')}
               onClick={() => close(entry.seq)}
             >
               ×

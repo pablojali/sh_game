@@ -11,9 +11,14 @@ import { Meter } from '@/components/common/Meter';
 import { Panel } from '@/components/common/Panel';
 import { Icon } from '@/components/icons/Icon';
 import { EQUIPMENT_ICON } from '@/components/icons/equipmentIcons';
+import { useT } from '@/i18n/useT';
 import styles from './panels.module.css';
 
-const POWER_LABEL = { normal: 'Power OK', limited: 'Rationed', outage: 'Outage' } as const;
+const POWER_LABEL = {
+  normal: 'shelter.powerOk',
+  limited: 'shelter.rationed',
+  outage: 'shelter.outage',
+} as const;
 
 function humidityLevel(h: number): Level {
   return h >= 30 && h <= 65 ? 'good' : h <= 75 ? 'fair' : h <= 85 ? 'poor' : 'critical';
@@ -26,10 +31,11 @@ export function ShelterPanel({
   game: SimulationState;
   content: SimulationContent;
 }) {
+  const t = useT();
   const sh = game.shelter;
   const equipment = installedEquipment(game, content);
   return (
-    <Panel label="Shelter" className={styles.panel}>
+    <Panel label={t('shelter.title')} className={styles.panel}>
       <div className={styles.tags}>
         <span
           className={styles.tag}
@@ -40,9 +46,12 @@ export function ShelterPanel({
                 ? 'warn'
                 : 'danger'
           }
-          title={`Demand ${formatPower(sh.power.demandW)} · supplied ${formatPower(sh.power.suppliedW)}`}
+          title={t('shelter.powerDetail', {
+            demand: formatPower(sh.power.demandW),
+            supplied: formatPower(sh.power.suppliedW),
+          })}
         >
-          <Icon name="power" size={12} /> {POWER_LABEL[sh.power.status]}
+          <Icon name="power" size={12} /> {t(POWER_LABEL[sh.power.status])}
         </span>
         {sh.power.solarW > 0 && (
           <span className={styles.tag}>
@@ -55,13 +64,17 @@ export function ShelterPanel({
           </span>
         )}
         {salvageOf(sh).found.map((name, i) => (
-          <span key={`${name}-${String(i)}`} className={styles.tag} title="Found outside">
+          <span
+            key={`${name}-${String(i)}`}
+            className={styles.tag}
+            title={t('shelter.foundOutside')}
+          >
             <Icon name="hatch" size={12} /> {name.charAt(0).toUpperCase() + name.slice(1)}
           </span>
         ))}
         {game.expedition && game.status === 'running' && (
           <span className={styles.tag} data-tone="warn">
-            <Icon name="hatch" size={12} /> Outside
+            <Icon name="hatch" size={12} /> {t('shelter.outside')}
           </span>
         )}
       </div>
@@ -69,7 +82,7 @@ export function ShelterPanel({
         <Meter
           variant="row"
           icon="thermometer"
-          label="Temperature"
+          label={t('shelter.temperature')}
           display={formatTemperature(sh.temperatureC)}
           fill={(sh.temperatureC / 35) * 100}
           level={temperatureLevel(sh.temperatureC)}
@@ -77,7 +90,7 @@ export function ShelterPanel({
         <Meter
           variant="row"
           icon="air"
-          label="Air quality"
+          label={t('shelter.airQuality')}
           display={formatPercent(sh.airQuality)}
           fill={sh.airQuality}
           level={levelHigherBetter(sh.airQuality, 65, 45, 30)}
@@ -85,7 +98,7 @@ export function ShelterPanel({
         <Meter
           variant="row"
           icon="humidity"
-          label="Humidity"
+          label={t('shelter.humidity')}
           display={formatPercent(sh.humidity)}
           fill={sh.humidity}
           level={humidityLevel(sh.humidity)}
@@ -93,14 +106,14 @@ export function ShelterPanel({
         <Meter
           variant="row"
           icon="structure"
-          label="Structure"
+          label={t('shelter.structure')}
           display={formatPercent(sh.structural)}
           fill={sh.structural}
           level={levelHigherBetter(sh.structural, 75, 55, 35)}
         />
       </div>
       {equipment.length > 0 && (
-        <ul className={styles.equipment} aria-label="Installations">
+        <ul className={styles.equipment} aria-label={t('shelter.installations')}>
           {equipment.map(({ definition, state, status }) => {
             const level: Level =
               status === 'failed' ? 'critical' : levelHigherBetter(state.condition, 60, 35, 15);
@@ -108,10 +121,19 @@ export function ShelterPanel({
               <li
                 key={definition.id}
                 data-level={level}
-                title={`${definition.name}: ${status === 'failed' ? 'out of service' : formatPercent(state.condition)}`}
+                title={
+                  status === 'failed'
+                    ? t('shelter.itemOut', { name: definition.name })
+                    : t('shelter.itemCondition', {
+                        name: definition.name,
+                        pct: formatPercent(state.condition),
+                      })
+                }
               >
                 <Icon name={EQUIPMENT_ICON[definition.id]} size={18} />
-                <span>{status === 'failed' ? 'OUT' : formatPercent(state.condition)}</span>
+                <span>
+                  {status === 'failed' ? t('shelter.out') : formatPercent(state.condition)}
+                </span>
               </li>
             );
           })}

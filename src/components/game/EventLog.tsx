@@ -3,6 +3,7 @@ import { logTimestamp } from '@/engine';
 import type { EventLogEntry } from '@/types/event.types';
 import type { SimulationContent } from '@/types/simulation.types';
 import { Panel } from '@/components/common/Panel';
+import { useT } from '@/i18n/useT';
 import styles from './EventLog.module.css';
 
 export function EventLog({
@@ -12,6 +13,7 @@ export function EventLog({
   events: EventLogEntry[];
   content: SimulationContent;
 }) {
+  const t = useT();
   const listRef = useRef<HTMLOListElement>(null);
   // Radio traffic has its own panel and popups; the log keeps what happened in the shelter.
   const entries = events.filter((e) => e.category !== 'radio');
@@ -35,7 +37,7 @@ export function EventLog({
   }, []);
 
   return (
-    <Panel label="Event log" className={styles.panel}>
+    <Panel label={t('game.eventLog')} className={styles.panel}>
       <ol
         ref={listRef}
         className={styles.list}

@@ -1,4 +1,5 @@
 import { logTimestamp } from '@/engine';
+import { t } from '@/i18n/i18n';
 import type { EventLogEntry } from '@/types/event.types';
 import type { SimulationContent } from '@/types/simulation.types';
 import type { SceneId } from '@/types/story.types';
@@ -52,11 +53,11 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
     return {
       scene: 'extraction',
       speaker: event.speaker ?? 'general',
-      kicker: `Day ${String(content.scenario.durationDays)} · ${stamp}`,
+      kicker: t('story.dayStamp', { day: content.scenario.durationDays, stamp }),
       title: event.title,
       text: event.message,
       tone: 'good',
-      action: 'Leave the shelter',
+      action: t('story.leaveShelter'),
     };
   }
   if (event.eventId === 'lockdown-over') {
@@ -75,7 +76,7 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
   if (scene) {
     return {
       scene,
-      kicker: `Back from outside · ${stamp}`,
+      kicker: t('story.backFromOutside', { stamp }),
       title: event.title,
       text: event.message,
       tone: event.severity === 'critical' ? 'bad' : 'good',

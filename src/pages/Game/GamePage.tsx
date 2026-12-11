@@ -16,6 +16,7 @@ import { StatusBar } from '@/components/game/StatusBar';
 import { ShelterView } from '@/components/shelter/ShelterView';
 import { liveShelterModel } from '@/components/shelter/shelterViewModel';
 import { StoryLayer } from '@/components/story/StoryLayer';
+import { useT } from '@/i18n/useT';
 import styles from './GamePage.module.css';
 
 type Tab = 'status' | 'orders' | 'log';
@@ -24,6 +25,7 @@ export function GamePage() {
   const snapshot = useGame();
   const store = useGameStore();
   const navigate = useNavigate();
+  const t = useT();
   // After a game ends, anonymous players get one quiet line about backups (if the build has a
   // cloud). Never during play.
   const sync = useSync();
@@ -48,9 +50,7 @@ export function GamePage() {
   if (!snapshot.ready)
     return (
       <p className={styles.loading}>
-        {snapshot.storageBlocked
-          ? 'The game is open in another tab with an older version. Close that tab to continue.'
-          : 'Loading shelter…'}
+        {snapshot.storageBlocked ? t('game.olderTab') : t('game.loading')}
       </p>
     );
   if (!game || !model) return <Navigate to={ROUTES.home} replace />;
@@ -66,8 +66,10 @@ export function GamePage() {
   const saveLabel = snapshot.saveError
     ? snapshot.saveError
     : snapshot.lastSavedTick !== null
-      ? `Saved · day ${Math.min(Math.floor(snapshot.lastSavedTick / 24) + 1, content.scenario.durationDays)}`
-      : 'Not saved yet';
+      ? t('game.savedDay', {
+          day: Math.min(Math.floor(snapshot.lastSavedTick / 24) + 1, content.scenario.durationDays),
+        })
+      : t('game.notSaved');
 
   const statusPanels = (
     <>
@@ -91,26 +93,36 @@ export function GamePage() {
               <section className={styles.over} data-outcome={game.status} aria-live="assertive">
                 <h2>
                   {game.status === 'survived'
-                    ? 'You made it out'
+                    ? t('game.survivedTitle')
                     : game.status === 'rescued'
-                      ? 'Rescued'
-                      : 'You did not survive'}
+                      ? t('game.rescuedTitle')
+                      : t('game.diedTitle')}
                 </h2>
                 <p>
                   {game.status === 'survived'
-                    ? `${content.scenario.durationDays} days underground. The army opened the hatch and took you to safety.`
+                    ? t('game.survivedText', { days: content.scenario.durationDays })
                     : game.status === 'rescued'
-                      ? `Evacuated on day ${lastDay} after ${game.trips.count} trip${game.trips.count === 1 ? '' : 's'} outside.`
-                      : `Died on day ${lastDay} from ${game.human.causeOfDeath ?? 'deteriorating health'}.`}
+                      ? t(
+                          game.trips.count === 0
+                            ? 'game.rescuedNone'
+                            : game.trips.count === 1
+                              ? 'game.rescuedOne'
+                              : 'game.rescuedMany',
+                          { day: lastDay, count: game.trips.count },
+                        )
+                      : t('game.diedText', {
+                          day: lastDay,
+                          cause: game.human.causeOfDeath ?? t('game.deterioratingHealth'),
+                        })}
                 </p>
-                <p className={styles.meta}>Seed {game.seed}</p>
+                <p className={styles.meta}>{t('game.seed', { seed: game.seed })}</p>
                 <div className={styles.overActions}>
                   {(game.journal?.entries.length ?? 0) > 0 && (
                     <Button variant="ghost" onClick={() => store.openJournal()}>
-                      Read your journal
+                      {t('game.readJournal')}
                     </Button>
                   )}
-                  <Button onClick={() => void newGame()}>New game</Button>
+                  <Button onClick={() => void newGame()}>{t('game.newGame')}</Button>
                 </div>
                 {offerAccount && (
                   <p className={styles.offer}>
@@ -124,14 +136,14 @@ export function GamePage() {
         </div>
 
         <div className={styles.right} data-tab={phone ? tab : undefined}>
-          <div className={styles.tabs} role="tablist" aria-label="Side panel">
+          <div className={styles.tabs} role="tablist" aria-label={t('game.sidePanel')}>
             <button
               type="button"
               role="tab"
               aria-selected={tab === 'status'}
               onClick={() => showTab('status')}
             >
-              Status
+              {t('game.tabStatus')}
             </button>
             <button
               type="button"
@@ -139,7 +151,7 @@ export function GamePage() {
               aria-selected={tab === 'orders'}
               onClick={() => showTab('orders')}
             >
-              Orders
+              {t('game.tabOrders')}
             </button>
             <button
               type="button"
@@ -148,7 +160,7 @@ export function GamePage() {
               data-unseen={unseen ? 'yes' : undefined}
               onClick={() => showTab('log')}
             >
-              Log
+              {t('game.tabLog')}
             </button>
           </div>
           {phone && <div className={styles.status}>{statusPanels}</div>}
@@ -162,7 +174,7 @@ export function GamePage() {
       </div>
 
       <footer className={styles.footer}>
-        <span>Seed {game.seed}</span>
+        <span>{t('game.seed', { seed: game.seed })}</span>
         <span>{saveLabel}</span>
         {sync.user && (
           <span className={styles.sync} data-tone={syncStatus.tone} title={syncStatus.text}>
@@ -170,13 +182,13 @@ export function GamePage() {
           </span>
         )}
         <button type="button" onClick={() => void store.save()}>
-          Save now
+          {t('game.saveNow')}
         </button>
-        <Link to={ROUTES.account}>Saves &amp; account</Link>
-        <Link to={ROUTES.home}>Menu</Link>
+        <Link to={ROUTES.account}>{t('game.savesAccount')}</Link>
+        <Link to={ROUTES.home}>{t('game.menu')}</Link>
         {!over && (
           <button type="button" onClick={() => void newGame()}>
-            Abandon
+            {t('game.abandon')}
           </button>
         )}
       </footer>

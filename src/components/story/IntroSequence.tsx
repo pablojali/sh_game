@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
+import { t } from '@/i18n/i18n';
 import { INTRO_IMAGES } from '@/components/illustrations/introImages';
 import type { IntroSlide } from '@/types/story.types';
 import { StoryDialog } from './StoryDialog';
@@ -41,7 +42,7 @@ export function IntroSequence({
       image={slide.image ? INTRO_IMAGES[slide.image] : undefined}
       imageLayout="tall"
       speaker={slide.speaker}
-      kicker="Emergency broadcast"
+      kicker={t('story.emergencyBroadcast')}
       text={text}
       onAdvance={next}
       footer={`${String(index + 1)} / ${String(slides.length)}`}
@@ -49,11 +50,11 @@ export function IntroSequence({
         <>
           {!last && (
             <Button variant="ghost" onClick={onDone}>
-              Skip
+              {t('story.skip')}
             </Button>
           )}
           <Button data-autofocus onClick={next}>
-            {last ? 'Enter the shelter' : 'Next'}
+            {last ? t('story.enterShelter') : t('story.next')}
           </Button>
         </>
       }

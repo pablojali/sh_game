@@ -4,6 +4,7 @@ import { syncLabel } from '@/app/cloud/syncLabel';
 import { useOnline, useSync } from '@/app/player/playerContext';
 import { ROUTES } from '@/app/routes/paths';
 import { Icon } from '@/components/icons/Icon';
+import { useT } from '@/i18n/useT';
 import styles from './AppShell.module.css';
 
 /**
@@ -13,13 +14,14 @@ import styles from './AppShell.module.css';
 export function AppShell() {
   const { pathname } = useLocation();
   const isHome = pathname === ROUTES.home;
+  const t = useT();
   const status = syncLabel(useOnline(), useSync());
   return (
     <div className={styles.shell}>
       <ScrollRestoration />
       {!isHome && (
         <p className={styles.rotate} role="note">
-          <Icon name="rotate" size={18} /> Rotate your device to landscape for the full view.
+          <Icon name="rotate" size={18} /> {t('game.rotate')}
         </p>
       )}
       <main className={styles.main} data-wide={!isHome}>
@@ -31,10 +33,10 @@ export function AppShell() {
           <span aria-hidden="true">·</span>
           <span>v{APP_CONFIG.version}</span>
           <span aria-hidden="true">·</span>
-          <span>Pre-alpha</span>
+          <span>{t('game.preAlpha')}</span>
           <span aria-hidden="true">·</span>
           <Link to={ROUTES.account} className={styles.footerLink}>
-            Saves &amp; account
+            {t('game.savesAccount')}
           </Link>
           <span className={styles.sync} data-tone={status.tone} title={status.text}>
             ● {status.text}

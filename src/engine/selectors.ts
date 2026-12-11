@@ -97,6 +97,44 @@ export interface ClockView extends TimeInfo {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** How a calendar date is written: short (`14 Mar`), with the year, or long (`14 March`). */
+export type DateStyle = 'short' | 'year' | 'long';
+export type DateFormatter = (year: number, month: number, day: number, style: DateStyle) => string;
+
+const MONTHS_LONG = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const englishDate: DateFormatter = (year, month, day, style) =>
+  style === 'long'
+    ? `${MONTHS_LONG[month - 1] ?? ''} ${String(day)}`
+    : `${String(day)} ${MONTHS[month - 1] ?? ''}${style === 'year' ? ` ${String(year)}` : ''}`;
+
+let formatDate: DateFormatter = englishDate;
+
+/**
+ * Lets the app write dates in the player's language (the engine itself stays language-free and
+ * writes English, e.g. in tests and scripts).
+ */
+export function setDateFormatter(formatter: DateFormatter | null): void {
+  formatDate = formatter ?? englishDate;
+}
+
+export function calendarDate(year: number, month: number, day: number, style: DateStyle): string {
+  return formatDate(year, month, day, style);
+}
+
 /** Compact timestamp for log entries: calendar date and clock time. */
 export function logTimestamp(
   tick: number,
@@ -104,7 +142,7 @@ export function logTimestamp(
 ): { date: string; time: string } {
   const t = getTimeInfo(tick, content.scenario);
   return {
-    date: `${t.day} ${MONTHS[t.month - 1] ?? ''}`,
+    date: formatDate(t.year, t.month, t.day, 'short'),
     time: `${String(t.hourOfDay).padStart(2, '0')}:00`,
   };
 }
@@ -117,7 +155,7 @@ export function clockView(state: SimulationState, content: SimulationContent): C
     dayNumber: Math.min(t.dayNumber, content.scenario.durationDays),
     progress: survivalProgress(state.tick, content.scenario),
     daysRemaining: Math.max(0, content.scenario.durationDays - state.tick / 24),
-    dateLabel: `${t.day} ${MONTHS[t.month - 1] ?? ''} ${t.year}`,
+    dateLabel: formatDate(t.year, t.month, t.day, 'year'),
     timeLabel: `${String(t.hourOfDay).padStart(2, '0')}:00`,
   };
 }

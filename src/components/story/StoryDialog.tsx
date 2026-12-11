@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { SceneId, SpeakerId } from '@/types/story.types';
 import { Icon } from '@/components/icons/Icon';
+import { t } from '@/i18n/i18n';
 import { characterFor } from './characters';
 import { Scene } from './Scene';
 import styles from './StoryDialog.module.css';
@@ -98,9 +99,9 @@ export function StoryDialog({
                 <span className={styles.radioIcon}>
                   <Icon name="radio" size={16} />
                 </span>
-                <span className={styles.kicker}>{kicker ?? 'Radio'}</span>
+                <span className={styles.kicker}>{kicker ?? t('story.radio')}</span>
                 <span className={styles.light} aria-hidden="true">
-                  On air
+                  {t('radio.onAirLight')}
                 </span>
               </p>
             ) : (

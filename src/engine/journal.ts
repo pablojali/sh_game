@@ -12,7 +12,7 @@ import {
 import type { SimulationContent, SimulationState } from '../types/simulation.types.ts';
 import { lockdownDays } from './lockdown.ts';
 import { hashRandom } from './RandomGenerator.ts';
-import { resourceView } from './selectors.ts';
+import { calendarDate, resourceView } from './selectors.ts';
 import { stressConfig, strainOf, stressOf } from './StressEngine.ts';
 import { getTimeInfo, type TimeInfo } from './TimeEngine.ts';
 
@@ -190,8 +190,8 @@ const MONTHS = [
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export function journalDateLabel(entry: Pick<JournalEntry, 'date'>): string {
-  const [, m, d] = entry.date.split('-').map(Number) as [number, number, number];
-  return `${MONTHS[m - 1] ?? ''} ${String(d)}`;
+  const [y, m, d] = entry.date.split('-').map(Number) as [number, number, number];
+  return calendarDate(y, m, d, 'long');
 }
 
 function dayDate(day: number, content: SimulationContent): string {

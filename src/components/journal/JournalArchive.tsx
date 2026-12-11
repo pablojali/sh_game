@@ -7,7 +7,8 @@ import { journalEntries } from '@/engine';
 import type { SimulationState } from '@/types/simulation.types';
 import { JournalBook } from './JournalDialog';
 import styles from './JournalArchive.module.css';
-import { isFinished, OUTCOME_LABEL, SCENARIO_NAMES, sessionGame } from './archive';
+import { t } from '@/i18n/i18n';
+import { isFinished, outcomeLabel, SCENARIO_NAMES, sessionGame } from './archive';
 
 /** A finished game's journal, read-only, over the current page. */
 export function ArchivedJournal({
@@ -25,7 +26,11 @@ export function ArchivedJournal({
       game={game}
       entryId={null}
       onClose={onClose}
-      subtitle={`${scenario} · ${OUTCOME_LABEL[record.summary.status]} on day ${String(record.summary.day)}`}
+      subtitle={t('journal.archiveSubtitle', {
+        scenario,
+        outcome: outcomeLabel(record.summary.status),
+        day: record.summary.day,
+      })}
     />
   );
 }
@@ -38,7 +43,7 @@ export function ReadJournalButton({ record }: { record: SessionRecord }) {
   return (
     <>
       <Button variant="ghost" onClick={() => setOpen(true)}>
-        <Icon name="book" size={16} /> Journal
+        <Icon name="book" size={16} /> {t('journal.button')}
       </Button>
       {open && <ArchivedJournal record={record} game={game} onClose={() => setOpen(false)} />}
     </>
@@ -80,9 +85,9 @@ export function PastJournals({ limit = 5 }: { limit?: number }) {
   const shown = books.slice(0, limit);
   const current = books.find((b) => b.record.sessionId === open);
   return (
-    <section className={styles.archive} aria-label="Journals of past games">
+    <section className={styles.archive} aria-label={t('journal.pastJournals')}>
       <h2>
-        <Icon name="book" size={16} /> Journals of past games
+        <Icon name="book" size={16} /> {t('journal.pastJournals')}
       </h2>
       <ul>
         {shown.map(({ record, game }) => {
@@ -95,8 +100,11 @@ export function PastJournals({ limit = 5 }: { limit?: number }) {
                   {SCENARIO_NAMES[record.summary.scenarioId] ?? record.summary.scenarioId}
                 </span>
                 <span className={styles.meta} data-status={record.summary.status}>
-                  {OUTCOME_LABEL[record.summary.status]} · day {record.summary.day} · {pages.length}{' '}
-                  {pages.length === 1 ? 'page' : 'pages'}
+                  {t(pages.length === 1 ? 'journal.archiveMeta' : 'journal.archiveMetaMany', {
+                    outcome: outcomeLabel(record.summary.status),
+                    day: record.summary.day,
+                    count: pages.length,
+                  })}
                 </span>
                 {last && <span className={styles.last}>“{last.title}”</span>}
               </button>

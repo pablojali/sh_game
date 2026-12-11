@@ -8,7 +8,8 @@ import { RewardedVideo } from '@/components/ads/RewardedVideo';
 import { Icon } from '@/components/icons/Icon';
 import type { SimulationContent, SimulationState } from '@/types/simulation.types';
 import { logTimestamp } from '@/engine';
-import { OBJECTIVES } from '@/components/trip/tripText';
+import { objectiveText, shortageText } from '@/components/trip/tripText';
+import { t as translate } from '@/i18n/i18n';
 import { Scene } from './Scene';
 import styles from './TripScreen.module.css';
 
@@ -59,9 +60,11 @@ export function TripScreen({
   const line = t.lines[Math.min(t.lines.length - 1, Math.floor(progress * t.lines.length))] ?? '';
   const reason =
     trip?.reason === 'voluntary'
-      ? OBJECTIVES[trip.objective ?? 'supplies'].label
-      : `You ran out of ${trip?.reason === 'both' ? 'food and water' : (trip?.reason ?? 'supplies')}.`;
-  const back = trip ? ` · back ${logTimestamp(trip.returnTick, content).time}` : '';
+      ? objectiveText(trip.objective ?? 'supplies').label
+      : translate('trip.ranOut', { what: shortageText(trip?.reason ?? 'both') });
+  const back = trip
+    ? ` · ${translate('trip.backAt', { time: logTimestamp(trip.returnTick, content).time })}`
+    : '';
 
   return (
     <div className={styles.backdrop}>
@@ -69,14 +72,14 @@ export function TripScreen({
         className={styles.card}
         role="dialog"
         aria-modal="true"
-        aria-label="Searching the ruins"
+        aria-label={translate('trip.searching')}
       >
         <div className={styles.scene}>
           <Scene id="outside" />
         </div>
         <div className={styles.body}>
           <p className={styles.kicker}>
-            Outside · {reason}
+            {translate('trip.outsideKicker', { reason })}
             {back}
           </p>
           <h2 className={styles.title}>{waiting ? t.title : t.returningTitle}</h2>
