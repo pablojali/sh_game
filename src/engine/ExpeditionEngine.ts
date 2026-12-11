@@ -1,6 +1,6 @@
 import type { ExpeditionObjective, ExpeditionOutcome } from '../types/config.types.ts';
 import { injure } from './HumanEngine.ts';
-import { inLockdown, lockdownDays } from './lockdown.ts';
+import { inLockdown } from './lockdown.ts';
 import { getTimeInfo } from './TimeEngine.ts';
 import type {
   ExpeditionState,
@@ -133,11 +133,9 @@ export function voluntaryTripBlocker(
   if (state.status !== 'running') return 'The game is over.';
   if (state.expedition) return 'Already outside.';
   if (asleepNow) return 'It is the middle of the night.';
-  // Out of water or food, staying in means dying in the dark: neither the lockdown nor the rest
-  // after a bad trip keeps the hatch shut.
+  // Out of water or food, staying in means dying: the rest after a bad trip gives way. (Nor does
+  // the lockdown ever stop the player: it makes the trip all but fatal, see maybeReturn.)
   if (outOfSupplies(state)) return null;
-  if (inLockdown(state.tick, content))
-    return `The hatch stays sealed until day ${String(lockdownDays(content) + 1)}.`;
   if (state.tick < state.trips.nextAllowedTick) return 'Too exhausted from the last trip.';
   // Short of food or water, staying in is no option: even a weak survivor may go out.
   if (
@@ -176,6 +174,7 @@ function depart(
     incidents: [],
     discoveries: [],
     ...(lateDeparture(draft.tick, content, plan.hours) ? { late: true } : {}),
+    ...(inLockdown(draft.tick, content) ? { sealed: true } : {}),
   };
   draft.trips.count += 1;
 }
@@ -389,7 +388,12 @@ export function maybeReturn(
   const trip = draft.expedition;
   if (!trip || draft.tick + 1 < trip.returnTick) return [];
   const cfg = content.config.expedition;
-  const outcome = drawOutcome(outcomeWeights(draft, content), rng);
+  // Before the lockdown ends, outside is not survivable unharmed: hurt badly, or killed.
+  const outcome = trip.sealed
+    ? rng.next() < cfg.lockdownTrip.deathChance
+      ? 'killed'
+      : 'injured'
+    : drawOutcome(outcomeWeights(draft, content), rng);
   draft.expedition = null;
 
   const hours = tripHours(trip);
@@ -486,9 +490,19 @@ export function maybeReturn(
           ),
         ];
       case 'injured': {
-        const amount = rng.range(cfg.injury[0], cfg.injury[1]);
+        const amount = trip.sealed
+          ? cfg.lockdownTrip.healthLoss / content.config.human.injury.healthLossPerPoint
+          : rng.range(cfg.injury[0], cfg.injury[1]);
         const lost = injure(draft.human, amount, content.config);
         draft.trips.nextAllowedTick = draft.tick + cfg.retryAfterHours;
+        if (trip.sealed)
+          return [
+            entry(
+              'Too soon',
+              `The ruins were still shifting. A collapse caught you and you crawled back badly hurt, with nothing. Health −${String(lost)}.`,
+              false,
+            ),
+          ];
         return [
           entry(
             'Hurt in the ruins',

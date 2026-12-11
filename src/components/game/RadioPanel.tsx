@@ -42,7 +42,11 @@ function tripWarning(game: SimulationState, content: SimulationContent, plan: Tr
   const late = lateDeparture(game.tick, content, plan.hours)
     ? `It is late: back after ${String(content.config.expedition.returnByHour)}:00 you will be out after dark, when the ruins are at their most dangerous. Getting hurt or killed is far more likely.`
     : null;
+  const sealed = inLockdown(game.tick, content)
+    ? `The hatch should stay sealed until day ${String(lockdownDays(content) + 1)}: the ruins are still collapsing. Going out now, you will come back badly hurt at best, if you come back at all.`
+    : null;
   return [
+    ...(sealed ? [sealed] : []),
     ...(late ? [late] : []),
     `Once the hatch closes, the trip runs its full ${String(plan.hours)} hours: there is no coming back early.`,
     ...hints,
@@ -114,15 +118,15 @@ export function RadioPanel({
         onClick={() => setConfirming(true)}
       >
         <Icon name="hatch" size={16} />
-        {game.expedition
-          ? 'Outside…'
-          : blocker !== null && inLockdown(game.tick, content)
-            ? `Sealed until day ${String(lockdownDays(content) + 1)}`
-            : 'Go outside'}
+        {game.expedition ? 'Outside…' : 'Go outside'}
       </button>
       {/* Said in words too: a tooltip never shows on a phone. */}
-      {blocker !== null && !game.expedition && !inLockdown(game.tick, content) && (
-        <p className={styles.hint}>{blocker}</p>
+      {blocker !== null && !game.expedition && <p className={styles.hint}>{blocker}</p>}
+      {blocker === null && inLockdown(game.tick, content) && (
+        <p className={styles.hint}>
+          Lockdown until day {String(lockdownDays(content) + 1)}: going out now means a severe
+          injury or death.
+        </p>
       )}
       {short && <p className={styles.hint}>{short}</p>}
       {confirming && (
