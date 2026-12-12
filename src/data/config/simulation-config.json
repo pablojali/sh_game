@@ -487,7 +487,28 @@
       "lengthDays": 4,
       "findMultiplier": 2.5
     },
-    "chatterEveryDays": 2
+    "chatterEveryDays": 2,
+    "comms": {
+      "cooldownHours": 24,
+      "scanCooldownHours": 6,
+      "replyWindowHours": 24,
+      "answerDelayHours": [1, 4],
+      "chances": {
+        "sos": { "detect": 0.8, "answer": 0.5 },
+        "location": { "detect": 0.75, "answer": 0.6 },
+        "survivors": { "detect": 0.7, "answer": 0.6 },
+        "reply": { "detect": 0.9, "answer": 0.8 }
+      },
+      "unpoweredRange": 0.6,
+      "listening": { "lockdown": 0.5, "open": 0.7, "sweepSoon": 0.85, "sweepNow": 1 },
+      "crowded": { "days": 5, "factor": 0.6 },
+      "maxSos": 3,
+      "rescueWeightPerSos": 0.5,
+      "locatedRescueWeight": 2,
+      "hatchRescue": { "hour": 11, "chance": 0.35, "perSos": 0.1, "max": 0.65 },
+      "scan": { "group": 0.45, "relay": 0.35 },
+      "dropTip": 0.5
+    }
   },
   "thresholds": {
     "lowWaterDays": 5,

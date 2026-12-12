@@ -15,6 +15,7 @@ ESLint blocks React and UI imports here. Model details: [`docs/SIMULATION.md`](.
 | `lockdown.ts`          | The sealed first third of the scenario: no trips outside.                                                                |
 | `ExpeditionEngine.ts`  | Trips outside (forced when food or water runs out, or by choice) and their outcomes.                                     |
 | `RadioEngine.ts`       | Seed-derived rescue sweeps and supply drops, and the evening radio broadcasts that announce them.                        |
+| `RadioComms.ts`        | Player transmissions (SOS, position, survivors, scan, replies): outcome rolls, answers, hatch rescue.                    |
 | `EventEngine.ts`       | Random and state-conditioned events, threshold notices.                                                                  |
 | `EarthquakeEngine.ts`  | Main shock and aftershocks (a `DisasterModule`).                                                                         |
 | `DisasterRegistry.ts`  | Maps a scenario's `disasterType` to its module.                                                                          |

@@ -14,6 +14,7 @@ import type { RescueSign, TripFacts } from '../types/event.types.ts';
 import type { LogDraft } from './log.ts';
 import { hashRandom, type RandomGenerator } from './RandomGenerator.ts';
 import { dropOnDay, rescueSweeps, sweepOnDay } from './RadioEngine.ts';
+import { commsRescueWeight } from './RadioComms.ts';
 import { logTimestamp } from './selectors.ts';
 import { deposit, getCapacities } from './ResourceEngine.ts';
 import { findSalvage, openReliefCrate } from './salvage.ts';
@@ -321,6 +322,8 @@ export function outcomeWeights(
   // Signals left on earlier trips: someone may already be looking for this place.
   const signals = Math.min(draft.trips.signals ?? 0, cfg.signals.maxSignals);
   w.rescued += cfg.signals.rescueWeightPerSignal * signals * share;
+  // Calls on the radio the rescue command heard, and the position if they confirmed it.
+  w.rescued += commsRescueWeight(draft, content) * share;
   // World events the radio may have announced: the survivor meets the rescue team or the crates.
   const dayIndex = Math.floor(draft.tick / 24);
   if (sweepOnDay(draft.seed, dayIndex, content))

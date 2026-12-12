@@ -239,6 +239,9 @@ interface Facts {
   waterOut: boolean;
   radio: RadioKind[];
   hatchOpen: boolean;
+  /** Transmissions the survivor sent, and the answers that came (their sequence numbers). */
+  commsSent: number;
+  commsAnswers: number[];
 }
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -299,6 +302,8 @@ function gather(moments: EventLogEntry[], content: SimulationContent, firstPage:
     waterOut: false,
     radio: [],
     hatchOpen: false,
+    commsSent: 0,
+    commsAnswers: [],
   };
   const add = <T>(to: T[], s: T) => {
     if (!to.includes(s)) to.push(s);
@@ -341,6 +346,9 @@ function gather(moments: EventLogEntry[], content: SimulationContent, firstPage:
     else if (id === 'water-low') f.waterLow = true;
     else if (id === 'water-out') f.waterOut = true;
     else if (id === 'lockdown-over') f.hatchOpen = true;
+    else if (id === 'radio-out') f.commsSent += 1;
+    else if (id === 'radio-answer') f.commsAnswers.push(e.seq);
+    else if (id === 'radio-scan') continue;
     else if (kind) add(f.radio, kind);
     else if (random) {
       const effect = random.effect.type;
@@ -590,6 +598,26 @@ function beats(
   const drop = r.knownDrops.at(-1);
   if (f.radio.includes('drop') && drop)
     beat('drop', 'dropTitle', false, say1('drop', 'drop', 2, { to: dayDate(drop.toDay, content) }));
+  // Talking back: one line for the period at most, the most important contact first.
+  const comms = state.radio.comms;
+  if (comms && (f.commsSent > 0 || f.commsAnswers.length > 0)) {
+    const answered = comms.records.filter(
+      (r) => r.answerSeq !== undefined && f.commsAnswers.includes(r.answerSeq),
+    );
+    if (answered.some((r) => r.action === 'location'))
+      beat('comms', 'commsTitle', false, n('commsLocated'));
+    else if (answered.some((r) => r.group)) beat('comms', 'commsTitle', false, n('commsGroup'));
+    else if (answered.length > 0 || f.commsAnswers.length > 0)
+      beat('comms', 'commsTitle', false, say1('comms', 'commsAnswered', 2));
+    else if (f.commsSent >= 2)
+      out.push({
+        key: 'comms',
+        title: n('commsSilenceTitle'),
+        hard: false,
+        minor: true,
+        text: n('commsSilence'),
+      });
+  }
   if (f.radio.includes('bulletin'))
     out.push({
       key: 'bulletin',
@@ -863,10 +891,12 @@ function lastWords(
       opening: n(`endSurvived${String(pick('end-survived', 2) + 1)}`, { day }),
       closing: join([tally, n('endSurvivedClose')]),
     };
+  // Found at the hatch thanks to the radio, or out in the ruins.
+  const byRadio = draft.events.some((e) => e.eventId === 'radio-rescue');
   if (ending === 'rescued')
     return {
       title: n('endRescuedTitle'),
-      opening: n(`endRescued${String(pick('end-rescued', 2) + 1)}`),
+      opening: n(`endRescued${byRadio ? 'Radio' : ''}${String(pick('end-rescued', 2) + 1)}`),
       closing: join([tally, n('endRescuedClose')]),
     };
   return {

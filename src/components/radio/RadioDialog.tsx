@@ -1,0 +1,288 @@
+import { useEffect, useRef, useState } from 'react';
+import { useGameStore } from '@/app/game/gameContext';
+import { Button } from '@/components/common/Button';
+import { Icon } from '@/components/icons/Icon';
+import {
+  commsOf,
+  listening,
+  logTimestamp,
+  messageKey,
+  replyable,
+  REPLY_KEYS,
+  signalStrength,
+  transmitBlocker,
+  type ListeningPhase,
+  type SignalLevel,
+  type TransmitRequest,
+} from '@/engine';
+import { t } from '@/i18n/i18n';
+import type {
+  CommAction,
+  CommResult,
+  SimulationContent,
+  SimulationState,
+} from '@/types/simulation.types';
+import { COMM_STATUS, radioHistory } from './radioHistory';
+import styles from './RadioDialog.module.css';
+
+const SIGNAL: Record<SignalLevel, string> = {
+  strong: 'comms.signalStrong',
+  fair: 'comms.signalFair',
+  weak: 'comms.signalWeak',
+  none: 'comms.signalNone',
+};
+
+const LISTENING: Record<ListeningPhase, string> = {
+  lockdown: 'comms.listenLockdown',
+  crowded: 'comms.listenCrowded',
+  open: 'comms.listenOpen',
+  sweepSoon: 'comms.listenSweepSoon',
+  sweepNow: 'comms.listenSweepNow',
+};
+
+const ACTIONS: { action: CommAction; label: string; hint: string }[] = [
+  { action: 'sos', label: 'comms.sos', hint: 'comms.sosHint' },
+  { action: 'location', label: 'comms.location', hint: 'comms.locationHint' },
+  { action: 'survivors', label: 'comms.survivors', hint: 'comms.survivorsHint' },
+  { action: 'scan', label: 'comms.scan', hint: 'comms.scanHint' },
+];
+
+/** Tone of a status: good news, still open, or nothing came of it. */
+const STATUS_TONE: Record<CommResult, 'good' | 'warn' | 'muted'> = {
+  answered: 'good',
+  found: 'good',
+  awaiting: 'warn',
+  detected: 'muted',
+  lost: 'muted',
+  nothing: 'muted',
+};
+
+/**
+ * The radio transmitter: predefined calls (SOS, position, survivors, scanning the band) and
+ * answers to the message just heard. Time stands still while it is open.
+ */
+export function RadioDialog({
+  game,
+  content,
+  onClose,
+}: {
+  game: SimulationState;
+  content: SimulationContent;
+  onClose: () => void;
+}) {
+  const store = useGameStore();
+  const [draft, setDraft] = useState<TransmitRequest | null>(null);
+  const [sentFrom, setSentFrom] = useState<number | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    store.holdForRadio();
+    return () => store.releaseRadio();
+  }, [store]);
+
+  useEffect(() => {
+    cardRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const comms = commsOf(game);
+  const signal = signalStrength(game, content);
+  const ears = listening(game, content);
+  const blocked = transmitBlocker(game, content);
+  const incoming = blocked ? null : replyable(game, content);
+  const result = sentFrom === null ? [] : game.events.filter((e) => e.seq >= sentFrom);
+  const history = radioHistory(game);
+
+  const send = (req: TransmitRequest) => {
+    setSentFrom(game.nextEventSeq);
+    setDraft(null);
+    store.transmit(req);
+  };
+
+  return (
+    <div className={styles.backdrop} role="presentation" onClick={onClose}>
+      <div
+        ref={cardRef}
+        className={styles.card}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="radio-title"
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header className={styles.header}>
+          <h2 id="radio-title">
+            <Icon name="radio" size={16} /> {t('comms.title')}
+          </h2>
+          <div className={styles.tags}>
+            <span className={styles.tag} data-tone={signal.level === 'strong' ? 'good' : 'warn'}>
+              <Bars level={signal.level} /> {t(SIGNAL[signal.level])}
+            </span>
+            {!signal.powered && <span className={styles.tag}>{t('comms.crankOnly')}</span>}
+            <span className={styles.tag} data-tone={ears.phase === 'sweepNow' ? 'good' : undefined}>
+              {t(LISTENING[ears.phase])}
+            </span>
+            {comms.located && (
+              <span className={styles.tag} data-tone="good">
+                {t('comms.located')}
+              </span>
+            )}
+            {comms.sosHeard > 0 && (
+              <span className={styles.tag}>{t('comms.sosHeard', { n: comms.sosHeard })}</span>
+            )}
+          </div>
+          <button
+            type="button"
+            className={styles.close}
+            onClick={onClose}
+            aria-label={t('comms.close')}
+            title={t('comms.close')}
+          >
+            <Icon name="close" size={16} />
+          </button>
+        </header>
+
+        <div className={styles.body}>
+          <section className={styles.console}>
+            {blocked && <p className={styles.blocked}>{blocked}</p>}
+
+            {incoming && !draft && (
+              <div className={styles.incoming}>
+                <h3>{t('comms.incoming')}</h3>
+                <blockquote>
+                  <span>{logTimestamp(incoming.entry.tick, content).time}</span>{' '}
+                  {incoming.entry.message}
+                </blockquote>
+                <p className={styles.prompt}>{t('comms.replyPrompt')}</p>
+                <div className={styles.replies}>
+                  {incoming.replies.map((reply) => (
+                    <button
+                      key={reply}
+                      type="button"
+                      className={styles.reply}
+                      onClick={() =>
+                        setDraft({ action: 'reply', reply, replyTo: incoming.entry.seq })
+                      }
+                    >
+                      {t(REPLY_KEYS[reply])}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {draft ? (
+              <div className={styles.compose}>
+                <h3>{t('comms.message')}</h3>
+                <p className={styles.words}>{t(messageKey(draft))}</p>
+                <div className={styles.composeActions}>
+                  <Button variant="ghost" onClick={() => setDraft(null)}>
+                    {t('comms.back')}
+                  </Button>
+                  <Button
+                    data-autofocus
+                    disabled={
+                      transmitBlocker(
+                        game,
+                        content,
+                        draft.action === 'reply' ? undefined : draft.action,
+                      ) !== null
+                    }
+                    onClick={() => send(draft)}
+                  >
+                    <Icon name="radio" size={14} /> {t('comms.send')}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <h3>{t('comms.calls')}</h3>
+                <div className={styles.actions}>
+                  {ACTIONS.map(({ action, label, hint }) => {
+                    const why = transmitBlocker(game, content, action);
+                    return (
+                      <button
+                        key={action}
+                        type="button"
+                        className={styles.action}
+                        disabled={why !== null}
+                        title={why ?? t(hint)}
+                        onClick={() =>
+                          action === 'scan' ? send({ action }) : setDraft({ action })
+                        }
+                      >
+                        <strong>{t(label)}</strong>
+                        {/* Why it cannot be sent, in words: a tooltip never shows on a phone. */}
+                        <span>{why && !blocked ? why : t(hint)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {result.length > 0 && !draft && (
+              <div className={styles.result} aria-live="polite">
+                {result.map((e) => (
+                  <p key={e.seq} data-received={e.radio !== 'outgoing' || undefined}>
+                    {e.message}
+                  </p>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className={styles.history}>
+            <h3>{t('comms.history')}</h3>
+            {history.length === 0 ? (
+              <p className={styles.empty}>{t('comms.historyEmpty')}</p>
+            ) : (
+              <ol>
+                {history.map(({ entry, sent, record }) => (
+                  <li key={entry.seq} data-sent={sent || undefined}>
+                    <div className={styles.meta}>
+                      <span>{sent ? t('comms.sent') : t('comms.received')}</span>
+                      <span>
+                        {logTimestamp(entry.tick, content).date}{' '}
+                        {logTimestamp(entry.tick, content).time}
+                      </span>
+                      {record && (
+                        <span className={styles.status} data-tone={STATUS_TONE[record.result]}>
+                          {t(COMM_STATUS[record.result])}
+                        </span>
+                      )}
+                    </div>
+                    <p>{sent && record ? t(messageKey(record)) : entry.message}</p>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Signal strength as four bars. */
+function Bars({ level }: { level: SignalLevel }) {
+  const lit = { strong: 4, fair: 3, weak: 2, none: 0 }[level];
+  return (
+    <svg viewBox="0 0 16 12" width="14" height="11" aria-hidden="true" className={styles.bars}>
+      {[0, 1, 2, 3].map((i) => (
+        <rect
+          key={i}
+          x={i * 4}
+          y={9 - i * 3}
+          width="3"
+          height={3 + i * 3}
+          data-lit={i < lit || undefined}
+        />
+      ))}
+    </svg>
+  );
+}

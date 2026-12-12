@@ -27,6 +27,7 @@ import {
   voluntaryTripBlocker,
 } from './ExpeditionEngine.ts';
 import { stepRadio } from './RadioEngine.ts';
+import { stepComms, transmit } from './RadioComms.ts';
 import { checkThresholds, rollEvents } from './EventEngine.ts';
 import {
   applyManualCare,
@@ -393,6 +394,8 @@ function simulateHour(draft: SimulationState, content: SimulationContent): void 
   runPowerSystem(draft, content, time, !away, !away && !asleep);
   collectRain(draft, content);
   logs.push(...stepRadio(draft, content, time));
+  // Answers to the survivor's calls (after the broadcast, which keeps its hour).
+  logs.push(...stepComms(draft, content, time));
 
   // 6. Meals and drinking (spread over waking hours, only at home).
   const meals = config.schedule.mealHours;
@@ -576,6 +579,7 @@ export function replay(
       );
     for (let i = 0; i < (record?.useMedical ?? 0); i++) state = takeMedicalUnit(state, content);
     if (record?.tripBonus) state = claimTripBonus(state);
+    for (const sent of record?.transmit ?? []) state = transmit(state, content, sent);
     const next = byTick.keys();
     // Advance until the next recorded decision (or the target tick) in one batch.
     let stop = untilTick;

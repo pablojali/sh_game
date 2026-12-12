@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  commsOf,
   defaultPlan,
   dropOnDay,
   goOutsideBlocker,
@@ -9,6 +10,7 @@ import {
   logTimestamp,
   radioWorks,
   sweepOnDay,
+  transmitBlocker,
 } from '@/engine';
 import type {
   DayWindow,
@@ -17,6 +19,8 @@ import type {
   TripPlan,
 } from '@/types/simulation.types';
 import { TripPlanner } from '@/components/trip/TripPlanner';
+import { RadioDialog } from '@/components/radio/RadioDialog';
+import { COMM_STATUS } from '@/components/radio/radioHistory';
 import { useGameStore } from '@/app/game/gameContext';
 import { Panel } from '@/components/common/Panel';
 import { Icon } from '@/components/icons/Icon';
@@ -66,10 +70,16 @@ export function RadioPanel({
   const store = useGameStore();
   const t = useT();
   const [confirming, setConfirming] = useState(false);
+  const [transmitting, setTransmitting] = useState(false);
   const [plan, setPlan] = useState<TripPlan>(() => defaultPlan(content));
   const radio = game.shelter.equipment.radio;
   const day = Math.floor(game.tick / 24);
-  const lastMessage = [...game.events].reverse().find((e) => e.category === 'radio');
+  // The last thing heard (the player's own calls are in the transmitter's log).
+  const lastMessage = [...game.events]
+    .reverse()
+    .find((e) => e.category === 'radio' && e.radio !== 'outgoing');
+  const lastCall = commsOf(game).records.at(-1);
+  const cannotTransmit = transmitBlocker(game, content);
   const sweep = game.radio.knownSweeps.find((w) => w.toDay >= day);
   const drop = game.radio.knownDrops.find((w) => w.toDay >= day);
   const blocker = goOutsideBlocker(game, content);
@@ -108,6 +118,21 @@ export function RadioPanel({
           ) : (
             <p className={styles.hint}>{t('radio.static')}</p>
           )}
+          <button
+            type="button"
+            className={styles.outside}
+            disabled={cannotTransmit !== null}
+            title={cannotTransmit ?? t('comms.title')}
+            onClick={() => setTransmitting(true)}
+          >
+            <Icon name="radio" size={16} />
+            {t('comms.transmit')}
+          </button>
+          {lastCall && (
+            <p className={styles.hint}>
+              {t('comms.last', { status: t(COMM_STATUS[lastCall.result]) })}
+            </p>
+          )}
         </>
       ) : (
         <p className={styles.hint}>{t('radio.noRadio')}</p>
@@ -126,6 +151,9 @@ export function RadioPanel({
       {blocker !== null && !game.expedition && <p className={styles.hint}>{blocker}</p>}
       {blocker === null && inLockdown(game.tick, content) && (
         <p className={styles.hint}>{t('radio.lockdownHint', { day: lockdownDays(content) + 1 })}</p>
+      )}
+      {transmitting && (
+        <RadioDialog game={game} content={content} onClose={() => setTransmitting(false)} />
       )}
       {confirming && (
         <StoryDialog

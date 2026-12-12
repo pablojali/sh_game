@@ -17,7 +17,9 @@
     "rescuedTitle": "Rescued!",
     "rescued": "A rescue convoy spotted your signal fire. You are evacuated to a camp beyond the quake zone. You made it.",
     "lostTitle": "Lost in the ruins",
-    "lost": "An aftershock brought a wall down while you searched. You never made it back."
+    "lost": "An aftershock brought a wall down while you searched. You never made it back.",
+    "radioRescueTitle": "Rescued at the hatch!",
+    "radioRescue": "Boots on the rubble, a knock on the hatch: Search and Rescue followed the position you gave on the radio. Daniel's team pulls you out into the daylight. You made it."
   },
   "narrative": {
     "quakeTitle": "The ground opened",

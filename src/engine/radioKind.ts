@@ -11,6 +11,9 @@ export const RADIO_KIND_KEYS: Record<Exclude<RadioKind, 'chatter'>, string> = {
   sweepToday: 'log.radioKindSweepToday',
   drop: 'log.radioKindDrop',
   lockdown: 'log.radioKindLockdown',
+  outgoing: 'log.radioKindOutgoing',
+  answer: 'log.radioKindAnswer',
+  scan: 'log.radioKindScan',
 };
 
 /** English titles of older saves' broadcasts. */

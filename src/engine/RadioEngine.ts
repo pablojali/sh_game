@@ -89,12 +89,17 @@ export function radioWorks(state: SimulationState): boolean {
   return isOperational(state.shelter.equipment.radio);
 }
 
-function pickText(list: readonly string[], seed: number, ...labels: (string | number)[]): string {
+export function pickText(
+  list: readonly string[],
+  seed: number,
+  ...labels: (string | number)[]
+): string {
   if (list.length === 0) return '';
   return list[Math.floor(hashRandom(seed, ...labels) * list.length)] ?? list[0] ?? '';
 }
 
-function dateLabel(day: number, content: SimulationContent): string {
+/** A survival day as the radio says it ("Oct 23"). */
+export function dateLabel(day: number, content: SimulationContent): string {
   const t = getTimeInfo(day * 24, content.scenario);
   return calendarDate(t.year, t.month, t.day, 'short');
 }

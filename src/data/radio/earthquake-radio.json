@@ -196,5 +196,79 @@
     "chatter": "anchor",
     "personal": "anchor",
     "rescue": "rescue"
+  },
+  "comms": {
+    "answers": {
+      "sos": [
+        "Shelter, this is Search and Rescue. We hear you. Teams are stretched thin, but your call is logged. Keep the radio on. Over.",
+        "Copy your mayday. You're on the list. Conserve water, stay put, and call again tomorrow. Over."
+      ],
+      "sosLockdown": [
+        "We hear you, shelter. Nobody can go in while the aftershocks continue. Stay inside and ration what you have. Your call is logged. Over.",
+        "Copy. The city is closed: no teams until the lockdown lifts. Hold on down there. Over."
+      ],
+      "location": [
+        "Position received and marked. When the teams sweep your district, they will come to your hatch. Keep it clear. Over.",
+        "We have your position. You're on the sweep map now. Listen for us. Over."
+      ],
+      "survivors": [
+        "There's a group sheltering in the school gym, maybe thirty people. Others on the north side, we can't confirm how many. Over.",
+        "Reports of survivors in cellars near the river. Nothing confirmed. Too many buildings, not enough eyes. Over.",
+        "We pulled people out of the railway yard tunnels. Beyond that, we honestly don't know. Over."
+      ],
+      "survivorsDrop": [
+        "Survivors near {place} say crates came down there. If you can reach it, go soon. Over."
+      ],
+      "alive": [
+        "Copy, alive and needing help. Your call is logged with the teams. Stay by the radio. Over.",
+        "Heard you. Hold on. We will reach your district. Over."
+      ],
+      "safe": ["Good to hear. Stay put and keep checking in. Others need us more right now. Over."],
+      "medical": [
+        "We can't bring medicine to every door. Listen for supply drops on this channel: they carry first-aid kits. Over.",
+        "No medical teams free. Keep wounds clean and dry; we'll announce the next drop. Over."
+      ],
+      "moving": [
+        "Negative. Do not move at night, and do not cross the collapsed districts. Wait for the announced windows. Over.",
+        "If you must move, go in daylight and tell us first. Over."
+      ],
+      "groupAlive": [
+        "{group}: We hear you! We'll pass your call on to the rescue teams every time we reach them. Hang in there."
+      ],
+      "groupSafe": ["{group}: Glad you're okay. We check this frequency every evening. Stay safe."],
+      "groupMedical": [
+        "{group}: We don't have much, but we left a first-aid kit at your hatch. Wait until we're gone before you open."
+      ],
+      "groupSurvivors": [
+        "{group}: There are more of us than you'd think. People in the metro, in basements on Elm Street. Nobody's alone down here.",
+        "{group}: We heard a family calling from the old cinema yesterday. We haven't heard them since."
+      ],
+      "groupMoving": [
+        "{group}: Don't. The streets shift with every aftershock. If you go, go at first light."
+      ]
+    },
+    "groups": [
+      {
+        "id": "school",
+        "name": "The school group",
+        "text": "…this is the school gym. Thirty-two of us, some hurt. Is anyone out there? Over."
+      },
+      {
+        "id": "metro",
+        "name": "The metro platform",
+        "text": "Metro station, platform two. We have water but no light. Anyone listening, please answer."
+      },
+      {
+        "id": "bakery",
+        "name": "The bakery cellar",
+        "text": "Elm Street, the bakery cellar. Three of us and a dog. We're okay. Anyone? Over."
+      }
+    ],
+    "relaySweep": [
+      "…automatic relay. Search and Rescue sweep scheduled for your district from {from} to {to}. Signal from the surface. Repeating…"
+    ],
+    "relayRepeat": [
+      "…automatic relay. Stay inside. Ration water. Await further instructions on the evening broadcast. Repeating…"
+    ]
   }
 }

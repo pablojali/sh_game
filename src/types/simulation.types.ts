@@ -48,6 +48,15 @@ export interface DecisionRecord {
   tripBonus?: boolean;
   /** The player cranked the lantern at this tick. */
   crankLantern?: boolean;
+  /** Radio messages the player sent at this tick, in order. */
+  transmit?: TransmitRecord[];
+}
+
+/** A message sent on the radio, as the decision history keeps it (see engine/RadioComms.ts). */
+export interface TransmitRecord {
+  action: CommAction | 'reply';
+  reply?: CommReply;
+  replyTo?: number;
 }
 
 /** `rescued` counts as a win: the survivor was evacuated before the year was over. */
@@ -68,6 +77,79 @@ export interface RadioState {
   messagesHeard: number;
   /** Situation reports read so far (their position in the scenario's list). Absent in old saves. */
   reportsHeard?: number;
+  /** What the survivor has sent and what came of it. Absent in saves from before transmitting. */
+  comms?: CommsState;
+}
+
+/** Transmissions the survivor can start (see engine/RadioComms.ts). */
+export type CommAction = 'sos' | 'location' | 'survivors' | 'scan';
+
+/** Predefined answers to an incoming transmission. */
+export type CommReply = 'alive' | 'safe' | 'medical' | 'survivors' | 'moving';
+
+/**
+ * What came of a transmission: nobody picked it up (`lost`), someone did but said nothing
+ * (`detected`), an answer is on its way (`awaiting`) or arrived (`answered`). Scans: `found`
+ * something on the air, or `nothing`.
+ */
+export type CommResult = 'lost' | 'detected' | 'awaiting' | 'answered' | 'found' | 'nothing';
+
+/** Who an answer comes from and what it is about (its words are picked when it arrives). */
+export type CommTopic =
+  | 'sos'
+  | 'sosLockdown'
+  | 'location'
+  | 'survivors'
+  | 'survivorsDrop'
+  | 'alive'
+  | 'safe'
+  | 'medical'
+  | 'moving'
+  | 'groupAlive'
+  | 'groupSafe'
+  | 'groupMedical'
+  | 'groupSurvivors'
+  | 'groupMoving';
+
+export interface CommRecord {
+  /** Stable id: the tick and what was sent. */
+  id: string;
+  tick: number;
+  action: CommAction | 'reply';
+  reply?: CommReply;
+  /** Sequence number of the incoming message answered. */
+  replyTo?: number;
+  /** Replies to a group of survivors: which group. */
+  group?: string;
+  result: CommResult;
+  /** Sequence number of the log entry with the answer, once it came. */
+  answerSeq?: number;
+}
+
+/** An answer on its way: it comes on the air at `dueTick` (if the survivor is home to hear it). */
+export interface PendingAnswer {
+  recordId: string;
+  dueTick: number;
+  topic: CommTopic;
+  /** Answers from a group of survivors: which group. */
+  group?: string;
+}
+
+export interface CommsState {
+  /** The latest transmissions, oldest first (the last 40). */
+  records: CommRecord[];
+  pending: PendingAnswer[];
+  /** Distress calls the rescue command picked up (capped): rescue teams look for this place. */
+  sosHeard: number;
+  /** The rescue command confirmed the shelter's position. */
+  located: boolean;
+  /** Groups of survivors found by scanning, and those the survivor talked to. */
+  groups: string[];
+  contacted: string[];
+  /** Groups that promised to leave a medical kit at the hatch (each only once). */
+  gifts: string[];
+  /** Incoming messages already answered (their sequence numbers). */
+  repliedTo: number[];
 }
 
 /** What the player chose before a trip: how long, and what for. */
@@ -272,6 +354,30 @@ export interface RadioScript {
   forecastRain: string[];
   forecastDry: string[];
   voices: RadioVoices;
+  /** Answers to the survivor's transmissions (absent: generic answers). */
+  comms?: CommsScript;
+}
+
+/** A group of survivors that can be found by scanning the frequencies. */
+export interface RadioGroup {
+  id: string;
+  /** How they call themselves on the air ("the school group"). */
+  name: string;
+  /** What is heard when they are found. */
+  text: string;
+}
+
+/**
+ * The scenario's answers to the survivor's calls, by topic. `{place}`, `{from}`, `{to}` and
+ * `{group}` are filled in by the engine.
+ */
+export interface CommsScript {
+  answers: Partial<Record<CommTopic, string[]>>;
+  groups: RadioGroup[];
+  /** An automatic relay heard while scanning that repeats the next sweep's dates. */
+  relaySweep: string[];
+  /** Nothing new on the relay. */
+  relayRepeat: string[];
 }
 
 /** Result of advancing the simulation. */
