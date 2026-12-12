@@ -186,7 +186,7 @@ describe('GameStore event pauses', () => {
       const store = setup().open();
       await store.init();
       store.startNewGame(7, []);
-      store.setSpeed('fast');
+      store.setSpeed('normal');
       for (let i = 0; i < 60 && !store.getSnapshot().pauseReason; i++) {
         if (store.getSnapshot().journal) store.closeJournal();
         store.stepDay();
@@ -196,7 +196,7 @@ describe('GameStore event pauses', () => {
       vi.advanceTimersByTime(6900);
       expect(store.getSnapshot().playback.speed).toBe('paused');
       vi.advanceTimersByTime(200);
-      expect(store.getSnapshot().playback.speed).toBe('fast');
+      expect(store.getSnapshot().playback.speed).toBe('normal');
       expect(store.getSnapshot().pauseReason).toBeNull();
     } finally {
       vi.useRealTimers();
