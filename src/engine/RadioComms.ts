@@ -1,10 +1,11 @@
 import type { EventLogEntry } from '../types/event.types.ts';
-import type { CommsConfig } from '../types/config.types.ts';
 import type {
   CommAction,
   CommRecord,
+  CommUnderstood,
   CommReply,
   CommsScript,
+  DayWindow,
   CommsState,
   CommTopic,
   PendingAnswer,
@@ -13,7 +14,6 @@ import type {
   TransmitRecord,
 } from '../types/simulation.types.ts';
 import type { SpeakerId } from '../types/story.types.ts';
-import { efficiency } from './equipment.ts';
 import { appendLog, type LogDraft } from './log.ts';
 import { inLockdown } from './lockdown.ts';
 import { clamp01 } from './math.ts';
@@ -25,6 +25,16 @@ import {
   supplyDrops,
   sweepOnDay,
 } from './RadioEngine.ts';
+import {
+  airConditions,
+  audible,
+  commsConfig,
+  heardText,
+  interferenceConfig,
+  receive,
+  understanding,
+  understood,
+} from './interference.ts';
 import { hashRandom } from './RandomGenerator.ts';
 import { RADIO_KIND_KEYS } from './radioKind.ts';
 import { say, tell } from './text.ts';
@@ -54,33 +64,9 @@ import type { TimeInfo } from './TimeEngine.ts';
  * schedule).
  */
 
-export const COMMS_DEFAULTS: CommsConfig = {
-  cooldownHours: 24,
-  scanCooldownHours: 6,
-  replyWindowHours: 24,
-  answerDelayHours: [1, 4],
-  chances: {
-    sos: { detect: 0.8, answer: 0.5 },
-    location: { detect: 0.75, answer: 0.6 },
-    survivors: { detect: 0.7, answer: 0.6 },
-    reply: { detect: 0.9, answer: 0.8 },
-  },
-  unpoweredRange: 0.6,
-  listening: { lockdown: 0.5, open: 0.7, sweepSoon: 0.85, sweepNow: 1 },
-  crowded: { days: 5, factor: 0.6 },
-  maxSos: 3,
-  rescueWeightPerSos: 0.5,
-  locatedRescueWeight: 2,
-  hatchRescue: { hour: 11, chance: 0.35, perSos: 0.1, max: 0.65 },
-  scan: { group: 0.45, relay: 0.35 },
-  dropTip: 0.5,
-};
+export { COMMS_DEFAULTS, commsConfig } from './interference.ts';
 
 const RECORDS_KEPT = 40;
-
-export function commsConfig(content: SimulationContent): CommsConfig {
-  return content.config.radio.comms ?? COMMS_DEFAULTS;
-}
 
 /** The game's transmissions so far (an empty record for saves from before transmitting). */
 export function commsOf(state: SimulationState): CommsState {
@@ -105,15 +91,6 @@ const scriptOf = (content: SimulationContent): CommsScript => content.radio.comm
 // The conditions
 // ---------------------------------------------------------------------------------------------
 
-/** Some power in the shelter: stored in the battery, from the sun or the generator. */
-function hasPower(state: SimulationState): boolean {
-  return (
-    state.resources.batteryWh > 0 ||
-    state.shelter.power.solarW > 0 ||
-    state.shelter.generatorRunning
-  );
-}
-
 export type SignalLevel = 'strong' | 'fair' | 'weak' | 'none';
 
 /** How far a call carries: 0 (silent) to 1, from the radio's condition and the power. */
@@ -121,11 +98,7 @@ export function signalStrength(
   state: SimulationState,
   content: SimulationContent,
 ): { value: number; level: SignalLevel; powered: boolean } {
-  const powered = hasPower(state);
-  const value = radioWorks(state)
-    ? efficiency(state.shelter.equipment.radio, content) *
-      (powered ? 1 : commsConfig(content).unpoweredRange)
-    : 0;
+  const { value, powered } = airConditions(state, content);
   const level = value <= 0 ? 'none' : value >= 0.8 ? 'strong' : value >= 0.5 ? 'fair' : 'weak';
   return { value, level, powered };
 }
@@ -227,7 +200,7 @@ export function replyable(
   for (let i = state.events.length - 1; i >= 0; i--) {
     const e = state.events[i];
     if (!e || e.tick < state.tick - cfg.replyWindowHours) break;
-    const replies = repliesFor(e);
+    const replies = audible(e.reception) ? repliesFor(e) : [];
     if (replies.length > 0) return answered.has(e.seq) ? null : { entry: e, replies };
   }
   return null;
@@ -329,11 +302,15 @@ export function transmit(
     let answer = chance.answer * listen;
     if (req.action === 'sos' && comms.sosHeard >= cfg.maxSos) answer *= 0.5;
     const detected = roll(draft, id, 'detect') < clamp01(chance.detect * signal * listen);
-    const answered = detected && roll(draft, id, 'answer') < clamp01(answer);
-    // Picked up: the rescue command (or the group, who relays it) knows someone is down here.
+    // Picked up is not understood: through the static they may catch all of it, part of it, or
+    // nothing. Only what they understood counts (no rescue from a garbled mayday).
+    const got: CommUnderstood | null = detected ? understanding(draft, content, id) : null;
+    if (got) record.understood = got;
+    const answered = got !== null && got !== 'none' && roll(draft, id, 'answer') < clamp01(answer);
+    // Understood: the rescue command (or the group, who relays it) knows someone is down here.
     const distress =
       req.action === 'sos' || req.action === 'location' || (isReply && req.reply === 'alive');
-    if (detected && distress && !(req.action === 'location' && answered) && !group)
+    if (got === 'full' && distress && !(req.action === 'location' && answered) && !group)
       comms.sosHeard = Math.min(cfg.maxSos, comms.sosHeard + 1);
     if (answered) {
       record.result = 'awaiting';
@@ -342,23 +319,26 @@ export function transmit(
       const pending: PendingAnswer = {
         recordId: id,
         dueTick: draft.tick + delay,
-        topic: topicFor(draft, content, req, group, id),
+        topic: got === 'full' ? topicFor(draft, content, req, group, id) : partialTopic(req),
       };
       if (group) pending.group = group;
       comms.pending = [...comms.pending, pending];
-    } else record.result = detected ? 'detected' : 'lost';
-    logs.push(
-      outgoing(
-        req,
-        say(
-          answered
-            ? 'log.commsResultAwaiting'
-            : detected
-              ? 'log.commsResultDetected'
-              : 'log.commsResultLost',
-        ),
-      ),
-    );
+    } else
+      record.result = !got
+        ? 'lost'
+        : got === 'none'
+          ? 'garbled'
+          : got === 'partial'
+            ? 'partial'
+            : 'detected';
+    const words: Record<string, string> = {
+      lost: 'log.commsResultLost',
+      garbled: 'log.commsResultGarbled',
+      partial: 'log.commsResultPartial',
+      detected: 'log.commsResultDetected',
+      awaiting: got === 'partial' ? 'log.commsResultPartial' : 'log.commsResultAwaiting',
+    };
+    logs.push(outgoing(req, say(words[record.result] ?? 'log.commsResultLost')));
   }
 
   comms.records = [...comms.records, record].slice(-RECORDS_KEPT);
@@ -408,6 +388,13 @@ function topicFor(
     : 'survivors';
 }
 
+/** The answer to a call understood only in part: they ask for it again (no information got through). */
+function partialTopic(req: TransmitRequest): CommTopic {
+  if (req.action === 'sos') return 'sosPartial';
+  if (req.action === 'location') return 'locationPartial';
+  return 'sayAgain';
+}
+
 /** Turning the dial: a group of survivors, the emergency relay, or only static. */
 function scan(
   draft: SimulationState,
@@ -423,11 +410,20 @@ function scan(
   const unheard = script.groups.filter((g) => !comms.groups.includes(g.id));
   const groupOdds = unheard.length > 0 ? cfg.scan.group * signal : 0;
   const relayOdds = cfg.scan.relay * signal;
-  const found = (draft: LogDraft): LogDraft[] => {
+  // Something is out there: how much of it comes through the static (lost: missed it).
+  const rx = r < groupOdds + relayOdds ? receive(draft, content, 'scan', id) : 'lost';
+  if (rx === 'unintelligible') {
+    record.result = 'garbled';
+    return [outgoing({ action: 'scan' }, say('log.commsResultScanGarbled'))];
+  }
+  const found = (entry: LogDraft): LogDraft[] => {
     record.result = 'found';
-    return [outgoing({ action: 'scan' }, say('log.commsResultFound')), draft];
+    if (rx !== 'clear') entry.reception = rx;
+    return [outgoing({ action: 'scan' }, say('log.commsResultFound')), entry];
   };
-  if (r < groupOdds) {
+  const heard = (template: string, fills: Record<string, string> = {}) =>
+    heardText(rx, template, fills, draft.seed, 'scan', id);
+  if (rx !== 'lost' && r < groupOdds) {
     const group = unheard[Math.floor(roll(draft, id, 'which') * unheard.length)] ?? unheard[0];
     if (group) {
       comms.groups = [...comms.groups, group.id];
@@ -436,26 +432,29 @@ function scan(
         title: say('log.radioTitle', { what: say(RADIO_KIND_KEYS.scan) }),
         radio: 'scan',
         radioGroup: group.id,
-        message: group.text,
+        message: heard(group.text),
         severity: 'info',
         category: 'radio',
         origin: 'player',
       });
     }
   }
-  if (r < groupOdds + relayOdds) {
-    // The automatic emergency relay repeats the schedule: the next sweep, if one is coming.
+  if (rx !== 'lost' && r < groupOdds + relayOdds) {
+    // The automatic emergency relay repeats the schedule: the next sweep, if one is coming. The
+    // dates are only learned if they come through (the relay can be found again).
     const day = Math.floor(draft.tick / 24);
     const next = rescueSweeps(draft.seed, content).find((w) => w.toDay >= day);
+    const open = next && !inLockdown(draft.tick, content);
     const known = next && draft.radio.knownSweeps.some((w) => w.fromDay === next.fromDay);
-    if (next && !known && !inLockdown(draft.tick, content))
+    if (open && next && !known && understood(rx))
       draft.radio.knownSweeps = [...draft.radio.knownSweeps, next];
     const text =
-      next && !inLockdown(draft.tick, content)
-        ? pickText(script.relaySweep, draft.seed, 'relay', id)
-            .replace('{from}', dateLabel(next.fromDay, content))
-            .replace('{to}', dateLabel(next.toDay, content))
-        : pickText(script.relayRepeat, draft.seed, 'relay-repeat', id);
+      open && next
+        ? heard(pickText(script.relaySweep, draft.seed, 'relay', id), {
+            from: dateLabel(next.fromDay, content),
+            to: dateLabel(next.toDay, content),
+          })
+        : heard(pickText(script.relayRepeat, draft.seed, 'relay-repeat', id));
     if (text)
       return found({
         eventId: 'radio-scan',
@@ -487,32 +486,41 @@ const RESCUE_TOPICS = new Set<CommTopic>([
   'survivorsDrop',
 ]);
 
-function answerText(draft: SimulationState, content: SimulationContent, p: PendingAnswer): string {
+/**
+ * The words of an answer, before interference: a template and the facts it carries (`{place}` of
+ * a supply drop, `{group}`), and the drop it reveals, if any.
+ */
+function answerWords(
+  draft: SimulationState,
+  content: SimulationContent,
+  p: PendingAnswer,
+): { template: string; fills: Record<string, string>; drop: DayWindow | null } {
   const script = scriptOf(content);
-  const list = script.answers[p.topic] ?? [];
-  let text = pickText(list, draft.seed, 'answer', p.recordId) || say('log.commsAnswerGeneric');
+  const pick = (topic: CommTopic) =>
+    pickText(script.answers[topic] ?? [], draft.seed, 'answer', p.recordId) ||
+    say('log.commsAnswerGeneric');
+  const group = script.groups.find((g) => g.id === p.group);
+  const fills: Record<string, string> = { group: group?.name ?? '' };
   if (p.topic === 'survivorsDrop') {
     const drop = unknownDrop(draft, content);
     if (drop) {
-      draft.radio.knownDrops = [...draft.radio.knownDrops, drop];
-      text = text.replace(
-        '{place}',
-        pickText(content.radio.places, draft.seed, 'drop-place', drop.fromDay),
-      );
-    } else {
-      text =
-        pickText(script.answers.survivors ?? [], draft.seed, 'answer', p.recordId) ||
-        say('log.commsAnswerGeneric');
+      fills.place = pickText(content.radio.places, draft.seed, 'drop-place', drop.fromDay);
+      return { template: pick('survivorsDrop'), fills, drop };
     }
+    return { template: pick('survivors'), fills, drop: null };
   }
-  const group = script.groups.find((g) => g.id === p.group);
-  return text.replace('{group}', group?.name ?? '');
+  return { template: pick(p.topic), fills, drop: null };
 }
 
 /**
  * Every hour: answers that are due come on the air (if the survivor is home and the radio works,
  * and never at the broadcast hour), and during a sweep, with the position known, a team may come
  * to the hatch. Runs after the evening broadcast. Mutates the draft.
+ *
+ * An answer comes through the static like any message. Lost entirely, it is sent again a little
+ * later (a few times). What the other side does about a call (the position, a kit at the hatch)
+ * rests on what *they* understood; what the survivor learns from the answer (a drop's place) only
+ * counts if it was heard.
  */
 export function stepComms(
   draft: SimulationState,
@@ -522,6 +530,7 @@ export function stepComms(
   const comms = draft.radio.comms;
   if (!comms) return [];
   const cfg = commsConfig(content);
+  const ic = interferenceConfig(content);
   const logs: LogDraft[] = [];
   const canHear =
     !draft.expedition && radioWorks(draft) && time.hourOfDay !== content.config.radio.broadcastHour;
@@ -529,10 +538,22 @@ export function stepComms(
     const due = comms.pending.filter((p) => p.dueTick <= draft.tick);
     comms.pending = comms.pending.filter((p) => p.dueTick > draft.tick);
     for (const p of due) {
-      const message = answerText(draft, content, p);
-      const speaker: SpeakerId | undefined = RESCUE_TOPICS.has(p.topic)
-        ? content.radio.voices.rescue
-        : undefined;
+      const tries = p.retries ?? 0;
+      let rx = receive(draft, content, 'answer', p.recordId, tries);
+      if (rx === 'lost' && tries < ic.answerRetries) {
+        comms.pending = [
+          ...comms.pending,
+          { ...p, dueTick: draft.tick + ic.retryHours, retries: tries + 1 },
+        ];
+        continue;
+      }
+      if (rx === 'lost') rx = 'unintelligible';
+      const words = answerWords(draft, content, p);
+      if (words.drop && understood(rx))
+        draft.radio.knownDrops = [...draft.radio.knownDrops, words.drop];
+      const message = heardText(rx, words.template, words.fills, draft.seed, 'answer', p.recordId);
+      const speaker: SpeakerId | undefined =
+        RESCUE_TOPICS.has(p.topic) && audible(rx) ? content.radio.voices.rescue : undefined;
       if (p.topic === 'location') comms.located = true;
       if (p.group && !comms.contacted.includes(p.group))
         comms.contacted = [...comms.contacted, p.group];
@@ -551,11 +572,12 @@ export function stepComms(
         title: say('log.radioTitle', { what: say(RADIO_KIND_KEYS.answer) }),
         radio: 'answer',
         message,
-        severity: 'warning',
+        severity: audible(rx) ? 'warning' : 'info',
         category: 'radio',
         origin: 'consequence',
       };
       if (speaker) entry.speaker = speaker;
+      if (rx !== 'clear') entry.reception = rx;
       logs.push(entry);
     }
   }

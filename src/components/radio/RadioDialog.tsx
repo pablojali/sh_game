@@ -3,16 +3,16 @@ import { useGameStore } from '@/app/game/gameContext';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/icons/Icon';
 import {
+  airConditions,
   commsOf,
   listening,
   logTimestamp,
   messageKey,
   replyable,
   REPLY_KEYS,
-  signalStrength,
   transmitBlocker,
   type ListeningPhase,
-  type SignalLevel,
+  type SignalQuality,
   type TransmitRequest,
 } from '@/engine';
 import { t } from '@/i18n/i18n';
@@ -22,14 +22,15 @@ import type {
   SimulationContent,
   SimulationState,
 } from '@/types/simulation.types';
-import { COMM_STATUS, radioHistory } from './radioHistory';
+import { COMM_STATUS, RECEPTION, radioHistory, recordStatus } from './radioHistory';
 import styles from './RadioDialog.module.css';
 
-const SIGNAL: Record<SignalLevel, string> = {
-  strong: 'comms.signalStrong',
-  fair: 'comms.signalFair',
-  weak: 'comms.signalWeak',
-  none: 'comms.signalNone',
+const SIGNAL: Record<SignalQuality, string> = {
+  clear: 'comms.qualityClear',
+  weak: 'comms.qualityWeak',
+  veryWeak: 'comms.qualityVeryWeak',
+  interference: 'comms.qualityInterference',
+  lost: 'comms.qualityLost',
 };
 
 const LISTENING: Record<ListeningPhase, string> = {
@@ -55,6 +56,8 @@ const STATUS_TONE: Record<CommResult, 'good' | 'warn' | 'muted'> = {
   detected: 'muted',
   lost: 'muted',
   nothing: 'muted',
+  partial: 'warn',
+  garbled: 'muted',
 };
 
 /**
@@ -90,7 +93,7 @@ export function RadioDialog({
   }, [onClose]);
 
   const comms = commsOf(game);
-  const signal = signalStrength(game, content);
+  const signal = airConditions(game, content);
   const ears = listening(game, content);
   const blocked = transmitBlocker(game, content);
   const incoming = blocked ? null : replyable(game, content);
@@ -119,8 +122,13 @@ export function RadioDialog({
             <Icon name="radio" size={16} /> {t('comms.title')}
           </h2>
           <div className={styles.tags}>
-            <span className={styles.tag} data-tone={signal.level === 'strong' ? 'good' : 'warn'}>
-              <Bars level={signal.level} /> {t(SIGNAL[signal.level])}
+            <span
+              className={styles.tag}
+              data-tone={
+                signal.quality === 'clear' ? 'good' : signal.quality === 'lost' ? 'danger' : 'warn'
+              }
+            >
+              <Bars quality={signal.quality} /> {t(SIGNAL[signal.quality])}
             </span>
             {!signal.powered && <span className={styles.tag}>{t('comms.crankOnly')}</span>}
             <span className={styles.tag} data-tone={ears.phase === 'sweepNow' ? 'good' : undefined}>
@@ -152,11 +160,22 @@ export function RadioDialog({
 
             {incoming && !draft && (
               <div className={styles.incoming}>
-                <h3>{t('comms.incoming')}</h3>
-                <blockquote>
+                <h3>
+                  {t('comms.incoming')}
+                  {incoming.entry.reception && incoming.entry.reception !== 'clear' && (
+                    <span className={styles.rx} data-reception={incoming.entry.reception}>
+                      {t(RECEPTION[incoming.entry.reception])}
+                    </span>
+                  )}
+                </h3>
+                <blockquote data-reception={incoming.entry.reception}>
                   <span>{logTimestamp(incoming.entry.tick, content).time}</span>{' '}
                   {incoming.entry.message}
                 </blockquote>
+                {/* Something is missing: the player may answer anyway, scan again or wait. */}
+                {incoming.entry.reception && incoming.entry.reception !== 'clear' && (
+                  <p className={styles.missing}>{t('comms.rxMissing')}</p>
+                )}
                 <p className={styles.prompt}>{t('comms.replyPrompt')}</p>
                 <div className={styles.replies}>
                   {incoming.replies.map((reply) => (
@@ -251,12 +270,22 @@ export function RadioDialog({
                         {logTimestamp(entry.tick, content).time}
                       </span>
                       {record && (
-                        <span className={styles.status} data-tone={STATUS_TONE[record.result]}>
-                          {t(COMM_STATUS[record.result])}
+                        <span
+                          className={styles.status}
+                          data-tone={STATUS_TONE[recordStatus(record)]}
+                        >
+                          {t(COMM_STATUS[recordStatus(record)])}
+                        </span>
+                      )}
+                      {!sent && entry.reception && entry.reception !== 'clear' && (
+                        <span className={styles.rx} data-reception={entry.reception}>
+                          {t(RECEPTION[entry.reception])}
                         </span>
                       )}
                     </div>
-                    <p>{sent && record ? t(messageKey(record)) : entry.message}</p>
+                    <p data-reception={sent ? undefined : entry.reception}>
+                      {sent && record ? t(messageKey(record)) : entry.message}
+                    </p>
                   </li>
                 ))}
               </ol>
@@ -268,9 +297,9 @@ export function RadioDialog({
   );
 }
 
-/** Signal strength as four bars. */
-function Bars({ level }: { level: SignalLevel }) {
-  const lit = { strong: 4, fair: 3, weak: 2, none: 0 }[level];
+/** Signal quality as four bars. */
+function Bars({ quality }: { quality: SignalQuality }) {
+  const lit = { clear: 4, weak: 3, interference: 2, veryWeak: 1, lost: 0 }[quality];
   return (
     <svg viewBox="0 0 16 12" width="14" height="11" aria-hidden="true" className={styles.bars}>
       {[0, 1, 2, 3].map((i) => (

@@ -88,6 +88,11 @@
   border-color: var(--color-accent-muted);
 }
 
+.tag[data-tone='danger'] {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
 .bars rect {
   fill: var(--color-border-strong);
 }
@@ -205,6 +210,44 @@
   color: var(--color-good);
   border-color: var(--color-good);
   outline: none;
+}
+
+/* Interference: what came through, and what is missing. */
+.rx {
+  margin-left: var(--space-2);
+  padding: 0 var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  border: 1px dashed var(--color-accent-muted);
+  border-radius: var(--radius-sm);
+}
+
+.rx[data-reception='unintelligible'],
+.rx[data-reception='lost'] {
+  color: var(--color-text-faint);
+  border-color: var(--color-border-strong);
+}
+
+.incoming blockquote[data-reception='partial'],
+.incoming blockquote[data-reception='garbled'] {
+  border-left-style: dashed;
+  border-left-color: var(--color-accent-muted);
+}
+
+.missing {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.history li p[data-reception='unintelligible'],
+.history li p[data-reception='lost'] {
+  font-style: italic;
+  color: var(--color-text-faint);
 }
 
 /* Outgoing calls. */

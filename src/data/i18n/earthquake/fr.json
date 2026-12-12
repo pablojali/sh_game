@@ -138,7 +138,13 @@
     "comms.groups.bakery.name": "La cave de la boulangerie",
     "comms.groups.bakery.text": "Rue Elm, la cave de la boulangerie. On est trois et un chien. Ça va. Quelqu’un ? À vous.",
     "comms.relaySweep.0": "…relais automatique. Ratissage de Recherche et Sauvetage prévu dans votre quartier du {from} au {to}. Faites des signaux depuis la surface. Je répète…",
-    "comms.relayRepeat.0": "…relais automatique. Restez à l’intérieur. Rationnez l’eau. Attendez de nouvelles instructions lors de l’émission du soir. Je répète…"
+    "comms.relayRepeat.0": "…relais automatique. Restez à l’intérieur. Rationnez l’eau. Attendez de nouvelles instructions lors de l’émission du soir. Je répète…",
+    "comms.answers.sosPartial.0": "Station qui appelle mayday, vous êtes haché. Pas de nom, pas de position. Répétez. À vous.",
+    "comms.answers.sosPartial.1": "Nous avons capté un mayday dans la friture, rien d’autre. Qui appelle ? Répétez votre message. À vous.",
+    "comms.answers.locationPartial.0": "Votre position nous est arrivée hachée. Nous en avons une partie, pas assez pour envoyer une équipe. Répétez dès que possible. À vous.",
+    "comms.answers.locationPartial.1": "Reçu seulement des fragments de votre position. Répétez, lentement. À vous.",
+    "comms.answers.sayAgain.0": "Répétez, vous êtes haché. Répétez votre dernier message. À vous.",
+    "comms.answers.sayAgain.1": "Nous n’en avons eu que des morceaux. Répétez. À vous."
   },
   "earthquakeStory": {
     "log.structureLoss": "structure −{amount} %",

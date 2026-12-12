@@ -138,7 +138,13 @@
     "comms.groups.bakery.name": "Der Bäckereikeller",
     "comms.groups.bakery.text": "Elm Street, der Bäckereikeller. Wir sind zu dritt und haben einen Hund. Uns geht es gut. Jemand da? Over.",
     "comms.relaySweep.0": "…automatische Relaisstation. Suchaktion des Such- und Rettungsdienstes in Ihrem Viertel vom {from} bis {to} geplant. Geben Sie Zeichen von der Oberfläche. Ich wiederhole…",
-    "comms.relayRepeat.0": "…automatische Relaisstation. Bleiben Sie drinnen. Rationieren Sie Wasser. Warten Sie auf weitere Anweisungen in der Abendsendung. Ich wiederhole…"
+    "comms.relayRepeat.0": "…automatische Relaisstation. Bleiben Sie drinnen. Rationieren Sie Wasser. Warten Sie auf weitere Anweisungen in der Abendsendung. Ich wiederhole…",
+    "comms.answers.sosPartial.0": "Station mit Mayday, Sie brechen ab. Wir haben weder Namen noch Position. Wiederholen. Over.",
+    "comms.answers.sosPartial.1": "Wir haben ein Mayday durch das Rauschen gehört, sonst nichts. Wer ruft? Wiederholen Sie Ihre Nachricht. Over.",
+    "comms.answers.locationPartial.0": "Ihre Positionsmeldung kam bruchstückhaft an. Wir haben einen Teil, nicht genug, um ein Team zu schicken. Wiederholen Sie, sobald Sie können. Over.",
+    "comms.answers.locationPartial.1": "Nur Bruchstücke Ihrer Position empfangen. Wiederholen, langsam. Over.",
+    "comms.answers.sayAgain.0": "Wiederholen, Sie brechen ab. Wiederholen Sie Ihre letzte Nachricht. Over.",
+    "comms.answers.sayAgain.1": "Bei uns kamen nur Bruchstücke an. Wiederholen. Over."
   },
   "earthquakeStory": {
     "log.structureLoss": "Struktur −{amount}%",

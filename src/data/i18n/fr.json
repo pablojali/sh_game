@@ -594,7 +594,18 @@
     "commsBlockedLocated": "Le commandement des secours a déjà la position de l’abri.",
     "commsBlockedWait": "Envoyé récemment : réessayez dans {hours} h.",
     "radioRescueTitle": "Secouru à la trappe !",
-    "radioRescue": "Des bottes dans l’escalier, des coups sur la trappe : l’équipe de secours a suivi la position donnée à la radio. Vous rentrez chez vous."
+    "radioRescue": "Des bottes dans l’escalier, des coups sur la trappe : l’équipe de secours a suivi la position donnée à la radio. Vous rentrez chez vous.",
+    "rxGap": "[…]",
+    "rxStatic": "Forte friture.",
+    "rxBreaking": "Le signal se hache.",
+    "rxFragments": "Seuls des fragments de la transmission sont audibles.",
+    "rxVoiceLost": "La voix disparaît sous les parasites.",
+    "rxInterrupted": "Transmission interrompue.",
+    "rxUnintelligible": "Une voix va et vient sous la friture. Pas un mot ne se comprend.",
+    "rxNothing": "Rien que de la friture à l’heure de l’émission. Rien ne passe.",
+    "commsResultPartial": "Des fragments sont passés : ils n’ont capté qu’une partie du message.",
+    "commsResultGarbled": "Quelqu’un enclenche le micro en retour, mais vos mots se sont perdus dans la friture.",
+    "commsResultScanGarbled": "Il y a quelque chose sur la bande, mais trop noyé dans la friture pour le comprendre."
   },
   "narrative": {
     "sentenceSpace": "yes",
@@ -798,10 +809,6 @@
   "comms": {
     "transmit": "Émettre",
     "title": "Émetteur radio",
-    "signalStrong": "Signal fort",
-    "signalFair": "Signal correct",
-    "signalWeak": "Signal faible",
-    "signalNone": "Aucun signal",
     "crankOnly": "Manivelle seule : portée réduite",
     "listenLockdown": "Le commandement des secours écoute (confinement : aucune équipe dehors)",
     "listenCrowded": "Canaux saturés d’appels",
@@ -835,6 +842,18 @@
     "statusAnswered": "Répondu",
     "statusFound": "Transmission trouvée",
     "statusNothing": "Rien trouvé",
-    "last": "Dernier appel : {status}"
+    "last": "Dernier appel : {status}",
+    "qualityClear": "Signal clair",
+    "qualityWeak": "Signal faible",
+    "qualityVeryWeak": "Signal très faible",
+    "qualityInterference": "Fortes interférences",
+    "qualityLost": "Signal perdu",
+    "rxPartial": "Reçu en partie",
+    "rxGarbled": "Fortes interférences",
+    "rxUnintelligible": "Incompréhensible",
+    "rxLost": "Pas de signal",
+    "rxMissing": "Une partie de ce message manque. Balayez de nouveau ou attendez qu’il soit répété.",
+    "statusPartial": "Compris en partie seulement",
+    "statusGarbled": "Capté, pas compris"
   }
 }

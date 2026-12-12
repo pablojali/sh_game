@@ -6,6 +6,8 @@ import type {
   SimulationContent,
   SimulationState,
 } from '../../types/simulation.types.ts';
+import type { InterferenceConfig } from '../../types/config.types.ts';
+import { COMMS_DEFAULTS, INTERFERENCE_DEFAULTS } from '../interference.ts';
 import { advance, createGame, setDecisions } from '../SimulationEngine.ts';
 
 /**
@@ -79,4 +81,26 @@ export function runHourly(
     each(s, prev);
   }
   return s;
+}
+
+/** Perfect radio air: every message comes through whole and every call is understood. */
+export const CLEAR_AIR: InterferenceConfig = {
+  ...INTERFERENCE_DEFAULTS,
+  crowdedStatic: 0,
+  rainStatic: 0,
+  aftershockStatic: 0,
+  incoming: {
+    clear: 100,
+    partial: 0,
+    garbled: 0,
+    garbledWeak: 0,
+    unintelligible: 0,
+    unintelligibleWeak: 0,
+  },
+  outgoing: { full: 1, fullPerClarity: 0, partial: 0 },
+};
+
+/** Content patch for tests about the schedule or the outcome of calls, not about interference. */
+export function clearAir(c: SimulationContent): void {
+  c.config.radio.comms = { ...(c.config.radio.comms ?? COMMS_DEFAULTS), interference: CLEAR_AIR };
 }

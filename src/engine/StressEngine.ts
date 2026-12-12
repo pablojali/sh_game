@@ -1,4 +1,5 @@
 import type { StressConfig, StressKind } from '../types/config.types.ts';
+import { audible } from './interference.ts';
 import type { EventSeverity, RadioKind } from '../types/event.types.ts';
 import type { SimulationContent, SimulationState, StressState } from '../types/simulation.types.ts';
 import type { LogDraft } from './log.ts';
@@ -109,7 +110,9 @@ export function stepStress(
 
   // Moments, each once: this hour's log entries.
   for (const e of logs) {
-    if (e.category === 'radio' && e.radio !== 'outgoing') s.lastNewsTick = tick;
+    // News: anything heard on the radio (not the survivor's own calls, not bare static).
+    if (e.category === 'radio' && e.radio !== 'outgoing' && audible(e.reception))
+      s.lastNewsTick = tick;
     const m = stressKindOf(e, content);
     if (!m) continue;
     const base = cfg.events[m.kind];

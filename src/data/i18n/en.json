@@ -594,7 +594,18 @@
     "commsBlockedLocated": "The rescue command already has the shelter's position.",
     "commsBlockedWait": "Sent recently: try again in {hours} h.",
     "radioRescueTitle": "Rescued at the hatch!",
-    "radioRescue": "Boots on the stairs, a knock on the hatch: the rescue team followed your radio position here. You are going home."
+    "radioRescue": "Boots on the stairs, a knock on the hatch: the rescue team followed your radio position here. You are going home.",
+    "rxGap": "[…]",
+    "rxStatic": "Heavy static.",
+    "rxBreaking": "Signal breaking up.",
+    "rxFragments": "Only fragments of the transmission are audible.",
+    "rxVoiceLost": "The voice disappears beneath the interference.",
+    "rxInterrupted": "Transmission interrupted.",
+    "rxUnintelligible": "A voice comes and goes beneath the static. Not one word can be made out.",
+    "rxNothing": "Only static at the broadcast hour. Nothing comes through.",
+    "commsResultPartial": "Fragments got through: they caught only part of the message.",
+    "commsResultGarbled": "Someone keys the mic in return, but your words were lost in the static.",
+    "commsResultScanGarbled": "Something is on the band, but it is too buried in static to make out."
   },
   "narrative": {
     "sentenceSpace": "yes",
@@ -798,10 +809,6 @@
   "comms": {
     "transmit": "Transmit",
     "title": "Radio transmitter",
-    "signalStrong": "Strong signal",
-    "signalFair": "Fair signal",
-    "signalWeak": "Weak signal",
-    "signalNone": "No signal",
     "crankOnly": "Hand crank only: shorter range",
     "listenLockdown": "Rescue command listening (lockdown: no teams out)",
     "listenCrowded": "Channels jammed with calls",
@@ -835,6 +842,18 @@
     "statusAnswered": "Answered",
     "statusFound": "Found a transmission",
     "statusNothing": "Nothing found",
-    "last": "Last call: {status}"
+    "last": "Last call: {status}",
+    "qualityClear": "Clear signal",
+    "qualityWeak": "Weak signal",
+    "qualityVeryWeak": "Very weak signal",
+    "qualityInterference": "Heavy interference",
+    "qualityLost": "Signal lost",
+    "rxPartial": "Partly received",
+    "rxGarbled": "Heavy interference",
+    "rxUnintelligible": "Not understood",
+    "rxLost": "No signal",
+    "rxMissing": "Part of this message is missing. Scan again, or wait for it to be repeated.",
+    "statusPartial": "Only partly understood",
+    "statusGarbled": "Picked up, not understood"
   }
 }

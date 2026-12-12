@@ -138,7 +138,13 @@
     "comms.groups.bakery.name": "面包店地下室",
     "comms.groups.bakery.text": "榆树街，面包店的地下室。我们三个人，还有一条狗。我们没事。有人吗？完毕。",
     "comms.relaySweep.0": "……自动中继。搜救队计划于{from}至{to}在你所在的区搜索。请在地面发出信号。重复……",
-    "comms.relayRepeat.0": "……自动中继。待在室内。节约用水。等待晚间广播的进一步指示。重复……"
+    "comms.relayRepeat.0": "……自动中继。待在室内。节约用水。等待晚间广播的进一步指示。重复……",
+    "comms.answers.sosPartial.0": "呼叫求救的电台，你的信号断断续续。我们不知道你的名字和位置。请重复。完毕。",
+    "comms.answers.sosPartial.1": "我们在静电中听到一声求救，别的都没听清。是谁在呼叫？请重复你的消息。完毕。",
+    "comms.answers.locationPartial.0": "你的位置报告断断续续。我们只收到一部分，不够派队过去。方便时请重复。完毕。",
+    "comms.answers.locationPartial.1": "只收到你位置的片段。请慢慢重复。完毕。",
+    "comms.answers.sayAgain.0": "请重复，你的信号断断续续。请重复上一条消息。完毕。",
+    "comms.answers.sayAgain.1": "我们只收到了零碎的内容。请重复。完毕。"
   },
   "earthquakeStory": {
     "log.structureLoss": "结构 −{amount}%",

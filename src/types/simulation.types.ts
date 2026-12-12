@@ -88,11 +88,19 @@ export type CommAction = 'sos' | 'location' | 'survivors' | 'scan';
 export type CommReply = 'alive' | 'safe' | 'medical' | 'survivors' | 'moving';
 
 /**
- * What came of a transmission: nobody picked it up (`lost`), someone did but said nothing
+ * What came of a transmission: nobody picked it up (`lost`), someone did but could not make it
+ * out (`garbled`) or understood only part of it (`partial`), understood it but said nothing
  * (`detected`), an answer is on its way (`awaiting`) or arrived (`answered`). Scans: `found`
- * something on the air, or `nothing`.
+ * something on the air, something too garbled to make out (`garbled`), or `nothing`.
  */
-export type CommResult = 'lost' | 'detected' | 'awaiting' | 'answered' | 'found' | 'nothing';
+export type CommResult =
+  'lost' | 'garbled' | 'partial' | 'detected' | 'awaiting' | 'answered' | 'found' | 'nothing';
+
+/**
+ * How much of a call the other side understood: all of it, only part (`partial`: no useful
+ * information got through) or nothing (`none`: picked up, but lost in the static).
+ */
+export type CommUnderstood = 'full' | 'partial' | 'none';
 
 /** Who an answer comes from and what it is about (its words are picked when it arrives). */
 export type CommTopic =
@@ -109,7 +117,10 @@ export type CommTopic =
   | 'groupSafe'
   | 'groupMedical'
   | 'groupSurvivors'
-  | 'groupMoving';
+  | 'groupMoving'
+  | 'sosPartial'
+  | 'locationPartial'
+  | 'sayAgain';
 
 export interface CommRecord {
   /** Stable id: the tick and what was sent. */
@@ -122,6 +133,8 @@ export interface CommRecord {
   /** Replies to a group of survivors: which group. */
   group?: string;
   result: CommResult;
+  /** How much the other side understood (older saves: all of it). */
+  understood?: CommUnderstood;
   /** Sequence number of the log entry with the answer, once it came. */
   answerSeq?: number;
 }
@@ -133,6 +146,8 @@ export interface PendingAnswer {
   topic: CommTopic;
   /** Answers from a group of survivors: which group. */
   group?: string;
+  /** Times it was sent again because nothing got through (lost in the static). */
+  retries?: number;
 }
 
 export interface CommsState {

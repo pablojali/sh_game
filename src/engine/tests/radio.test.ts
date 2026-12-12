@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { outcomeWeights } from '../ExpeditionEngine.ts';
 import { rescueSweeps, supplyDrops } from '../RadioEngine.ts';
 import { claimTripBonus, goOutside, goOutsideBlocker, replay } from '../SimulationEngine.ts';
-import { newGame, quietContent, run } from './helpers.ts';
+import { clearAir, newGame, quietContent, run } from './helpers.ts';
 
 const content = quietContent();
 const KIT = ['solarPanels', 'batteryStorage', 'radio', 'foodLots', 'waterLots'] as const;
@@ -122,6 +122,8 @@ describe('Situation reports', () => {
     const wet = quietContent((c) => {
       c.scenario.baseShelter.potableWaterL = c.scenario.baseShelter.potableCapacityL;
       c.scenario.baseShelter.foodKcal = 1_000_000;
+      // The schedule is what is tested here: every report heard in full.
+      clearAir(c);
     });
     const s = run(newGame([...KIT], {}, wet, 7), 364 * 24 + 21, wet);
     const reports = s.events

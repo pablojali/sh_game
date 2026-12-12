@@ -245,6 +245,18 @@
       ],
       "groupMoving": [
         "{group}: Don't. The streets shift with every aftershock. If you go, go at first light."
+      ],
+      "sosPartial": [
+        "Station calling mayday, you are breaking up. We have no name and no position. Say again. Over.",
+        "We caught a mayday through the static, nothing else. Who is calling? Repeat your message. Over."
+      ],
+      "locationPartial": [
+        "Your position report came in broken. We have part of it, not enough to send a team. Repeat when you can. Over.",
+        "Copy only fragments of your position. Say again, slowly. Over."
+      ],
+      "sayAgain": [
+        "Say again, you are breaking up. Repeat your last message. Over.",
+        "We only got pieces of that. Repeat. Over."
       ]
     },
     "groups": [

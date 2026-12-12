@@ -138,7 +138,13 @@
     "comms.groups.bakery.name": "El sótano de la panadería",
     "comms.groups.bakery.text": "Calle Elm, el sótano de la panadería. Somos tres y un perro. Estamos bien. ¿Alguien? Cambio.",
     "comms.relaySweep.0": "…repetidor automático. Rastrillaje de Búsqueda y Rescate previsto en tu distrito del {from} al {to}. Haz señales desde la superficie. Repito…",
-    "comms.relayRepeat.0": "…repetidor automático. Quédese adentro. Racione el agua. Espere más instrucciones en la emisión de la noche. Repito…"
+    "comms.relayRepeat.0": "…repetidor automático. Quédese adentro. Racione el agua. Espere más instrucciones en la emisión de la noche. Repito…",
+    "comms.answers.sosPartial.0": "Estación que llama mayday, se corta. No tenemos nombre ni posición. Repita. Cambio.",
+    "comms.answers.sosPartial.1": "Captamos un mayday entre la estática, nada más. ¿Quién llama? Repita su mensaje. Cambio.",
+    "comms.answers.locationPartial.0": "Su informe de posición llegó cortado. Tenemos una parte, no alcanza para mandar un equipo. Repita cuando pueda. Cambio.",
+    "comms.answers.locationPartial.1": "Solo recibimos fragmentos de su posición. Repita, despacio. Cambio.",
+    "comms.answers.sayAgain.0": "Repita, se corta. Repita su último mensaje. Cambio.",
+    "comms.answers.sayAgain.1": "Solo nos llegaron pedazos. Repita. Cambio."
   },
   "earthquakeStory": {
     "log.structureLoss": "estructura −{amount}%",

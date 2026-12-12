@@ -594,7 +594,18 @@
     "commsBlockedLocated": "救助本部はすでにシェルターの位置を把握している。",
     "commsBlockedWait": "送信したばかり：{hours}時間後に再試行。",
     "radioRescueTitle": "ハッチで救出！",
-    "radioRescue": "階段を踏む靴音、ハッチを叩く音。救助隊は無線で伝えた位置をたどってここへ来た。家に帰れる。"
+    "radioRescue": "階段を踏む靴音、ハッチを叩く音。救助隊は無線で伝えた位置をたどってここへ来た。家に帰れる。",
+    "rxGap": "[……]",
+    "rxStatic": "ひどい雑音。",
+    "rxBreaking": "信号が途切れる。",
+    "rxFragments": "送信の断片しか聞こえない。",
+    "rxVoiceLost": "声が混信の下に消えていく。",
+    "rxInterrupted": "送信が途切れた。",
+    "rxUnintelligible": "雑音の向こうで声が聞こえたり消えたりする。一言も聞き取れない。",
+    "rxNothing": "放送の時間なのに雑音だけ。何も届かない。",
+    "commsResultPartial": "断片だけが届いた。相手はメッセージの一部しか聞き取れなかった。",
+    "commsResultGarbled": "誰かが応答してマイクを押したが、こちらの言葉は雑音に消えた。",
+    "commsResultScanGarbled": "バンドに何かあるが、雑音に埋もれて聞き取れない。"
   },
   "narrative": {
     "sentenceSpace": "no",
@@ -798,10 +809,6 @@
   "comms": {
     "transmit": "送信",
     "title": "無線送信機",
-    "signalStrong": "電波：強",
-    "signalFair": "電波：中",
-    "signalWeak": "電波：弱",
-    "signalNone": "電波なし",
     "crankOnly": "手回しのみ：到達距離が短い",
     "listenLockdown": "救助本部が傍受中（封鎖中：隊は出動しない）",
     "listenCrowded": "回線が呼びかけで混雑",
@@ -835,6 +842,18 @@
     "statusAnswered": "応答あり",
     "statusFound": "通信を発見",
     "statusNothing": "何も見つからない",
-    "last": "最後の呼びかけ：{status}"
+    "last": "最後の呼びかけ：{status}",
+    "qualityClear": "信号良好",
+    "qualityWeak": "信号が弱い",
+    "qualityVeryWeak": "信号がとても弱い",
+    "qualityInterference": "混信がひどい",
+    "qualityLost": "信号喪失",
+    "rxPartial": "一部だけ受信",
+    "rxGarbled": "混信がひどい",
+    "rxUnintelligible": "聞き取れない",
+    "rxLost": "信号なし",
+    "rxMissing": "このメッセージは一部が欠けている。もう一度スキャンするか、再送を待とう。",
+    "statusPartial": "一部しか伝わらなかった",
+    "statusGarbled": "受信されたが、伝わらなかった"
   }
 }

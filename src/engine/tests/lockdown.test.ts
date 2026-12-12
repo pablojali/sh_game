@@ -121,7 +121,11 @@ describe('Lockdown', () => {
     );
     const lifted = s.events.find((e) => e.title === 'Radio: lockdown lifted');
     expect(lifted?.speaker).toBe('general');
-    expect(s.events.filter((e) => e.category === 'radio').every((e) => e.speaker)).toBe(true);
+    // Every voice that could be made out has a speaker (static has none).
+    const heard = s.events.filter(
+      (e) => e.category === 'radio' && e.reception !== 'unintelligible' && e.reception !== 'lost',
+    );
+    expect(heard.every((e) => e.speaker)).toBe(true);
   });
 
   it('lets the radio script choose who reads each message', () => {

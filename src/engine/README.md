@@ -16,6 +16,7 @@ ESLint blocks React and UI imports here. Model details: [`docs/SIMULATION.md`](.
 | `ExpeditionEngine.ts`  | Trips outside (forced when food or water runs out, or by choice) and their outcomes.                                     |
 | `RadioEngine.ts`       | Seed-derived rescue sweeps and supply drops, and the evening radio broadcasts that announce them.                        |
 | `RadioComms.ts`        | Player transmissions (SOS, position, survivors, scan, replies): outcome rolls, answers, hatch rescue.                    |
+| `interference.ts`      | Radio air: signal quality, static, how each message comes through, partial and garbled words.                            |
 | `EventEngine.ts`       | Random and state-conditioned events, threshold notices.                                                                  |
 | `EarthquakeEngine.ts`  | Main shock and aftershocks (a `DisasterModule`).                                                                         |
 | `DisasterRegistry.ts`  | Maps a scenario's `disasterType` to its module.                                                                          |

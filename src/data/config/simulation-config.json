@@ -507,7 +507,28 @@
       "locatedRescueWeight": 2,
       "hatchRescue": { "hour": 11, "chance": 0.35, "perSos": 0.1, "max": 0.65 },
       "scan": { "group": 0.45, "relay": 0.35 },
-      "dropTip": 0.5
+      "dropTip": 0.5,
+      "interference": {
+        "crowdedStatic": 0.2,
+        "rainStatic": 0.15,
+        "aftershockStatic": 0.2,
+        "aftershockHours": 3,
+        "maxStatic": 0.5,
+        "heavyStatic": 0.3,
+        "clearFrom": 0.75,
+        "weakFrom": 0.45,
+        "incoming": {
+          "clear": 0.85,
+          "partial": 0.1,
+          "garbled": 0.05,
+          "garbledWeak": 0.15,
+          "unintelligible": 0.03,
+          "unintelligibleWeak": 0.15
+        },
+        "outgoing": { "full": 0.1, "fullPerClarity": 0.8, "partial": 0.15 },
+        "answerRetries": 2,
+        "retryHours": 2
+      }
     }
   },
   "thresholds": {
