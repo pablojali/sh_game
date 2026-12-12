@@ -4,18 +4,21 @@ import type { EventLogEntry } from '@/types/event.types';
 import type { SimulationContent } from '@/types/simulation.types';
 import type { SceneId } from '@/types/story.types';
 import type { StoryDialogProps } from './StoryDialog';
-import lootPicture from '@/assets/surface/loot.webp';
+import { mediaUrl } from '@/components/illustrations/media';
 
 export type EventStory = Pick<
   StoryDialogProps,
-  'scene' | 'image' | 'speaker' | 'inPerson' | 'kicker' | 'title' | 'text' | 'tone' | 'variant'
+  'scene' | 'image' | 'speaker' | 'kicker' | 'title' | 'text' | 'tone' | 'variant'
 > & {
   /** Label of the button that closes the popup. */
   action?: string;
 };
 
-/** Back with something: the haul laid out on the street, instead of the drawn scene. */
-const FOUND_SOMETHING = new Set<SceneId>(['cache', 'supplies', 'scraps']);
+/** The scene of a popup, with the scenario's photo for it in place of the drawing (if it has one). */
+function staged(scene: SceneId, content: SimulationContent): Pick<EventStory, 'scene' | 'image'> {
+  const photo = content.scenery?.find((row) => row.scene === scene)?.photo;
+  return { scene, image: mediaUrl('photos', photo) };
+}
 
 const OUTCOME_SCENES: Record<string, SceneId> = {
   'expedition-cache': 'cache',
@@ -55,9 +58,8 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
   }
   if (event.eventId === 'survived') {
     return {
-      scene: 'extraction',
+      ...staged('extraction', content),
       speaker: event.speaker ?? 'general',
-      inPerson: true,
       kicker: t('story.dayStamp', { day: content.scenario.durationDays, stamp }),
       title: event.title,
       text: event.message,
@@ -66,11 +68,17 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
     };
   }
   if (event.eventId === 'lockdown-over') {
-    return { scene: 'hatch', kicker: stamp, title: event.title, text: event.message, tone: 'good' };
+    return {
+      ...staged('hatch', content),
+      kicker: stamp,
+      title: event.title,
+      text: event.message,
+      tone: 'good',
+    };
   }
   if (event.eventId === 'expedition-depart' && event.origin !== 'player') {
     return {
-      scene: 'outside',
+      ...staged('outside', content),
       kicker: stamp,
       title: event.title,
       text: event.message,
@@ -80,8 +88,7 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
   const scene = OUTCOME_SCENES[event.eventId];
   if (scene) {
     return {
-      scene,
-      image: FOUND_SOMETHING.has(scene) ? lootPicture : undefined,
+      ...staged(scene, content),
       kicker: t('story.backFromOutside', { stamp }),
       title: event.title,
       text: event.message,

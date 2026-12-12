@@ -21,7 +21,6 @@ describe('storyFor', () => {
     expect(story).toMatchObject({
       scene: 'extraction',
       speaker: 'general',
-      inPerson: true,
       tone: 'good',
       action: 'Leave the shelter',
     });

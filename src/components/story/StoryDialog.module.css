@@ -111,25 +111,6 @@
   transform: translateX(4%);
 }
 
-/* In person: the whole figure standing on the bottom edge, as tall as the card (the card keeps
-   the height its text gives it). */
-.card[data-figure='yes'] {
-  min-height: min(440px, 100%);
-}
-
-.card[data-figure='yes'] .portrait img {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: auto;
-  max-width: 100%;
-  height: calc(100% - var(--space-3));
-  object-fit: contain;
-  object-position: 50% 100%;
-  margin-bottom: 0;
-  transform: translateX(-50%);
-}
-
 .main {
   display: flex;
   flex-direction: column;
@@ -324,10 +305,6 @@
 
   .card[data-speaker='yes'] {
     grid-template-columns: minmax(84px, 16%) 1fr;
-  }
-
-  .card[data-figure='yes'] {
-    min-height: min(260px, 100%);
   }
 
   /* Intro: text beside the whole picture; the speaker's face shrinks to a small badge. */

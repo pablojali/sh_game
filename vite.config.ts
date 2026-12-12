@@ -207,7 +207,8 @@ async function inboxFiles(dir: string): Promise<{ name: string; size: number }[]
 
 /** Same rules as the studio site's function: a WebP picture, under 1.5 MB, into a known folder. */
 function checkUpload(dir: unknown, name: unknown, base64: unknown): Buffer {
-  if (dir !== 'intro' && dir !== 'avatars') throw new Error('Unknown picture folder');
+  if (dir !== 'intro' && dir !== 'avatars' && dir !== 'photos')
+    throw new Error('Unknown picture folder');
   if (typeof name !== 'string' || !/^[a-z0-9-]{1,40}$/.test(name))
     throw new Error('Name: lowercase letters, digits and dashes');
   if (typeof base64 !== 'string') throw new Error('No picture');

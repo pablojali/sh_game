@@ -229,6 +229,8 @@ export interface SimulationContent {
    * shocks, the ending), next to the shared ones in src/data/i18n.
    */
   story?: Record<string, Record<string, string>>;
+  /** Photos that replace drawn scenes in popups (a picture name in src/assets/photos, or empty). */
+  scenery?: { scene: string; photo: string }[];
 }
 
 /** Radio texts for a scenario. `{from}`, `{to}` and `{place}` are filled in by the engine. */

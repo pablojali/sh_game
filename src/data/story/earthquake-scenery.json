@@ -1,0 +1,42 @@
+[
+  {
+    "scene": "extraction",
+    "photo": ""
+  },
+  {
+    "scene": "hatch",
+    "photo": ""
+  },
+  {
+    "scene": "outside",
+    "photo": ""
+  },
+  {
+    "scene": "cache",
+    "photo": "loot"
+  },
+  {
+    "scene": "supplies",
+    "photo": "loot"
+  },
+  {
+    "scene": "scraps",
+    "photo": "loot"
+  },
+  {
+    "scene": "nothing",
+    "photo": ""
+  },
+  {
+    "scene": "injured",
+    "photo": ""
+  },
+  {
+    "scene": "rescued",
+    "photo": ""
+  },
+  {
+    "scene": "killed",
+    "photo": ""
+  }
+]

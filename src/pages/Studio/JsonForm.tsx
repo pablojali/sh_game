@@ -56,7 +56,7 @@ export const Field = memo(function Field({ value, path, onChange, filter, depth 
   );
 });
 
-const MEDIA_KEYS = new Set(['image', 'avatar', 'speaker', 'scene']);
+const MEDIA_KEYS = new Set(['image', 'avatar', 'speaker', 'scene', 'photo']);
 /** A field holding a character id: any "speaker", and each entry of the radio "voices". */
 const isSpeaker = (path: JsonPath) => path.at(-1) === 'speaker' || path.at(-2) === 'voices';
 const isPicker = (path: JsonPath) => {
@@ -87,6 +87,7 @@ function Leaf({ value, path, onChange }: { value: Json; path: JsonPath; onChange
   const set = (v: string) => onChange(path, v);
   if (key === 'image')
     return <MediaPicker folder="pictures" value={value} onChange={set} optional />;
+  if (key === 'photo') return <MediaPicker folder="photos" value={value} onChange={set} optional />;
   if (key === 'avatar') return <MediaPicker folder="avatars" value={value} onChange={set} />;
   if (isSpeaker(path)) return <SpeakerPicker value={value} onChange={set} />;
   if (key === 'scene') return <SceneField value={value} onChange={set} />;

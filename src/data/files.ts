@@ -8,6 +8,7 @@ import earthquakeRadio from './radio/earthquake-radio.json' with { type: 'json' 
 import ads from './ads/ads.json' with { type: 'json' };
 import characters from './characters/characters.json' with { type: 'json' };
 import earthquakeStory from './story/earthquake-story.json' with { type: 'json' };
+import earthquakeScenery from './story/earthquake-scenery.json' with { type: 'json' };
 import { readOverrides } from './overrides.ts';
 
 /**
@@ -23,6 +24,7 @@ export const DATA_FILES = {
   earthquakeIntro: { path: 'intro/earthquake.json', value: earthquakeIntro },
   earthquakeRadio: { path: 'radio/earthquake-radio.json', value: earthquakeRadio },
   earthquakeStory: { path: 'story/earthquake-story.json', value: earthquakeStory },
+  earthquakeScenery: { path: 'story/earthquake-scenery.json', value: earthquakeScenery },
   ads: { path: 'ads/ads.json', value: ads },
   characters: { path: 'characters/characters.json', value: characters },
 };

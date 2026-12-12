@@ -568,6 +568,12 @@
   height: 69px;
 }
 
+.thumb[data-folder='photos'],
+.thumbEmpty[data-folder='photos'] {
+  width: 128px;
+  height: 72px;
+}
+
 .thumbEmpty {
   display: grid;
   place-items: center;
@@ -719,6 +725,11 @@
 .thumbLarge[data-folder='pictures'] {
   width: 120px;
   height: 215px;
+}
+
+.thumbLarge[data-folder='photos'] {
+  width: 240px;
+  height: 134px;
 }
 
 .thumbLarge[data-folder='avatars'] {

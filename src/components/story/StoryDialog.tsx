@@ -15,8 +15,6 @@ export interface StoryDialogProps {
   imageLayout?: 'strip' | 'tall' | undefined;
   /** Character portrait on the left; their name heads the text. */
   speaker?: SpeakerId | undefined;
-  /** The speaker is there in person: shown full length, if they have such a picture. */
-  inPerson?: boolean | undefined;
   /** Small line above the title (e.g. "Radio · 20:00"). */
   kicker?: string | undefined;
   title?: string | undefined;
@@ -39,7 +37,6 @@ export function StoryDialog({
   image,
   imageLayout = 'strip',
   speaker,
-  inPerson = false,
   kicker,
   title,
   text,
@@ -53,7 +50,6 @@ export function StoryDialog({
   const character = speaker ? characterFor(speaker) : null;
   // Portrait picture on the right; the speaker then stands under their words, not in a column.
   const tall = Boolean(image) && imageLayout === 'tall';
-  const figure = inPerson ? character?.figure : undefined;
   const actionsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -71,7 +67,6 @@ export function StoryDialog({
         aria-modal="true"
         aria-label={title ?? character?.name ?? 'Message'}
         data-speaker={character ? 'yes' : 'no'}
-        data-figure={figure ? 'yes' : undefined}
         data-scene={scene || image ? 'yes' : 'no'}
         data-layout={tall ? 'tall' : undefined}
         data-tone={tone}
@@ -79,7 +74,7 @@ export function StoryDialog({
       >
         {character && !tall && (
           <div className={styles.portrait}>
-            <img src={figure ?? character.image} alt={character.name} />
+            <img src={character.image} alt={character.name} />
           </div>
         )}
         <div className={styles.main}>

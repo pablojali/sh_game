@@ -208,6 +208,12 @@ async function toWebp(file: File, folder: MediaFolder): Promise<{ blob: Blob; ur
   return { blob, url };
 }
 
+const FOLDER_LABEL: Record<MediaFolder, string> = {
+  pictures: 'Story pictures',
+  photos: 'Scene photos',
+  avatars: 'Avatars',
+};
+
 /** Every picture, where it is used, and uploads. */
 export function MediaLibrary({
   target,
@@ -230,7 +236,7 @@ export function MediaLibrary({
   return (
     <div className={styles.form}>
       <div className={styles.tabs} role="tablist">
-        {(['pictures', 'avatars'] as const).map((f) => (
+        {(['pictures', 'photos', 'avatars'] as const).map((f) => (
           <button
             key={f}
             type="button"
@@ -241,13 +247,13 @@ export function MediaLibrary({
               setError(null);
             }}
           >
-            {f === 'pictures' ? 'Story pictures' : 'Avatars'}
+            {FOLDER_LABEL[f]}
           </button>
         ))}
       </div>
 
       <section className={styles.extra}>
-        <h2>{folder === 'pictures' ? 'Upload a story picture' : 'Upload an avatar'}</h2>
+        <h2>Upload {FOLDER_LABEL[folder].toLowerCase().replace(/s$/, '')}</h2>
         <p className={styles.muted}>
           Any JPG, PNG or WebP: it is cropped to {w}×{h} and saved as WebP. Uploading with the name
           of an existing picture replaces it everywhere it is used.
