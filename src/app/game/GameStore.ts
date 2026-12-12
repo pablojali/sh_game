@@ -2,7 +2,6 @@ import {
   abandonJournal,
   advance,
   advanceDay,
-  advanceHour,
   createGame,
   deserializeGame,
   claimTripBonus,
@@ -53,6 +52,7 @@ type Hold = 'story' | 'journal';
 type Listener = () => void;
 
 const AUTOSAVE_EVERY_MS = 5000;
+const AUTO_RESUME_MS = 7000;
 
 /**
  * Bridges the pure engine and React: owns the current game, drives playback with
@@ -78,6 +78,8 @@ export class GameStore {
   #resumeSpeed: PlaybackSpeed | null = null;
   #holds = new Set<Hold>();
   #frame: number | null = null;
+  /** Restarts the clock a few seconds after an event paused it, so play never stalls unnoticed. */
+  #autoResume: ReturnType<typeof setTimeout> | null = null;
   #lastFrameTime = 0;
   #saving: Promise<void> = Promise.resolve();
   /** Real time of the last autosave while playing (ms). */
@@ -287,6 +289,7 @@ export class GameStore {
   }
 
   #clearHolds(): void {
+    this.#cancelAutoResume();
     this.#holds.clear();
     this.#resumeSpeed = null;
   }
@@ -337,11 +340,6 @@ export class GameStore {
     if (!game) return;
     this.#set({ game: crankLantern(game, this.#content) });
     void this.save();
-  }
-
-  stepHour(): void {
-    this.#clearHolds();
-    this.#applyAdvance((g) => advanceHour(g, this.#content, { stopOnCritical: true }));
   }
 
   stepDay(): void {
@@ -397,8 +395,12 @@ export class GameStore {
       if (this.#snapshot.playback.speed !== 'paused')
         this.#resumeSpeed = this.#snapshot.playback.speed;
       patch.playback = { speed: 'paused', accumulatorMs: 0 };
-      patch.pauseReason = result.interruptedBy === 'game-over' ? null : t('game.pausedEvent');
+      patch.pauseReason =
+        result.interruptedBy === 'game-over'
+          ? null
+          : t('game.pausedEvent', { seconds: AUTO_RESUME_MS / 1000 });
       this.#stopLoop();
+      if (result.interruptedBy !== 'game-over') this.#scheduleAutoResume();
     }
     this.#set(patch);
     // Every day, every stop, and at least every few seconds of play, so closing the app loses
@@ -409,6 +411,24 @@ export class GameStore {
       performance.now() - this.#lastAutosave > AUTOSAVE_EVERY_MS
     )
       void this.save();
+  }
+
+  #scheduleAutoResume(): void {
+    this.#cancelAutoResume();
+    if (!this.#resumeSpeed) return;
+    this.#autoResume = setTimeout(() => {
+      this.#autoResume = null;
+      // A popup or the journal holds the clock: it resumes when they close.
+      if (this.#holds.size > 0) return;
+      const speed = this.#resumeSpeed;
+      if (speed && this.#snapshot.playback.speed === 'paused') this.setSpeed(speed);
+    }, AUTO_RESUME_MS);
+  }
+
+  #cancelAutoResume(): void {
+    if (this.#autoResume === null) return;
+    clearTimeout(this.#autoResume);
+    this.#autoResume = null;
   }
 
   #startLoop(): void {
