@@ -854,6 +854,10 @@
     "rxLost": "无信号",
     "rxMissing": "这条消息缺了一部分。再扫描一次，或等待重播。",
     "statusPartial": "只听懂了一部分",
-    "statusGarbled": "收到了，但没听懂"
+    "statusGarbled": "收到了，但没听懂",
+    "voiceOn": "语音开",
+    "voiceOff": "语音关",
+    "voiceHint": "朗读收到的无线电消息",
+    "voiceUnavailable": "此设备没有该语言的语音"
   }
 }

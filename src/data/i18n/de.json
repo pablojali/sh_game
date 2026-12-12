@@ -854,6 +854,10 @@
     "rxLost": "Kein Signal",
     "rxMissing": "Ein Teil dieser Nachricht fehlt. Suche erneut oder warte, bis sie wiederholt wird.",
     "statusPartial": "Nur teilweise verstanden",
-    "statusGarbled": "Empfangen, nicht verstanden"
+    "statusGarbled": "Empfangen, nicht verstanden",
+    "voiceOn": "Stimme an",
+    "voiceOff": "Stimme aus",
+    "voiceHint": "Eingehende Funksprüche vorlesen",
+    "voiceUnavailable": "Dieses Gerät hat keine Stimme für diese Sprache"
   }
 }

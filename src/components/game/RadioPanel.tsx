@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import { radioVoice } from '@/audio/radioVoice';
+import { getLocale } from '@/i18n/i18n';
 import {
   commsOf,
   defaultPlan,
@@ -71,6 +73,9 @@ export function RadioPanel({
   const t = useT();
   const [confirming, setConfirming] = useState(false);
   const [transmitting, setTransmitting] = useState(false);
+  // The radio read aloud (a device setting, not part of the game).
+  useSyncExternalStore(radioVoice.subscribe, radioVoice.getSnapshot, () => '');
+  const voice = radioVoice.supported && radioVoice.hasVoice(getLocale());
   const [plan, setPlan] = useState<TripPlan>(() => defaultPlan(content));
   const radio = game.shelter.equipment.radio;
   const day = Math.floor(game.tick / 24);
@@ -109,6 +114,18 @@ export function RadioPanel({
               <span className={styles.tag} data-tone="good">
                 {t('radio.dropUntil', { date: logTimestamp(drop.toDay * 24, content).date })}
               </span>
+            )}
+            {radioVoice.supported && (
+              <button
+                type="button"
+                className={styles.voice}
+                aria-pressed={voice && radioVoice.enabled}
+                disabled={!voice}
+                title={voice ? t('comms.voiceHint') : t('comms.voiceUnavailable')}
+                onClick={() => radioVoice.setEnabled(!radioVoice.enabled)}
+              >
+                {voice && radioVoice.enabled ? t('comms.voiceOn') : t('comms.voiceOff')}
+              </button>
             )}
           </div>
           {lastMessage ? (

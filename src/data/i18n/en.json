@@ -854,6 +854,10 @@
     "rxLost": "No signal",
     "rxMissing": "Part of this message is missing. Scan again, or wait for it to be repeated.",
     "statusPartial": "Only partly understood",
-    "statusGarbled": "Picked up, not understood"
+    "statusGarbled": "Picked up, not understood",
+    "voiceOn": "Voice on",
+    "voiceOff": "Voice off",
+    "voiceHint": "Read incoming radio messages aloud",
+    "voiceUnavailable": "This device has no voice for this language"
   }
 }

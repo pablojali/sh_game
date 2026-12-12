@@ -16,6 +16,7 @@ import { StatusBar } from '@/components/game/StatusBar';
 import { ShelterView } from '@/components/shelter/ShelterView';
 import { liveShelterModel } from '@/components/shelter/shelterViewModel';
 import { StoryLayer } from '@/components/story/StoryLayer';
+import { RadioVoiceLayer } from '@/components/radio/RadioVoiceLayer';
 import { useT } from '@/i18n/useT';
 import styles from './GamePage.module.css';
 
@@ -193,6 +194,7 @@ export function GamePage() {
         )}
       </footer>
 
+      <RadioVoiceLayer game={game} />
       <StoryLayer
         game={game}
         content={content}

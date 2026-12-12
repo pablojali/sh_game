@@ -325,6 +325,18 @@ spammed for perfect information. Everything heard is written into the log entry,
 replays keep the same words and gaps. Tuning: `radio.comms.interference` in
 `simulation-config.json`.
 
+### Radio voice (`src/audio/`, UI only)
+
+Everything that comes in over the radio (broadcasts, answers, what scanning picks up; never the
+survivor's own calls) is read aloud with the device's own text-to-speech voice in the game's
+language, framed by receiver sounds made with Web Audio: squelch clicks, a hiss under the voice
+that grows with interference, a burst of static at every lost word (`[…]`), the interference cue
+played as static rather than read, and only static for a message nobody could make out. Each
+speaker has a voice and tone of their own (the general, the anchor, the rescuer; survivors share
+one). Browsers cannot filter the speech voice itself, so the effect is the static around it.
+Off/on with the voice tag in the radio panel (saved on the device); with no voice for the
+language the radio stays text only. Nothing in the simulation depends on it.
+
 ## Personal journal (`journal.ts`, `components/journal/`)
 
 Every third survival day (days 3, 6, 9…), in the hour the survivor lies down to sleep, a page is

@@ -854,6 +854,10 @@
     "rxLost": "信号なし",
     "rxMissing": "このメッセージは一部が欠けている。もう一度スキャンするか、再送を待とう。",
     "statusPartial": "一部しか伝わらなかった",
-    "statusGarbled": "受信されたが、伝わらなかった"
+    "statusGarbled": "受信されたが、伝わらなかった",
+    "voiceOn": "音声オン",
+    "voiceOff": "音声オフ",
+    "voiceHint": "受信した無線メッセージを読み上げる",
+    "voiceUnavailable": "この端末にはこの言語の音声がない"
   }
 }
