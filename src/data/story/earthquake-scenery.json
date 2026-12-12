@@ -1,42 +1,46 @@
 [
   {
+    "scene": "opening",
+    "media": ""
+  },
+  {
     "scene": "extraction",
-    "photo": ""
+    "media": ""
   },
   {
     "scene": "hatch",
-    "photo": ""
+    "media": ""
   },
   {
     "scene": "outside",
-    "photo": ""
+    "media": ""
   },
   {
     "scene": "cache",
-    "photo": "loot"
+    "media": "loot"
   },
   {
     "scene": "supplies",
-    "photo": "loot"
+    "media": "loot"
   },
   {
     "scene": "scraps",
-    "photo": "loot"
+    "media": "loot"
   },
   {
     "scene": "nothing",
-    "photo": ""
+    "media": ""
   },
   {
     "scene": "injured",
-    "photo": ""
+    "media": ""
   },
   {
     "scene": "rescued",
-    "photo": ""
+    "media": ""
   },
   {
     "scene": "killed",
-    "photo": ""
+    "media": ""
   }
 ]

@@ -1,5 +1,6 @@
 import { readAnalytics, type AnalyticsEnv } from '../../../studio-server/analytics';
 import { signedIn } from '../../../studio-server/auth';
+import { checkUpload } from '../../../studio-server/media';
 import {
   INBOX_DIR,
   INBOX_FILE,
@@ -11,7 +12,7 @@ import {
 /**
  * Cloudflare Pages Function for the private studio site: `GET /api/studio/info`,
  * `POST /api/studio/save`, which commits the edited data files to GitHub, all in one commit,
- * `POST /api/studio/upload` (a picture for the game) and `GET`/`POST /api/studio/inbox` (files
+ * `POST /api/studio/upload` (a picture or video for the game) and `GET`/`POST /api/studio/inbox` (files
  * uploaded for Claude, see studio-server/inbox.ts).
  *
  * Both sites deploy this repository, so this function exists on the public game too. It answers
@@ -308,7 +309,11 @@ async function toInbox(
   );
 }
 
-/** Adds or replaces a picture: src/assets/<intro|avatars|photos>/<name>.webp. */
+/**
+ * Adds or replaces a file of the media library: a WebP picture in src/assets/<intro|avatars|
+ * photos>, or an MP4 / WebM video in src/assets/videos (see studio-server/media.ts). A video
+ * uploaded in the other format replaces the old one.
+ */
 async function upload(
   request: Request,
   gh: ReturnType<typeof github>,
@@ -323,29 +328,23 @@ async function upload(
   } catch {
     return json(400, { error: 'Bad request' });
   }
-  if (dir !== 'intro' && dir !== 'avatars' && dir !== 'photos')
-    return json(400, { error: 'Unknown picture folder' });
-  if (typeof name !== 'string' || !/^[a-z0-9-]{1,40}$/.test(name))
-    return json(400, { error: 'Name: lowercase letters, digits and dashes' });
-  if (typeof base64 !== 'string' || base64.length > 2_000_000)
-    return json(400, { error: 'No picture, or over 1.5 MB' });
-  const head = (() => {
-    try {
-      return atob(base64.slice(0, 16));
-    } catch {
-      return '';
-    }
-  })();
-  if (head.slice(0, 4) !== 'RIFF' || head.slice(8, 12) !== 'WEBP')
-    return json(400, { error: 'Not a WebP picture' });
-
-  const file = `src/assets/${dir}/${name}.webp`;
-  const api = `https://api.github.com/repos/${repo}/contents/${file}`;
-  const current = await gh(`${api}?ref=${encodeURIComponent(branch)}`);
-  if (!current.ok && current.status !== 404)
-    return json(502, { error: `GitHub, reading ${file}: ${await describe(current)}` });
-  const sha = current.ok ? ((await current.json()) as { sha: string }).sha : undefined;
-  const put = await gh(api, {
+  let file: string;
+  try {
+    file = `src/assets/${checkUpload(dir, name, base64).file}`;
+  } catch (e) {
+    return json(400, { error: e instanceof Error ? e.message : 'Bad request' });
+  }
+  const at = (path: string) => `https://api.github.com/repos/${repo}/contents/${path}`;
+  const ref = `?ref=${encodeURIComponent(branch)}`;
+  const shaOf = async (path: string): Promise<string | undefined | Response> => {
+    const res = await gh(`${at(path)}${ref}`);
+    if (res.status === 404) return undefined;
+    if (!res.ok) return json(502, { error: `GitHub, reading ${path}: ${await describe(res)}` });
+    return ((await res.json()) as { sha: string }).sha;
+  };
+  const sha = await shaOf(file);
+  if (sha instanceof Response) return sha;
+  const put = await gh(at(file), {
     method: 'PUT',
     body: JSON.stringify({
       message: `Studio: ${sha ? 'replace' : 'add'} ${file}\n\nUploaded in the content studio.`,
@@ -354,7 +353,23 @@ async function upload(
       ...(sha ? { sha } : {}),
     }),
   });
-  if (!put.ok) return json(502, { error: `GitHub refused the picture: ${await describe(put)}` });
+  if (!put.ok) return json(502, { error: `GitHub refused the file: ${await describe(put)}` });
+  // The same video in the other format would shadow it: take it away.
+  if (dir === 'videos')
+    for (const ext of ['mp4', 'webm']) {
+      const other = file.replace(/\.\w+$/, `.${ext}`);
+      if (other === file) continue;
+      const old = await shaOf(other);
+      if (typeof old !== 'string') continue;
+      await gh(at(other), {
+        method: 'DELETE',
+        body: JSON.stringify({
+          message: `Studio: remove ${other}\n\nReplaced by ${file} in the content studio.`,
+          sha: old,
+          branch,
+        }),
+      });
+    }
   return json(200, {
     ok: true,
     message: `Committed ${file}. It ships with the next deploy (a minute or two); until then it shows from this browser.`,

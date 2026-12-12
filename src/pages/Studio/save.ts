@@ -53,8 +53,11 @@ export async function saveFiles(files: { path: string; data: unknown }[]): Promi
   return reply.message ?? 'Saved.';
 }
 
-/** Adds or replaces a WebP picture in src/assets/<dir>/<name>.webp. */
-export async function uploadPicture(dir: string, name: string, blob: Blob): Promise<string> {
+/**
+ * Adds or replaces a file of the media library: a WebP picture (src/assets/<dir>/<name>.webp) or
+ * an MP4 / WebM video (src/assets/videos). The server checks the kind from the bytes.
+ */
+export async function uploadMedia(dir: string, name: string, blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000)

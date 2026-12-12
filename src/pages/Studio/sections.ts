@@ -48,10 +48,10 @@ export const SECTIONS: Section[] = [
   {
     id: 'scenery',
     scope: 'earthquake',
-    group: 'Scenario',
-    label: 'Scenery',
+    group: 'Media',
+    label: 'Visuals',
     file: 'earthquakeScenery',
-    help: 'The picture across the top of each popup. With no photo the drawn scene is shown. extraction: the rescue at the hatch on the last day. hatch: the lockdown is over. outside: forced to go out. cache, supplies, scraps: back from a trip with something. nothing, injured, rescued, killed: the other ways a trip ends. Upload photos in People & pictures, Pictures, Scene photos (any size: they are cropped to 1376×768); then pick them here.',
+    help: 'What shows at each moment of the game: a scene photo or a video from the library (Global, Media, Library), or nothing for the drawn scene. opening: a video played full screen, with its sound, when a new game starts, before the anchor tells what happened (Skip goes straight to the story). extraction: the rescue at the hatch on the last day. hatch: the lockdown is over. outside: forced to go out. cache, supplies, scraps: back from a trip with something. nothing, injured, rescued, killed: the other ways a trip ends. A video picked for a popup plays silently, looped, across its top.',
   },
   {
     id: 'events',
@@ -73,7 +73,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'characters',
     scope: 'global',
-    group: 'People & pictures',
+    group: 'Media',
     label: 'Characters',
     file: 'characters',
     help: 'Who speaks in popups and on the radio: the name and role under the portrait, and the avatar. + Add item creates a new character; give it an id (lowercase, e.g. mayor) and pick its avatar, then choose it as the speaker of intro slides, radio reports or radio voices. Changing an id leaves the texts that used the old one without a speaker.',

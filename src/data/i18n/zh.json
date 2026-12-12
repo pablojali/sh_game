@@ -359,7 +359,9 @@
     "next": "下一步",
     "enterShelter": "进入避难所",
     "dismiss": "关闭",
-    "radio": "无线电"
+    "radio": "无线电",
+    "opening": "开场",
+    "soundOn": "打开声音"
   },
   "journal": {
     "title": "个人日记",

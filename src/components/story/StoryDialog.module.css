@@ -154,6 +154,10 @@
   animation: pan 9s ease-out both;
 }
 
+.picture[data-video='yes'] {
+  animation: none;
+}
+
 @keyframes pan {
   from {
     transform: scale(1.12);

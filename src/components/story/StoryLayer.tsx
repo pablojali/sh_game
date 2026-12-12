@@ -1,19 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/app/game/gameContext';
 import type { GameSnapshot } from '@/app/game/GameStore';
 import { Button } from '@/components/common/Button';
 import { t } from '@/i18n/i18n';
 import { JournalDialog } from '@/components/journal/JournalDialog';
 import { introByScenario } from '@/data/content';
+import { sceneryMedia, visual } from '@/components/illustrations/media';
 import { lockdownDays } from '@/engine';
 import type { EventLogEntry } from '@/types/event.types';
 import type { SimulationContent, SimulationState } from '@/types/simulation.types';
 import { storyFor } from './eventStory';
 import { EventToasts } from './EventToasts';
 import { IntroSequence } from './IntroSequence';
+import { OpeningVideo } from './OpeningVideo';
 import { StoryDialog } from './StoryDialog';
 import { TripScreen } from './TripScreen';
 import { TripSummary } from '@/components/trip/TripSummary';
+
+/** A video's address, or null if the name is not a video of the library. */
+const videoFor = (name: string | undefined) => {
+  const shown = visual(name);
+  return shown?.video ? shown.url : null;
+};
 
 const lastSeq = (game: SimulationState) => game.events.at(-1)?.seq ?? 0;
 
@@ -21,7 +29,7 @@ const lastSeq = (game: SimulationState) => game.events.at(-1)?.seq ?? 0;
 const DEPARTURE_MS = 3000;
 
 /**
- * Story popups over the game: the opening sequence of a new game, then radio messages and trips
+ * Story popups over the game: the opening of a new game (a video, then the narrated slides), then radio messages and trips
  * outside as they happen. Playback pauses while a popup is open and resumes when the last closes.
  * The journal opens after any popups of the same hour.
  */
@@ -39,6 +47,10 @@ export function StoryLayer({
   const store = useGameStore();
   const seen = useRef({ seed: game.seed, seq: lastSeq(game) });
   const [queue, setQueue] = useState<EventLogEntry[]>([]);
+  // The scenario's opening video (if its Visuals have one) plays before the narrated intro.
+  const opening = videoFor(sceneryMedia(content, 'opening'));
+  const [openingDone, setOpeningDone] = useState(false);
+  const endOpening = useCallback(() => setOpeningDone(true), []);
   // A trip that starts while watching: the game holds while the survivor climbs out, then the
   // popups open. (Already outside when the page opened: they open right away.)
   const trip = game.expedition?.departedTick ?? null;
@@ -64,6 +76,9 @@ export function StoryLayer({
     store.holdForStory();
     setQueue((q) => [...q, ...fresh]);
   }, [game, content, store]);
+
+  if (introPending && opening && !openingDone)
+    return <OpeningVideo src={opening} onDone={endOpening} />;
 
   if (introPending) {
     const slides = introByScenario[content.scenario.id] ?? [];

@@ -4,6 +4,7 @@ import {
   MEDIA_SIZE,
   mediaIn,
   rememberLocalMedia,
+  rememberSessionMedia,
   UPLOAD_DIR,
   type MediaFolder,
 } from '@/components/illustrations/media';
@@ -12,7 +13,7 @@ import type { SceneId } from '@/types/story.types';
 import { removePlainBackground } from './background';
 import type { Json } from './json';
 import { MediaContext, SCENE_IDS } from './mediaContext';
-import { uploadPicture, type SaveTarget } from './save';
+import { uploadMedia, type SaveTarget } from './save';
 import styles from './StudioPage.module.css';
 
 function usePictures(folder: MediaFolder) {
@@ -21,36 +22,80 @@ function usePictures(folder: MediaFolder) {
   return useMemo(() => (version >= 0 ? mediaIn(folder) : {}), [folder, version]);
 }
 
-/** Pick a picture from the library, seeing them all. */
+/** Pictures and videos of several folders, by name (videos last). */
+function useMedia(folders: MediaFolder[]) {
+  const { version } = useContext(MediaContext);
+  const key = folders.join(',');
+  return useMemo(() => {
+    if (version < 0) return {};
+    const all: Record<string, { url: string; folder: MediaFolder }> = {};
+    for (const f of key.split(',') as MediaFolder[])
+      for (const [name, url] of Object.entries(mediaIn(f))) all[name] = { url, folder: f };
+    return all;
+  }, [key, version]);
+}
+
+/** A picture, or a video's first frame (it plays while hovered). */
+export function Thumb({
+  src,
+  folder,
+  className,
+}: {
+  src: string;
+  folder: MediaFolder;
+  className: string | undefined;
+}) {
+  if (folder !== 'videos')
+    return <img src={src} alt="" className={className} data-folder={folder} />;
+  return (
+    <video
+      src={src}
+      className={className}
+      data-folder={folder}
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      onMouseEnter={(e) => void e.currentTarget.play().catch(() => undefined)}
+      onMouseLeave={(e) => e.currentTarget.pause()}
+    />
+  );
+}
+
+/** Pick a picture (or a video) from the library, seeing them all. */
 export function MediaPicker({
   folder,
+  also = [],
   value,
   onChange,
   optional = false,
 }: {
   folder: MediaFolder;
+  /** Other folders to choose from as well (a moment shows a photo or a video). */
+  also?: MediaFolder[];
   value: string;
   onChange: (name: string) => void;
   optional?: boolean;
 }) {
-  const pictures = usePictures(folder);
+  const media = useMedia([folder, ...also]);
   const [open, setOpen] = useState(false);
-  const url = pictures[value];
+  const current = media[value];
+  const url = current?.url;
   return (
     <div className={styles.picker}>
       <div className={styles.pickerCurrent}>
-        {url ? (
-          <img src={url} alt="" className={styles.thumb} data-folder={folder} />
+        {current ? (
+          <Thumb src={current.url} folder={current.folder} className={styles.thumb} />
         ) : (
           <span className={styles.thumbEmpty} data-folder={folder}>
             {value ? 'missing' : 'none'}
           </span>
         )}
         <div className={styles.pickerInfo}>
-          <code>{value || '(no picture)'}</code>
+          <code>{value || (also.length > 0 ? '(none)' : '(no picture)')}</code>
           {value && !url && <span className={styles.error}>Not in the library</span>}
           <button type="button" className={styles.add} onClick={() => setOpen((o) => !o)}>
-            {open ? 'Close' : 'Change picture'}
+            {open ? 'Close' : also.length > 0 ? 'Change' : 'Change picture'}
           </button>
         </div>
       </div>
@@ -69,10 +114,10 @@ export function MediaPicker({
               <span className={styles.thumbEmpty} data-folder={folder}>
                 none
               </span>
-              <span>No picture</span>
+              <span>{also.length > 0 ? 'None' : 'No picture'}</span>
             </button>
           )}
-          {Object.entries(pictures).map(([name, src]) => (
+          {Object.entries(media).map(([name, m]) => (
             <button
               key={name}
               type="button"
@@ -83,11 +128,14 @@ export function MediaPicker({
                 setOpen(false);
               }}
             >
-              <img src={src} alt="" className={styles.thumb} data-folder={folder} />
-              <span>{name}</span>
+              <Thumb src={m.url} folder={m.folder} className={styles.thumb} />
+              <span>
+                {name}
+                {m.folder === 'videos' ? ' ▶' : ''}
+              </span>
             </button>
           ))}
-          <p className={styles.muted}>New pictures: Characters &amp; pictures → Pictures.</p>
+          <p className={styles.muted}>New pictures and videos: Global → Media → Library.</p>
         </div>
       )}
     </div>
@@ -131,6 +179,9 @@ export function SpeakerPicker({
 
 /** The drawn scene: a choice and a live preview. */
 export function SceneField({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  // The opening is a moment of its own, not a drawn scene: the video before the intro.
+  if (value === 'opening')
+    return <code className={styles.muted}>opening · plays before the intro (a video)</code>;
   return (
     <div className={styles.sceneField}>
       <select value={value} onChange={(e) => onChange(e.target.value)}>
@@ -179,8 +230,13 @@ const slug = (s: string) =>
     .replace(/^-|-$/g, '')
     .slice(0, 40);
 
+type PictureFolder = Exclude<MediaFolder, 'videos'>;
+
+/** Videos are uploaded as they are: MP4 (H.264) or WebM, up to this size. */
+const MAX_VIDEO_BYTES = 15_000_000;
+
 /** Crops and scales a picture to the folder's size and encodes it as WebP. */
-async function toWebp(file: File, folder: MediaFolder): Promise<{ blob: Blob; url: string }> {
+async function toWebp(file: File, folder: PictureFolder): Promise<{ blob: Blob; url: string }> {
   const { w, h } = MEDIA_SIZE[folder];
   const bmp = await createImageBitmap(file);
   const canvas = document.createElement('canvas');
@@ -212,9 +268,10 @@ const FOLDER_LABEL: Record<MediaFolder, string> = {
   pictures: 'Story pictures',
   photos: 'Scene photos',
   avatars: 'Avatars',
+  videos: 'Videos',
 };
 
-/** Every picture, where it is used, and uploads. */
+/** Every picture and video, where it is used, and uploads. */
 export function MediaLibrary({
   target,
   usage,
@@ -230,13 +287,33 @@ export function MediaLibrary({
   const [draft, setDraft] = useState<{ name: string; url: string; blob: Blob } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { w, h } = MEDIA_SIZE[folder];
+  const videos = folder === 'videos';
+  const size = videos ? null : MEDIA_SIZE[folder];
   const replacing = draft ? draft.name in pictures : false;
+  const what = videos ? 'video' : 'picture';
+
+  const pick = (file: File) => {
+    setError(null);
+    const name = slug(file.name) || what;
+    if (videos) {
+      if (file.type !== 'video/mp4' && file.type !== 'video/webm')
+        return setError('Videos: MP4 (H.264) or WebM.');
+      if (file.size > MAX_VIDEO_BYTES)
+        return setError(
+          `This video is ${(file.size / 1e6).toFixed(1)} MB: the most is 15 MB. Export it shorter or at 720p.`,
+        );
+      setDraft({ name, url: URL.createObjectURL(file), blob: file });
+      return;
+    }
+    toWebp(file, folder)
+      .then(({ blob, url }) => setDraft({ name, url, blob }))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+  };
 
   return (
     <div className={styles.form}>
       <div className={styles.tabs} role="tablist">
-        {(['pictures', 'photos', 'avatars'] as const).map((f) => (
+        {(['pictures', 'photos', 'avatars', 'videos'] as const).map((f) => (
           <button
             key={f}
             type="button"
@@ -255,24 +332,26 @@ export function MediaLibrary({
       <section className={styles.extra}>
         <h2>Upload {FOLDER_LABEL[folder].toLowerCase().replace(/s$/, '')}</h2>
         <p className={styles.muted}>
-          Any JPG, PNG or WebP: it is cropped to {w}×{h} and saved as WebP. Uploading with the name
-          of an existing picture replaces it everywhere it is used.
+          {size
+            ? `Any JPG, PNG or WebP: it is cropped to ${String(size.w)}×${String(size.h)} and saved as WebP.`
+            : 'An MP4 (H.264) or WebM file of up to 15 MB, uploaded as it is: 720p and under a minute keep it light. It plays with its sound before the intro (opening), or silently looped in place of a scene photo.'}{' '}
+          Uploading with the name of an existing {what} replaces it everywhere it is used.
         </p>
         <input
           type="file"
-          accept="image/png,image/jpeg,image/webp"
+          accept={videos ? 'video/mp4,video/webm' : 'image/png,image/jpeg,image/webp'}
           onChange={(e) => {
             const file = e.target.files?.[0];
-            setError(null);
-            if (!file) return;
-            toWebp(file, folder)
-              .then(({ blob, url }) => setDraft({ name: slug(file.name) || 'picture', url, blob }))
-              .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+            if (file) pick(file);
           }}
         />
         {draft && (
           <div className={styles.uploadRow}>
-            <img src={draft.url} alt="" className={styles.thumbLarge} data-folder={folder} />
+            {videos ? (
+              <video src={draft.url} className={styles.thumbLarge} data-folder={folder} controls />
+            ) : (
+              <img src={draft.url} alt="" className={styles.thumbLarge} data-folder={folder} />
+            )}
             <div className={styles.fields}>
               <label className={styles.field}>
                 <span className={styles.fieldLabel}>Name</span>
@@ -283,8 +362,10 @@ export function MediaLibrary({
                 />
               </label>
               <p className={styles.muted}>
-                {Math.round(draft.blob.size / 1024)} KB ·{' '}
-                {replacing ? `replaces “${draft.name}”` : 'new picture'}
+                {draft.blob.size > 1e6
+                  ? `${(draft.blob.size / 1e6).toFixed(1)} MB`
+                  : `${String(Math.round(draft.blob.size / 1024))} KB`}{' '}
+                · {replacing ? `replaces “${draft.name}”` : `new ${what}`}
               </p>
               <button
                 type="button"
@@ -293,9 +374,11 @@ export function MediaLibrary({
                 onClick={() => {
                   setBusy(true);
                   setError(null);
-                  uploadPicture(UPLOAD_DIR[folder], draft.name, draft.blob)
+                  uploadMedia(UPLOAD_DIR[folder], draft.name, draft.blob)
                     .then((message) => {
-                      rememberLocalMedia(folder, draft.name, draft.url);
+                      // Shown from this browser until the deploy ships it (videos: this session).
+                      if (videos) rememberSessionMedia(folder, draft.name, draft.url);
+                      else rememberLocalMedia(folder, draft.name, draft.url);
                       setDraft(null);
                       onUploaded(message);
                     })
@@ -321,11 +404,12 @@ export function MediaLibrary({
       </section>
 
       <div className={styles.library}>
+        {Object.keys(pictures).length === 0 && <p className={styles.muted}>No {what}s yet.</p>}
         {Object.entries(pictures).map(([name, src]) => {
           const used = usage(folder, name);
           return (
             <figure key={name} className={styles.libraryItem}>
-              <img src={src} alt="" className={styles.thumbLarge} data-folder={folder} />
+              <Thumb src={src} folder={folder} className={styles.thumbLarge} />
               <figcaption>
                 <code>{name}</code>
                 {!shipped.includes(name) && <small className={styles.pending}>deploying</small>}

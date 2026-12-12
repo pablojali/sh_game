@@ -4,20 +4,35 @@ import type { EventLogEntry } from '@/types/event.types';
 import type { SimulationContent } from '@/types/simulation.types';
 import type { SceneId } from '@/types/story.types';
 import type { StoryDialogProps } from './StoryDialog';
-import { mediaUrl } from '@/components/illustrations/media';
+import { sceneryMedia, visual } from '@/components/illustrations/media';
 
 export type EventStory = Pick<
   StoryDialogProps,
-  'scene' | 'image' | 'speaker' | 'inPerson' | 'kicker' | 'title' | 'text' | 'tone' | 'variant'
+  | 'scene'
+  | 'image'
+  | 'video'
+  | 'speaker'
+  | 'inPerson'
+  | 'kicker'
+  | 'title'
+  | 'text'
+  | 'tone'
+  | 'variant'
 > & {
   /** Label of the button that closes the popup. */
   action?: string;
 };
 
-/** The scene of a popup, with the scenario's photo for it in place of the drawing (if it has one). */
-function staged(scene: SceneId, content: SimulationContent): Pick<EventStory, 'scene' | 'image'> {
-  const photo = content.scenery?.find((row) => row.scene === scene)?.photo;
-  return { scene, image: mediaUrl('photos', photo) };
+/**
+ * The scene of a popup, with the scenario's photo or video for it in place of the drawing (if it
+ * has one).
+ */
+function staged(
+  scene: SceneId,
+  content: SimulationContent,
+): Pick<EventStory, 'scene' | 'image' | 'video'> {
+  const shown = visual(sceneryMedia(content, scene));
+  return { scene, image: shown?.url, video: shown?.video };
 }
 
 const OUTCOME_SCENES: Record<string, SceneId> = {

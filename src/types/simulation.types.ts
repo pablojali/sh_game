@@ -339,8 +339,12 @@ export interface SimulationContent {
    * shocks, the ending), next to the shared ones in src/data/i18n.
    */
   story?: Record<string, Record<string, string>>;
-  /** Photos that replace drawn scenes in popups (a picture name in src/assets/photos, or empty). */
-  scenery?: { scene: string; photo: string }[];
+  /**
+   * What shows at each moment (the Studio's Visuals): a scene photo or a video by name, or empty
+   * for the drawn scene. `opening` is the video played before the scenario's intro. (`photo` is
+   * the older name of `media`.)
+   */
+  scenery?: { scene: string; media?: string; photo?: string }[];
 }
 
 /** Radio texts for a scenario. `{from}`, `{to}` and `{place}` are filled in by the engine. */

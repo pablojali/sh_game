@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { access, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -14,6 +14,7 @@ import {
   readInboxUploads,
   sameName,
 } from './studio-server/inbox';
+import { checkUpload } from './studio-server/media';
 
 /**
  * Dev server only: the Studio's save endpoint, writing an edited data file back into src/data.
@@ -89,17 +90,17 @@ function studioSave(env: AnalyticsEnv): Plugin {
                 return;
               }
               if (req.url === '/upload') {
+                // Same rules as the studio site's function (studio-server/media.ts).
                 const { dir, name, base64 } = JSON.parse(body) as Record<string, unknown>;
-                const bytes = checkUpload(dir, name, base64);
-                const folder = fileURLToPath(
-                  new URL(`./src/assets/${String(dir)}/`, import.meta.url),
-                );
-                await mkdir(folder, { recursive: true });
-                await writeFile(`${folder}${String(name)}.webp`, bytes);
-                reply(200, {
-                  ok: true,
-                  message: `Saved src/assets/${String(dir)}/${String(name)}.webp.`,
-                });
+                const { file } = checkUpload(dir, name, base64);
+                const path = fileURLToPath(new URL(`./src/assets/${file}`, import.meta.url));
+                await mkdir(dirname(path), { recursive: true });
+                // A video uploaded in the other format replaces the old one.
+                if (dir === 'videos')
+                  for (const ext of ['mp4', 'webm'])
+                    await rm(path.replace(/\.\w+$/, `.${ext}`), { force: true });
+                await writeFile(path, Buffer.from(base64 as string, 'base64'));
+                reply(200, { ok: true, message: `Saved src/assets/${file}.` });
                 return;
               }
               // Every file is checked before any is written: all of them are saved, or none.
@@ -169,7 +170,7 @@ function offlineShell(enabled: boolean): Plugin {
           const rel = `${prefix}${entry.name}`;
           if (entry.name.startsWith('.')) continue;
           if (entry.isDirectory()) await walk(join(dir, entry.name), `${rel}/`);
-          else if (!skip.has(rel)) {
+          else if (!skip.has(rel) && !/\.(mp4|webm)$/.test(rel)) {
             files.push(`/${rel}`);
             hash.update(`${rel}:${String((await stat(join(dir, entry.name))).size)};`);
           }
@@ -203,20 +204,6 @@ async function inboxFiles(dir: string): Promise<{ name: string; size: number }[]
   return Promise.all(
     files.map(async (name) => ({ name, size: (await stat(join(dir, name))).size })),
   );
-}
-
-/** Same rules as the studio site's function: a WebP picture, under 1.5 MB, into a known folder. */
-function checkUpload(dir: unknown, name: unknown, base64: unknown): Buffer {
-  if (dir !== 'intro' && dir !== 'avatars' && dir !== 'photos')
-    throw new Error('Unknown picture folder');
-  if (typeof name !== 'string' || !/^[a-z0-9-]{1,40}$/.test(name))
-    throw new Error('Name: lowercase letters, digits and dashes');
-  if (typeof base64 !== 'string') throw new Error('No picture');
-  const bytes = Buffer.from(base64, 'base64');
-  if (bytes.length > 1_500_000) throw new Error('Picture over 1.5 MB');
-  if (bytes.toString('latin1', 0, 4) !== 'RIFF' || bytes.toString('latin1', 8, 12) !== 'WEBP')
-    throw new Error('Not a WebP picture');
-  return bytes;
 }
 
 // https://vite.dev/config/

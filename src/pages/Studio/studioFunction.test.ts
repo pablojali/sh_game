@@ -415,3 +415,56 @@ describe('studio inbox', () => {
     expect(bad.status).toBe(400);
   });
 });
+
+describe('studio media upload', () => {
+  const bytes = (...b: number[]) => btoa(String.fromCharCode(...b, 0, 0, 0, 0, 0, 0, 0, 0));
+  const webp = btoa('RIFF\0\0\0\0WEBPVP8 ');
+  const mp4 = btoa('\0\0\0\x20ftypisom\0\0\0\0');
+  const webm = bytes(0x1a, 0x45, 0xdf, 0xa3);
+  const upload = async (body: object) =>
+    save({
+      request: req('/api/studio/upload', {
+        cookie: await newSession(KEY),
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+      env,
+      params: { route: ['upload'] },
+    });
+  const puts = () =>
+    calls
+      .filter((c) => c.init?.method === 'PUT')
+      .map((c) => c.url.replace('https://api.github.com/repos/owner/repo/contents/', ''));
+
+  it('commits a WebP picture into its folder', async () => {
+    mockFetch();
+    expect((await upload({ dir: 'photos', name: 'ruins', base64: webp })).status).toBe(200);
+    expect(puts()).toEqual(['src/assets/photos/ruins.webp']);
+  });
+
+  it('commits an MP4 or WebM video into videos, replacing the other format', async () => {
+    mockFetch();
+    expect((await upload({ dir: 'videos', name: 'quake', base64: mp4 })).status).toBe(200);
+    expect(puts()).toEqual(['src/assets/videos/quake.mp4']);
+    const removed = calls.filter((c) => c.init?.method === 'DELETE').map((c) => c.url);
+    expect(removed).toEqual([
+      'https://api.github.com/repos/owner/repo/contents/src/assets/videos/quake.webm',
+    ]);
+    mockFetch();
+    expect((await upload({ dir: 'videos', name: 'quake', base64: webm })).status).toBe(200);
+    expect(puts()).toEqual(['src/assets/videos/quake.webm']);
+  });
+
+  it('refuses the wrong kind, a bad name, an unknown folder or a file too big', async () => {
+    mockFetch();
+    expect((await upload({ dir: 'videos', name: 'quake', base64: webp })).status).toBe(400);
+    expect((await upload({ dir: 'photos', name: 'quake', base64: mp4 })).status).toBe(400);
+    expect((await upload({ dir: 'videos', name: '../x', base64: mp4 })).status).toBe(400);
+    expect((await upload({ dir: 'data', name: 'x', base64: webp })).status).toBe(400);
+    const big = mp4 + 'A'.repeat(20_100_000);
+    const res = await upload({ dir: 'videos', name: 'long', base64: big });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toMatch(/15 MB/);
+    expect(puts()).toEqual([]);
+  });
+});
