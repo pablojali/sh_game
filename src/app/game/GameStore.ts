@@ -12,6 +12,8 @@ import {
   takeMedicalUnit,
   crankLantern,
   ticksForElapsed,
+  transmit,
+  type TransmitRequest,
   writeReflection,
   type PlaybackSpeed,
   type PlaybackState,
@@ -46,8 +48,8 @@ export interface GameSnapshot {
   journal: { entryId: string | null } | null;
 }
 
-/** What holds playback still: story popups, or the journal. */
-type Hold = 'story' | 'journal' | 'rotate';
+/** What holds playback still: story popups, the journal, or the radio transmitter. */
+type Hold = 'story' | 'journal' | 'rotate' | 'radio';
 
 type Listener = () => void;
 
@@ -268,6 +270,26 @@ export class GameStore {
     if (!this.#snapshot.journal) return;
     this.#set({ journal: null });
     this.#release('journal');
+  }
+
+  /** The radio transmitter opened: the clock waits while the player picks a message. */
+  holdForRadio(): void {
+    this.#hold('radio');
+  }
+
+  /** The transmitter was closed: time resumes as it was. */
+  releaseRadio(): void {
+    this.#release('radio');
+  }
+
+  /** Sends a predefined radio message (or reply), if it can be sent now. */
+  transmit(request: TransmitRequest): void {
+    const game = this.#snapshot.game;
+    if (!game) return;
+    const next = transmit(game, this.#content, request);
+    if (next === game) return;
+    this.#set({ game: next });
+    void this.save();
   }
 
   /** Saves the player's mood and reflection on a journal page. */

@@ -67,6 +67,11 @@ export const TEXT_FIELDS: Partial<Record<DataFileId, string[]>> = {
     'lockdownLifted',
     'situation.*.*.text',
     'personal.*',
+    'comms.answers.*.*',
+    'comms.groups.*.name',
+    'comms.groups.*.text',
+    'comms.relaySweep.*',
+    'comms.relayRepeat.*',
   ],
 };
 

@@ -109,7 +109,7 @@ export function stepStress(
 
   // Moments, each once: this hour's log entries.
   for (const e of logs) {
-    if (e.category === 'radio') s.lastNewsTick = tick;
+    if (e.category === 'radio' && e.radio !== 'outgoing') s.lastNewsTick = tick;
     const m = stressKindOf(e, content);
     if (!m) continue;
     const base = cfg.events[m.kind];

@@ -261,6 +261,38 @@ log entry without a story popup comes up as a small toast with an exclamation ma
 over the shelter view, up to four, gone after 6 s). Announced windows are kept in `state.radio` and shown in the radio panel. Without a radio the
 same sweeps and drops happen; you just have to be lucky to be outside at the right time.
 
+### Transmitting (`RadioComms.ts`, `components/radio/RadioDialog.tsx`)
+
+The radio also sends. The **Transmit** button in the radio panel opens the transmitter (time
+stands still while it is open). Messages are predefined (keys under `log.comms*` in
+`src/data/i18n`), there is no free text:
+
+- **Send SOS** and **Report location** (once confirmed, the rescue command has the shelter's
+  position: no detailed geography), **Ask for survivors**, each once every 24 h;
+- **Scan frequencies** (every 6 h): may find a survivor group (school, metro, bakery in the
+  earthquake script) or the rescue relay, which can tell the dates of the next sweep;
+- **Replies** to the last message heard, within 24 h and once each: _We are alive. We need
+  assistance._ / _We are safe for now._ / _We need medical supplies._ / _Do you know of any other
+  survivors?_ / _We are preparing to move._ Each message type offers only the replies that fit it.
+
+Each call ends **answered** (the answer comes 1–4 h later, never at the 20:00 broadcast hour),
+**heard without answer**, or **not picked up**. Detection = base chance × signal × listening:
+signal is the radio's condition (60 % range on the hand crank when there is no battery, sun or
+generator); listening depends on the scenario: reduced during the lockdown and on the first days
+(channels jammed), higher when a sweep is announced and highest during one. Rolls are derived from
+the seed and the call (`hashRandom`), so reloading never changes an outcome, and every call is
+stored in the decision history so `replay` repeats it.
+
+Consequences, with no new resources: heard distress calls (up to 3) and a confirmed position raise
+the _rescued_ weight of trips outside; a group that asked for medicine leaves one medical unit at
+the hatch (once per group); asking for survivors can reveal the next supply drop; and with the
+position known, during a sweep, a team may come to the hatch at 11:00 (35 % + 10 % per heard SOS,
+up to 65 %) — the game ends **rescued**. Answers come as radio popups, calls as toasts; the
+transmitter keeps a log of what was heard and sent with each call's status. The journal tells one
+radio beat per page (position confirmed, a group answered, an answer, or silence after several
+calls) and its own last page for a radio rescue. Tuning: `radio.comms` in
+`simulation-config.json`; texts: `comms` in `earthquake-radio.json`.
+
 ## Personal journal (`journal.ts`, `components/journal/`)
 
 Every third survival day (days 3, 6, 9…), in the hour the survivor lies down to sleep, a page is

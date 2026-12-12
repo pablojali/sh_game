@@ -14,6 +14,23 @@ export {
 } from './TimeEngine.ts';
 export { inLockdown, lockdownDays } from './lockdown.ts';
 export { radioHeadline, radioKind } from './radioKind.ts';
+export {
+  ACTION_KEYS,
+  commsOf,
+  cooldownLeft,
+  hatchRescueChance,
+  listening,
+  messageKey,
+  replyable,
+  REPLY_KEYS,
+  repliesFor,
+  signalStrength,
+  transmit,
+  transmitBlocker,
+  type ListeningPhase,
+  type SignalLevel,
+  type TransmitRequest,
+} from './RadioComms.ts';
 export { setEngineText, sourceText } from './text.ts';
 export { crankBlocker, lanternCharge, lanternLit, lanternOn, salvageOf } from './salvage.ts';
 export { medicalBlocker } from './HumanEngine.ts';

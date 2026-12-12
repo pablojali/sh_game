@@ -45,6 +45,46 @@ export interface SalvageItem {
   radio?: boolean;
 }
 
+/** Odds of a transmission being picked up and answered. */
+export interface CommsChance {
+  detect: number;
+  answer: number;
+}
+
+/** How transmitting works: who listens, when, and what it does. */
+export interface CommsConfig {
+  /** Hours before the same action can be sent again (scans have their own). */
+  cooldownHours: number;
+  scanCooldownHours: number;
+  /** How long after it comes an incoming message can still be answered. */
+  replyWindowHours: number;
+  /** Hours an answer takes to come back. */
+  answerDelayHours: [number, number];
+  chances: Record<'sos' | 'location' | 'survivors' | 'reply', CommsChance>;
+  /** Range on the hand crank alone (no stored power, no sun, no generator), as a share of full. */
+  unpoweredRange: number;
+  /** Who is listening: share of calls heard and answered in each phase of the scenario. */
+  listening: {
+    lockdown: number;
+    open: number;
+    sweepSoon: number;
+    sweepNow: number;
+  };
+  /** The first days the channels are jammed with calls: listening is multiplied by `factor`. */
+  crowded: { days: number; factor: number };
+  /** Distress calls heard count up to this. */
+  maxSos: number;
+  /** Rescue weight on trips outside per distress call heard, and once the position is known. */
+  rescueWeightPerSos: number;
+  locatedRescueWeight: number;
+  /** A sweep with the position known: chance each day the team comes to the hatch. */
+  hatchRescue: { hour: number; chance: number; perSos: number; max: number };
+  /** Scanning: chance of finding a group, or the relay, scaled by the signal. */
+  scan: { group: number; relay: number };
+  /** Chance a survivors' question also learns of the next supply drop (if one is coming). */
+  dropTip: number;
+}
+
 /** Entry in the disaster selection list (data/scenarios/index.json). */
 export interface ScenarioSummary {
   id: string;
@@ -399,6 +439,8 @@ export interface SimulationConfig {
     };
     /** Plain chatter and forecasts come every this many days when nothing else is on air. */
     chatterEveryDays: number;
+    /** Transmitting (see engine/RadioComms.ts). Absent in older configs: the defaults. */
+    comms?: CommsConfig;
   };
   /** Trips outside: forced when food or water runs out, or chosen by the player. */
   expedition: {

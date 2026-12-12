@@ -38,6 +38,8 @@ export interface EventLogEntry {
   radio?: RadioKind;
   /** Trips only: what happened, for the journal (older saves: read from the English message). */
   trip?: TripFacts;
+  /** Radio messages from a group of survivors found by scanning: the group's id. */
+  radioGroup?: string;
 }
 
 /** The kinds of evening broadcast. */
@@ -50,7 +52,13 @@ export type RadioKind =
   | 'sweep'
   | 'sweepToday'
   | 'drop'
-  | 'lockdown';
+  | 'lockdown'
+  /** A transmission the survivor sent (see RadioComms). */
+  | 'outgoing'
+  /** Someone answering one of the survivor's transmissions. */
+  | 'answer'
+  /** Picked up while scanning the frequencies. */
+  | 'scan';
 
 /** Signs of the rescue teams seen outside. */
 export type RescueSign = 'tracks' | 'marker' | 'old';

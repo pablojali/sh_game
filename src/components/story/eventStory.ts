@@ -42,7 +42,15 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
     // Weather, survivor chatter and family messages come up as small radio toasts; news and
     // orders interrupt play.
     const kind = radioKind(event);
-    if (kind === 'chatter' || kind === 'weather' || kind === 'personal') return null;
+    // The survivor's own transmissions and what scanning picks up show in the radio itself.
+    if (
+      kind === 'chatter' ||
+      kind === 'weather' ||
+      kind === 'personal' ||
+      kind === 'outgoing' ||
+      kind === 'scan'
+    )
+      return null;
     const title = radioHeadline(event);
     // Scripted lines may repeat the title ("Weather: …"); the popup already shows it.
     const text = title
@@ -56,7 +64,7 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
       text: text.charAt(0).toUpperCase() + text.slice(1),
     };
   }
-  if (event.eventId === 'survived') {
+  if (event.eventId === 'survived' || event.eventId === 'radio-rescue') {
     return {
       ...staged('extraction', content),
       speaker: event.speaker ?? 'general',
