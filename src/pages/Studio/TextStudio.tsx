@@ -47,7 +47,7 @@ function download(name: string, text: string, type: string) {
 }
 
 /**
- * Studio → Text (the interface) and Development → Translations (a tab's data): one sub-tab per
+ * Development → Global → Interface & log (the interface) and Translations (a tab's data): one sub-tab per
  * category, the English source beside a language's translation. Edits stay in this browser until
  * applied (shown in the game here) or committed; the whole set goes out to translators as one CSV
  * and comes back the same way.
