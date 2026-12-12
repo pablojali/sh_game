@@ -316,7 +316,37 @@
     "noneAlong": "Aucune en chemin",
     "condition": "État",
     "conditionLine": "Santé {health} · Énergie {energy} · Fatigue {fatigue}",
-    "discoveries": "Découvertes"
+    "discoveries": "Découvertes",
+    "sector": "Secteur"
+  },
+  "map": {
+    "title": "Carte d'exploration",
+    "hint": "Choisissez un secteur où envoyer votre survivant",
+    "info": "Chaque secteur a ses ressources et ses risques. Choisissez bien…",
+    "shelter": "Abri",
+    "close": "Fermer la carte",
+    "pick": "Choisissez un secteur sur la carte : l'endroit où le survivant fouillera décide de ce qu'il peut trouver et de ce qui peut mal tourner.",
+    "time": "En chemin : {travel} h · fouille : {search} h",
+    "drop": "Largage de vivres",
+    "unstable": "Instable",
+    "dangerLow": "Danger : faible",
+    "dangerMedium": "Danger : moyen",
+    "dangerHigh": "Danger : élevé",
+    "untouched": "Pas encore fouillé",
+    "searched": "Fouillé récemment",
+    "pickedOver": "Pillé",
+    "residential": "Zone résidentielle",
+    "residentialSub": "Maisons et petits commerces",
+    "residentialText": "Près de l'abri. Garde-manger, eau en bouteille et objets du quotidien : une radio à manivelle ou une lampe oubliée dans un tiroir. Le terrain le plus sûr, mais beaucoup l'ont déjà fouillé.",
+    "commercial": "Quartier commercial",
+    "commercialSub": "Supermarché et magasins",
+    "commercialText": "Une marche plus longue jusqu'au supermarché et aux magasins voisins. Le meilleur endroit pour la nourriture et l'eau, une lampe ou une batterie sur les rayons — et des murs et des plafonds qui n'ont pas tous tenu.",
+    "industrial": "Zone industrielle",
+    "industrialSub": "Usines et entrepôts",
+    "industrialText": "Ateliers et entrepôts à côté de l'abri : outils, pièces détachées, gazole, panneaux solaires. Peu à manger et les ruines les plus dangereuses : structures instables, métal tranchant, fuites.",
+    "medical": "Centre médical",
+    "medicalSub": "Hôpital et clinique",
+    "medicalText": "Le secteur le plus éloigné. Trousses de secours et médicaments ; les équipes de secours passent par l'hôpital et son héliport plus que partout ailleurs. Il reste peu de nourriture."
   },
   "story": {
     "more": "{count} de plus",
@@ -605,7 +635,12 @@
     "rxNothing": "Rien que de la friture à l’heure de l’émission. Rien ne passe.",
     "commsResultPartial": "Des fragments sont passés : ils n’ont capté qu’une partie du message.",
     "commsResultGarbled": "Quelqu’un enclenche le micro en retour, mais vos mots se sont perdus dans la friture.",
-    "commsResultScanGarbled": "Il y a quelque chose sur la bande, mais trop noyé dans la friture pour le comprendre."
+    "commsResultScanGarbled": "Il y a quelque chose sur la bande, mais trop noyé dans la friture pour le comprendre.",
+    "departSector": "Direction : {sector}.",
+    "sectorResidential": "la zone résidentielle",
+    "sectorCommercial": "le quartier commercial",
+    "sectorIndustrial": "la zone industrielle",
+    "sectorMedical": "le centre médical"
   },
   "narrative": {
     "sentenceSpace": "yes",

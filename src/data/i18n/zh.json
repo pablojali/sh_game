@@ -316,7 +316,37 @@
     "noneAlong": "途中没有受伤",
     "condition": "状态",
     "conditionLine": "健康 {health} · 体力 {energy} · 疲劳 {fatigue}",
-    "discoveries": "发现"
+    "discoveries": "发现",
+    "sector": "区域"
+  },
+  "map": {
+    "title": "探索地图",
+    "hint": "选择一个区域派出你的幸存者",
+    "info": "每个区域的资源和风险各不相同。慎重选择……",
+    "shelter": "避难所",
+    "close": "关闭地图",
+    "pick": "在地图上选择一个区域：在哪里搜寻，决定了能找到什么，也决定了会出什么事。",
+    "time": "路上：{travel} 小时 · 搜寻：{search} 小时",
+    "drop": "物资空投",
+    "unstable": "不稳定",
+    "dangerLow": "危险：低",
+    "dangerMedium": "危险：中",
+    "dangerHigh": "危险：高",
+    "untouched": "尚未搜寻",
+    "searched": "最近搜寻过",
+    "pickedOver": "已被搜刮",
+    "residential": "住宅区",
+    "residentialSub": "住宅和小商店",
+    "residentialText": "离避难所很近。食品柜、瓶装水和日用品：抽屉里也许留着一台手摇收音机或一盏提灯。最安全的地方，但很多人已经搜过了。",
+    "commercial": "商业区",
+    "commercialSub": "超市和商店",
+    "commercialText": "要走更远才能到超市和周围的商店。找食物和饮水的最佳地点，货架上也许有提灯或移动电源——但墙壁和天花板并非都撑住了。",
+    "industrial": "工业区",
+    "industrialSub": "工厂和仓库",
+    "industrialText": "避难所旁的车间和仓库：工具、备件、柴油、太阳能板。吃的很少，也是最危险的废墟：结构不稳、锋利的金属、泄漏物。",
+    "medical": "医疗中心",
+    "medicalSub": "医院和诊所",
+    "medicalText": "最远的区域。急救包和药品；救援队经过医院和停机坪的次数比其他任何地方都多。剩下的食物很少。"
   },
   "story": {
     "more": "还有 {count} 条",
@@ -605,7 +635,12 @@
     "rxNothing": "广播时间只有静电声，什么也没收到。",
     "commsResultPartial": "部分内容传过去了：对方只听到了消息的一部分。",
     "commsResultGarbled": "有人按下话筒回应，但你的话淹没在静电里了。",
-    "commsResultScanGarbled": "频段上有东西，但被静电淹没，听不清。"
+    "commsResultScanGarbled": "频段上有东西，但被静电淹没，听不清。",
+    "departSector": "前往{sector}。",
+    "sectorResidential": "住宅区",
+    "sectorCommercial": "商业区",
+    "sectorIndustrial": "工业区",
+    "sectorMedical": "医疗中心"
   },
   "narrative": {
     "sentenceSpace": "no",

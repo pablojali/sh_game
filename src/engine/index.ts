@@ -49,6 +49,16 @@ export {
   tripSupplies,
 } from './ExpeditionEngine.ts';
 export {
+  SECTOR_IDS,
+  knownDropIn,
+  recentVisits,
+  searchHours,
+  sectorConfig,
+  sectorRichness,
+  sectors,
+  unstable,
+} from './sectors.ts';
+export {
   JOURNAL_DAYS,
   REFLECTION_MAX,
   journalDateLabel,

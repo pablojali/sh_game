@@ -271,7 +271,11 @@ export function goOutside(
       ...previous,
       tick: draft.tick,
       decisions: { ...draft.decisions },
-      goOutside: { hours: plan.hours, objective: plan.objective },
+      goOutside: {
+        hours: plan.hours,
+        objective: plan.objective,
+        ...(plan.sector ? { sector: plan.sector } : {}),
+      },
     },
   ];
   return draft;

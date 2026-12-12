@@ -337,7 +337,7 @@
     "foodTriggerKcal": 300,
     "waterTriggerL": 0.3,
     "durationHours": 6,
-    "durations": [2, 4, 6],
+    "durations": [2, 4, 6, 8],
     "referenceHours": 6,
     "returnByHour": 20,
     "lateRiskMultiplier": 1.5,
@@ -400,6 +400,79 @@
         "radioWeight": 4,
         "evidencePerHour": 0.12
       }
+    },
+    "sectors": {
+      "residential": {
+        "travelHours": 0.5,
+        "outcomes": {
+          "cache": 1,
+          "supplies": 1.1,
+          "scraps": 1.1,
+          "nothing": 1,
+          "injured": 0.9,
+          "rescued": 1,
+          "killed": 0.9
+        },
+        "foodShare": 0.5,
+        "salvageChance": 1,
+        "items": { "crankRadio": 2, "lantern": 1.5 },
+        "aftershockDanger": 1.2
+      },
+      "commercial": {
+        "travelHours": 1,
+        "outcomes": {
+          "cache": 1.3,
+          "supplies": 1.2,
+          "scraps": 1,
+          "nothing": 0.9,
+          "injured": 1.1,
+          "rescued": 1,
+          "killed": 1.1
+        },
+        "foodShare": 0.65,
+        "salvageChance": 0.8,
+        "items": { "lantern": 2, "powerStation": 1.5 },
+        "aftershockDanger": 1.25
+      },
+      "industrial": {
+        "travelHours": 0.5,
+        "outcomes": {
+          "cache": 0.8,
+          "supplies": 0.8,
+          "scraps": 1.1,
+          "nothing": 1.1,
+          "injured": 1.4,
+          "rescued": 0.7,
+          "killed": 1.3
+        },
+        "foodShare": 0.4,
+        "salvageChance": 1.8,
+        "items": { "toolkit": 3, "fuelCan": 3, "foldingSolar": 2, "powerStation": 2 },
+        "aftershockDanger": 1.5
+      },
+      "medical": {
+        "travelHours": 1.5,
+        "outcomes": {
+          "cache": 0.9,
+          "supplies": 0.9,
+          "scraps": 1,
+          "nothing": 1,
+          "injured": 0.9,
+          "rescued": 1.8,
+          "killed": 0.9
+        },
+        "foodShare": 0.4,
+        "salvageChance": 1.5,
+        "items": { "medkit": 5 },
+        "aftershockDanger": 1.15
+      }
+    },
+    "sectorRules": {
+      "depletionPerVisit": 0.12,
+      "recoverDays": 20,
+      "unstableDays": 1,
+      "dropElsewhere": 0.25,
+      "minSearchHours": 0.5
     },
     "signals": {
       "rescueWeightPerSignal": 0.4,

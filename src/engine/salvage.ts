@@ -181,7 +181,10 @@ export function findSalvage(
   rng: RandomGenerator,
   outcome: 'cache' | 'supplies' | 'scraps',
   packKg: number,
-  bias: { salvageChance: number; radioWeight: number } = { salvageChance: 1, radioWeight: 1 },
+  bias: { salvageChance: number; radioWeight: number; items?: Record<string, number> } = {
+    salvageChance: 1,
+    radioWeight: 1,
+  },
 ): { kg: number; text: string; name: string; found: string } | null {
   const cfg = content.config.expedition.salvage;
   const lucky = rng.chance(Math.min(1, cfg.chance[outcome] * bias.salvageChance));
@@ -189,7 +192,9 @@ export function findSalvage(
   if (!lucky) return null;
   const pool = cfg.items.filter((i) => i.kg <= packKg && useful(i, draft, content));
   // The trip's objective favours some finds (a signal trip looks for ways to call for help).
-  const weight = (i: SalvageItem) => (i.radio ? i.weight * bias.radioWeight : i.weight);
+  // And the sector holds some things more than others (tools in the factories, kits at the hospital).
+  const weight = (i: SalvageItem) =>
+    (i.radio ? i.weight * bias.radioWeight : i.weight) * (bias.items?.[i.id] ?? 1);
   const total = pool.reduce((sum, i) => sum + weight(i), 0);
   if (total <= 0) return null;
   let left = roll * total;

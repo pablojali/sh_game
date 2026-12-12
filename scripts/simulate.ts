@@ -18,6 +18,7 @@ import {
   setDecisions,
 } from '../src/engine/SimulationEngine.ts';
 import { checkInvariants } from '../src/engine/invariants.ts';
+import { dropSector } from '../src/engine/sectors.ts';
 import { maintenanceSuggestions } from '../src/engine/selectors.ts';
 import { getTimeInfo } from '../src/engine/TimeEngine.ts';
 import type { EquipmentId } from '../src/types/shelter.types.ts';
@@ -134,12 +135,16 @@ function play(seed: number): Outcome {
         today >= w.fromDay && today <= w.toDay;
       const lowOnFood = state.resources.foodKcal < 60_000;
       const sweep = state.radio.knownSweeps.some(within);
-      const worthIt = sweep || (lowOnFood && state.radio.knownDrops.some(within));
-      // A full-length trip: to be found on a sweep day, for supplies on a drop day.
+      const drop = lowOnFood ? state.radio.knownDrops.find(within) : undefined;
+      const worthIt = sweep || drop !== undefined;
+      // A full-length trip: to the hospital to be found on a sweep day, to where the crates fell
+      // on a drop day.
+      const sector = sweep ? 'medical' : drop ? dropSector(state.seed, drop, content) : null;
       if (worthIt && goOutsideBlocker(state, content) === null)
         state = goOutside(state, content, {
           hours: 6,
           objective: sweep ? 'signals' : 'supplies',
+          ...(sector ? { sector } : {}),
         });
       state = advance(state, 22, content).state;
     } else {

@@ -165,7 +165,7 @@ is gone.
 
 **Planning a voluntary trip.** Before opening the hatch the player chooses:
 
-- **How long** — 2, 4 or 6 hours (`expedition.durations`). Fixed once the trip starts: no turning
+- **How long** — 2, 4, 6 or 8 hours (`expedition.durations`). Fixed once the trip starts: no turning
   back early. The weights are tuned for `referenceHours` (6). With `share = hours / 6`, finds
   (cache, supplies, scraps) scale by `share^0.6` and the pack fills by `√share` — more ground
   covered finds more, but less than in proportion — while injury, death and rescue scale by
@@ -216,6 +216,43 @@ Voluntary trips are recorded in the decision history with their plan (`goOutside
 objective}`; `true` in older saves means the default 6-hour supply trip) so replays stay exact.
 The hourly rolls outside (mishaps, rescue signs) are hashed by tick, so the game's random stream
 is not touched.
+
+### Exploration map and sectors (`sectors.ts`, `components/trip/ExplorationMap.tsx`)
+
+A trip the player chooses starts on the **exploration map** (the "Go outside" button): the town
+around the shelter, split into four sectors. The player picks a sector (on the map or its label),
+then the length and the objective, and confirms; the engine plays the trip out as before. Time
+stands still while the map is open (a `'map'` hold in `GameStore`). There is no roaming and no
+pathfinding: the sector only shifts the trip's odds (`expedition.sectors`):
+
+| Sector      | On the way | Odds (× base weight)                                          | Food share | Equipment                               | Aftershock |
+| ----------- | ---------- | ------------------------------------------------------------- | ---------- | --------------------------------------- | ---------- |
+| residential | 0.5 h      | supplies, scraps ×1.1; injured ×0.9, killed ×0.9              | 50 %       | ×1; crank radio ×2, lantern ×1.5        | ×1.2       |
+| commercial  | 1 h        | cache ×1.3, supplies ×1.2, nothing ×0.9; injured, killed ×1.1 | 65 %       | ×0.8; lantern ×2, power station ×1.5    | ×1.25      |
+| industrial  | 0.5 h      | cache, supplies ×0.8; injured ×1.4, killed ×1.3, rescued ×0.7 | 40 %       | ×1.8; tools, diesel ×3; solar, power ×2 | ×1.5       |
+| medical     | 1.5 h      | cache, supplies ×0.9; injured, killed ×0.9; rescued ×1.8      | 40 %       | ×1.5; first-aid kit ×5                  | ×1.15      |
+
+- **On the way** (`travelHours`): getting there and back takes part of the trip, so finds use the
+  search time only: `search = max(min(hours, 0.5), hours − travel)`, `reach = (search / 6)^0.6`,
+  pack fill `√(search / 6)`. The dangers and the rescue chance still count every hour outside.
+- **Food share**: how a voluntary trip's load splits between food and water (a forced trip still
+  leans towards whatever ran out).
+- **Equipment**: the chance of finding some (× `salvageChance`) and which items are likelier.
+- **Picked over** (`sectorRules`): each visit in the last 20 days (`trips.visits`, departure ticks
+  per sector) leaves the sector's finds ×0.88; it recovers as the visits age. The old 6 % per
+  trip still applies to every trip.
+- **Unstable**: for a day after an aftershock (`disaster.lastAftershockTick`), injury and death in
+  every sector are × its `aftershockDanger`.
+- **Supply drops** fall in one sector (hashed from the seed and the drop's first day). A trip
+  there gets the full `radio.drops.findMultiplier`; elsewhere only a quarter of the bonus
+  (`dropElsewhere`). The map marks the sector once the radio announced the drop.
+
+The map shows each sector's danger (low / medium / high, from its odds and the aftershocks), whether
+it was searched recently or picked over, unstable, or where the crates fell, and the hours on the
+way and searching for the chosen length. Nothing is guaranteed in any sector. Forced trips (food or
+water ran out) and trips from older saves have no sector and play exactly as before. The plan,
+sector included, is in the decision history (`goOutside: {hours, objective, sector}`), so replays
+stay exact; the trip summary and the departure log name the sector.
 
 ### The trip screen and the relief crate (`TripScreen.tsx`, `components/ads/`)
 

@@ -6,6 +6,7 @@ import type {
   ExpeditionObjective,
   ExpeditionOutcome,
   ScenarioDefinition,
+  SectorId,
   SimulationConfig,
   StressKind,
 } from './config.types.ts';
@@ -171,6 +172,8 @@ export interface CommsState {
 export interface TripPlan {
   hours: number;
   objective: ExpeditionObjective;
+  /** The sector picked on the map (absent: no particular place, as forced trips and old saves). */
+  sector?: SectorId;
 }
 
 /** Water and food carried in the pack (the trip's supplies). */
@@ -182,6 +185,7 @@ export interface TripPack {
 /** What happened on the last trip, for the summary when the survivor comes back. */
 export interface TripReport {
   objective: ExpeditionObjective;
+  sector?: SectorId;
   reason: ExpeditionState['reason'];
   outcome: ExpeditionOutcome;
   departedTick: number;
@@ -216,6 +220,8 @@ export interface ExpeditionState {
   sealed?: boolean;
   /** What the trip is for (absent in older saves: supplies). */
   objective?: ExpeditionObjective;
+  /** Where it heads for (absent: no particular sector). */
+  sector?: SectorId;
   /** Supplies still in the pack (absent in older saves: none). */
   pack?: TripPack;
   /** Supplies eaten and drunk so far. */
@@ -285,7 +291,14 @@ export interface SimulationState {
    * Trips made so far and the earliest tick for the next one; signals left outside and the
    * summary of the last trip (both absent in older saves).
    */
-  trips: { count: number; nextAllowedTick: number; signals?: number; last?: TripReport };
+  trips: {
+    count: number;
+    nextAllowedTick: number;
+    signals?: number;
+    last?: TripReport;
+    /** When each sector was last searched (departure ticks, the latest few). Older saves: none. */
+    visits?: Partial<Record<SectorId, number[]>>;
+  };
   disaster: {
     aftershocks: number;
     lastAftershockTick: number | null;
