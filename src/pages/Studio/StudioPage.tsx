@@ -128,7 +128,11 @@ export function StudioPage() {
   /** Development's tab: global, or a scenario (follows the section shown). */
   const [pickedScope, setScope] = useState<Scope>('global');
   // A section belongs to one tab; the tools (search, changes…) stay on the tab picked last.
-  const scope = SECTIONS.find((s) => s.id === sectionId)?.scope ?? pickedScope;
+  // (The interface texts are shared by every scenario: Global.)
+  const scope =
+    sectionId === 'text'
+      ? 'global'
+      : (SECTIONS.find((s) => s.id === sectionId)?.scope ?? pickedScope);
   const [filter, setFilter] = useState('');
   const [view, setView] = useState<'form' | 'json'>('form');
   const [status, setStatus] = useState<Status>(null);
@@ -187,7 +191,7 @@ export function StudioPage() {
     [],
   );
   const go = (id: string) => {
-    setScope(SECTIONS.find((s) => s.id === id)?.scope ?? scope);
+    setScope(id === 'text' ? 'global' : (SECTIONS.find((s) => s.id === id)?.scope ?? scope));
     setSectionId(id);
     setFilter('');
     setStatus(null);
@@ -313,13 +317,7 @@ export function StudioPage() {
         <aside className={styles.side}>
           <div className={styles.brand}>
             <strong>Studio</strong>
-            <span>
-              {analysis
-                ? 'How the game is played'
-                : text
-                  ? 'Every text, every language'
-                  : 'Content & ads'}
-            </span>
+            <span>{analysis ? 'How the game is played' : 'Content & ads'}</span>
           </div>
           <div className={styles.modes} role="group" aria-label="Studio">
             <button type="button" aria-pressed={analysis} onClick={() => go('analysis')}>
@@ -327,18 +325,15 @@ export function StudioPage() {
             </button>
             <button
               type="button"
-              aria-pressed={!analysis && !text}
+              aria-pressed={!analysis}
               onClick={() => {
-                if (analysis || text) go(firstSection(scope));
+                if (analysis) go(firstSection(scope));
               }}
             >
               Development
             </button>
-            <button type="button" aria-pressed={text} onClick={() => go('text')}>
-              Text
-            </button>
           </div>
-          {!analysis && !text && (
+          {!analysis && (
             <>
               <div className={styles.scopes} role="tablist" aria-label="Development">
                 {[{ id: 'global', name: 'Global' }, ...scenarioList].map((x) => {
@@ -381,6 +376,15 @@ export function StudioPage() {
                           )}
                         </button>
                       ))}
+                    {g === 'Texts' && scope === 'global' && (
+                      <button
+                        type="button"
+                        className={text ? styles.navActive : undefined}
+                        onClick={() => go('text')}
+                      >
+                        Interface & log
+                      </button>
+                    )}
                     {g === 'People & pictures' && (
                       <button
                         type="button"

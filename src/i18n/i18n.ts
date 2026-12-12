@@ -12,7 +12,7 @@ import { isLocale, preferredLocale, SOURCE_LOCALE, type Locale, type Messages } 
  */
 
 const STORAGE_KEY = 'shelter.locale.v1';
-/** Studio overrides of a language file (edited in the Studio's Text tab, not yet committed). */
+/** Studio overrides of a language file (edited in Studio, Development → Global → Interface & log, not yet committed). */
 export const overrideId = (locale: Locale) => `i18n:${locale}`;
 
 const STUDIO = typeof __STUDIO__ !== 'undefined' && __STUDIO__;

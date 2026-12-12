@@ -36,6 +36,8 @@ const CATEGORY_NAMES: Record<string, string> = {
   view: 'Shelter view',
   log: 'Event log',
   narrative: 'Journal narrative',
+  comms: 'Radio transmitter',
+  map: 'Exploration map',
 };
 
 /** Names of the data files whose texts a content bundle holds. */
@@ -72,9 +74,9 @@ export interface TextSet {
 
 export const UI_TEXTS: TextSet = {
   id: 'ui',
-  kicker: 'Text · src/data/i18n/<language>.json',
-  title: 'Texts & translations',
-  help: 'Every text of the interface has a key; English is the source and each language translates it. An empty translation shows the English text. Keep the {placeholders} as they are. Export the CSV for translators (one column per language) and import it back. The texts of equipment, events, radio and intro are translated in Development, in the tab they belong to (Translations).',
+  kicker: 'Global · Texts · src/data/i18n/<language>.json',
+  title: 'Interface & log',
+  help: 'Every text of the interface has a key; English is the source and each language translates it. An empty translation shows the English text. Keep the {placeholders} as they are. Export the CSV for translators (one column per language) and import it back. The texts of equipment, events, radio and intro are translated in Translations, in the tab they belong to (Global or the scenario).',
   source: SOURCE,
   sourceEditable: true,
   overrideId,
