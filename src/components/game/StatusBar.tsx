@@ -68,14 +68,6 @@ export function StatusBar({ snapshot }: { snapshot: GameSnapshot }) {
         <button
           type="button"
           disabled={!running}
-          onClick={() => store.stepHour()}
-          title={t('clock.advanceHour')}
-        >
-          +1h
-        </button>
-        <button
-          type="button"
-          disabled={!running}
           onClick={() => store.stepDay()}
           title={t('clock.advanceDay')}
         >

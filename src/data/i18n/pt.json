@@ -184,7 +184,7 @@
     "rotate": "Gire o dispositivo na horizontal para ver tudo.",
     "preAlpha": "Pré-alfa",
     "eventLog": "Registro de eventos",
-    "pausedEvent": "Pausado: evento importante"
+    "pausedEvent": "Pausado: evento importante · retoma em {seconds} s"
   },
   "clock": {
     "day": "Dia",
@@ -192,7 +192,6 @@
     "controls": "Controle do tempo",
     "pause": "Pausar",
     "play": "Continuar",
-    "advanceHour": "Avançar uma hora",
     "advanceDay": "Avançar para o dia seguinte",
     "journalTitle": "Diário pessoal (o tempo para enquanto estiver aberto)",
     "journalOne": "Diário pessoal, 1 página",

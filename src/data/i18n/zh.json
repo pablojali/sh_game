@@ -184,7 +184,7 @@
     "rotate": "将设备横过来以查看完整画面。",
     "preAlpha": "预览测试版",
     "eventLog": "事件日志",
-    "pausedEvent": "已暂停：重要事件"
+    "pausedEvent": "已暂停：重要事件 · {seconds} 秒后继续"
   },
   "clock": {
     "day": "第",
@@ -192,7 +192,6 @@
     "controls": "时间控制",
     "pause": "暂停",
     "play": "播放",
-    "advanceHour": "前进一小时",
     "advanceDay": "前进到第二天",
     "journalTitle": "个人日记（打开时时间暂停）",
     "journalOne": "个人日记，1 页",

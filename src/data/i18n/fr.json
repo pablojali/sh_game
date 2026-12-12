@@ -184,7 +184,7 @@
     "rotate": "Tournez votre appareil en mode paysage pour tout voir.",
     "preAlpha": "Pré-alpha",
     "eventLog": "Journal des événements",
-    "pausedEvent": "En pause : événement important"
+    "pausedEvent": "En pause : événement important · reprise dans {seconds} s"
   },
   "clock": {
     "day": "Jour",
@@ -192,7 +192,6 @@
     "controls": "Contrôle du temps",
     "pause": "Pause",
     "play": "Lecture",
-    "advanceHour": "Avancer d’une heure",
     "advanceDay": "Passer au jour suivant",
     "journalTitle": "Journal personnel (le temps s’arrête tant qu’il est ouvert)",
     "journalOne": "Journal personnel, 1 page",

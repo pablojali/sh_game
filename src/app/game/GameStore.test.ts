@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defaultContent } from '../../data/content.ts';
 import { advance, serializeGame } from '../../engine/index.ts';
 import { createMemoryStore } from '../persistence/documentStore.ts';
@@ -168,6 +168,38 @@ describe('GameStore story beats', () => {
       store.releaseStory();
       expect(store.getSnapshot().playback.speed).toBe('paused');
     } finally {
+      g.requestAnimationFrame = raf;
+      g.cancelAnimationFrame = caf;
+    }
+  });
+});
+
+describe('GameStore event pauses', () => {
+  it('restarts the clock on its own a few seconds after an event paused it', async () => {
+    const g = globalThis as Record<string, unknown>;
+    const raf = g.requestAnimationFrame;
+    const caf = g.cancelAnimationFrame;
+    g.requestAnimationFrame = () => 1;
+    g.cancelAnimationFrame = () => undefined;
+    vi.useFakeTimers();
+    try {
+      const store = setup().open();
+      await store.init();
+      store.startNewGame(7, []);
+      store.setSpeed('normal');
+      for (let i = 0; i < 60 && !store.getSnapshot().pauseReason; i++) {
+        if (store.getSnapshot().journal) store.closeJournal();
+        store.stepDay();
+      }
+      expect(store.getSnapshot().pauseReason).toMatch(/7/);
+      expect(store.getSnapshot().playback.speed).toBe('paused');
+      vi.advanceTimersByTime(6900);
+      expect(store.getSnapshot().playback.speed).toBe('paused');
+      vi.advanceTimersByTime(200);
+      expect(store.getSnapshot().playback.speed).toBe('normal');
+      expect(store.getSnapshot().pauseReason).toBeNull();
+    } finally {
+      vi.useRealTimers();
       g.requestAnimationFrame = raf;
       g.cancelAnimationFrame = caf;
     }

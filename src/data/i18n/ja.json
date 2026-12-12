@@ -184,7 +184,7 @@
     "rotate": "全体を表示するには端末を横向きにしてください。",
     "preAlpha": "プレアルファ",
     "eventLog": "イベントログ",
-    "pausedEvent": "一時停止：重要な出来事"
+    "pausedEvent": "一時停止：重要な出来事 · {seconds}秒後に再開"
   },
   "clock": {
     "day": "日目",
@@ -192,7 +192,6 @@
     "controls": "時間の操作",
     "pause": "一時停止",
     "play": "再生",
-    "advanceHour": "1時間進める",
     "advanceDay": "翌日まで進める",
     "journalTitle": "個人の日記（開いている間は時間が止まります）",
     "journalOne": "個人の日記、1ページ",

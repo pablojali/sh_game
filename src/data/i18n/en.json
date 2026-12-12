@@ -184,7 +184,7 @@
     "rotate": "Rotate your device to landscape for the full view.",
     "preAlpha": "Pre-alpha",
     "eventLog": "Event log",
-    "pausedEvent": "Paused: important event"
+    "pausedEvent": "Paused: important event · resuming in {seconds} s"
   },
   "clock": {
     "day": "Day",
@@ -192,7 +192,6 @@
     "controls": "Time controls",
     "pause": "Pause",
     "play": "Play",
-    "advanceHour": "Advance one hour",
     "advanceDay": "Advance to next day",
     "journalTitle": "Personal journal (time stops while it is open)",
     "journalOne": "Personal journal, 1 page",

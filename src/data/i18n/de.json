@@ -184,7 +184,7 @@
     "rotate": "Drehe dein Gerät ins Querformat, um alles zu sehen.",
     "preAlpha": "Pre-Alpha",
     "eventLog": "Ereignisprotokoll",
-    "pausedEvent": "Pausiert: wichtiges Ereignis"
+    "pausedEvent": "Pausiert: wichtiges Ereignis · weiter in {seconds} s"
   },
   "clock": {
     "day": "Tag",
@@ -192,7 +192,6 @@
     "controls": "Zeitsteuerung",
     "pause": "Pause",
     "play": "Abspielen",
-    "advanceHour": "Eine Stunde vorspulen",
     "advanceDay": "Zum nächsten Tag vorspulen",
     "journalTitle": "Persönliches Tagebuch (die Zeit steht still, solange es offen ist)",
     "journalOne": "Persönliches Tagebuch, 1 Seite",
