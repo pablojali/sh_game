@@ -569,7 +569,9 @@
 }
 
 .thumb[data-folder='photos'],
-.thumbEmpty[data-folder='photos'] {
+.thumbEmpty[data-folder='photos'],
+.thumb[data-folder='videos'],
+.thumbEmpty[data-folder='videos'] {
   width: 128px;
   height: 72px;
 }
@@ -727,7 +729,8 @@
   height: 215px;
 }
 
-.thumbLarge[data-folder='photos'] {
+.thumbLarge[data-folder='photos'],
+.thumbLarge[data-folder='videos'] {
   width: 240px;
   height: 134px;
 }

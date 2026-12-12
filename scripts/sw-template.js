@@ -55,5 +55,7 @@ self.addEventListener('fetch', (event) => {
   // Only this site's own files: the cloud (Supabase), ads and APIs always go to the network.
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/studio')) return;
+  // Videos stream from the network (range requests), and are not kept offline.
+  if (/\.(mp4|webm)$/.test(url.pathname)) return;
   event.respondWith(request.mode === 'navigate' ? navigate(request) : asset(request));
 });

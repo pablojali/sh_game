@@ -101,10 +101,14 @@ function check(values: Values): string[] {
       errors.push(`intro slide ${String(i + 1)}: no picture called "${slide.image}"`);
     speaks(`intro slide ${String(i + 1)}`, slide.speaker);
   }
-  const photos = mediaIn('photos');
-  for (const row of values.earthquakeScenery as { scene: string; photo: string }[])
-    if (row.photo && !photos[row.photo])
-      errors.push(`scenery ${row.scene}: no photo called "${row.photo}"`);
+  const visuals = { ...mediaIn('photos'), ...mediaIn('videos') };
+  const videos = mediaIn('videos');
+  for (const row of values.earthquakeScenery as { scene: string; media?: string }[]) {
+    if (row.media && !visuals[row.media])
+      errors.push(`visuals ${row.scene}: no photo or video called "${row.media}"`);
+    else if (row.scene === 'opening' && row.media && !videos[row.media])
+      errors.push('visuals opening: pick a video (a photo cannot play before the intro)');
+  }
   const radio = values.earthquakeRadio as unknown as RadioScript;
   for (const [phase, reports] of Object.entries(radio.situation))
     reports.forEach((r, i) => speaks(`radio ${phase} ${String(i + 1)}`, r.speaker));
@@ -128,11 +132,11 @@ export function StudioPage() {
   /** Development's tab: global, or a scenario (follows the section shown). */
   const [pickedScope, setScope] = useState<Scope>('global');
   // A section belongs to one tab; the tools (search, changes…) stay on the tab picked last.
-  // (The interface texts are shared by every scenario: Global.)
-  const scope =
-    sectionId === 'text'
-      ? 'global'
-      : (SECTIONS.find((s) => s.id === sectionId)?.scope ?? pickedScope);
+  // (The interface texts and the media library are shared by every scenario: Global.)
+  const shared = (id: string) => id === 'text' || id === 'pictures';
+  const scope = shared(sectionId)
+    ? 'global'
+    : (SECTIONS.find((s) => s.id === sectionId)?.scope ?? pickedScope);
   const [filter, setFilter] = useState('');
   const [view, setView] = useState<'form' | 'json'>('form');
   const [status, setStatus] = useState<Status>(null);
@@ -191,7 +195,7 @@ export function StudioPage() {
     [],
   );
   const go = (id: string) => {
-    setScope(id === 'text' ? 'global' : (SECTIONS.find((s) => s.id === id)?.scope ?? scope));
+    setScope(shared(id) ? 'global' : (SECTIONS.find((s) => s.id === id)?.scope ?? scope));
     setSectionId(id);
     setFilter('');
     setStatus(null);
@@ -296,10 +300,10 @@ export function StudioPage() {
       return Object.values(media.characters)
         .filter((c) => c.avatar === name)
         .map((c) => c.name);
-    if (folder === 'photos')
-      return (drafts.earthquakeScenery as { scene: string; photo: string }[])
-        .filter((row) => row.photo === name)
-        .map((row) => `scenery ${row.scene}`);
+    if (folder === 'photos' || folder === 'videos')
+      return (drafts.earthquakeScenery as { scene: string; media?: string }[])
+        .filter((row) => row.media === name)
+        .map((row) => `visuals ${row.scene}`);
     return (drafts.earthquakeIntro as { image?: string }[])
       .map((slide, i) => (slide.image === name ? `intro slide ${String(i + 1)}` : null))
       .filter((x): x is string => x !== null);
@@ -361,6 +365,15 @@ export function StudioPage() {
                 {groups.map((g) => (
                   <div key={g} className={styles.navGroup}>
                     <span className={styles.navTitle}>{g}</span>
+                    {g === 'Media' && scope === 'global' && (
+                      <button
+                        type="button"
+                        className={sectionId === 'pictures' ? styles.navActive : undefined}
+                        onClick={() => go('pictures')}
+                      >
+                        Library
+                      </button>
+                    )}
                     {inScope
                       .filter((s) => s.group === g)
                       .map((s) => (
@@ -383,15 +396,6 @@ export function StudioPage() {
                         onClick={() => go('text')}
                       >
                         Interface & log
-                      </button>
-                    )}
-                    {g === 'People & pictures' && (
-                      <button
-                        type="button"
-                        className={sectionId === 'pictures' ? styles.navActive : undefined}
-                        onClick={() => go('pictures')}
-                      >
-                        Pictures
                       </button>
                     )}
                   </div>
@@ -546,12 +550,13 @@ export function StudioPage() {
             <>
               <header className={styles.head}>
                 <div>
-                  <p className={styles.kicker}>People &amp; pictures · src/assets</p>
-                  <h1>Pictures</h1>
+                  <p className={styles.kicker}>Global · Media · src/assets</p>
+                  <h1>Library</h1>
                   <p className={styles.help}>
-                    Story pictures go beside a text in popups (pick them in Intro); scene photos go
-                    across the top of a popup (pick them in Earthquake, Scenery); avatars are the
-                    faces of the characters (pick them in Characters).
+                    Every picture and video of the game. Story pictures go beside a text in popups
+                    (pick them in Intro); scene photos and videos are what shows at each moment
+                    (pick them in the scenario&apos;s Visuals: a video as its opening plays before
+                    the intro); avatars are the faces of the characters (pick them in Characters).
                   </p>
                 </div>
               </header>

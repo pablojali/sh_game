@@ -359,7 +359,9 @@
     "next": "次へ",
     "enterShelter": "シェルターに入る",
     "dismiss": "閉じる",
-    "radio": "無線"
+    "radio": "無線",
+    "opening": "オープニング",
+    "soundOn": "音声をオン"
   },
   "journal": {
     "title": "個人の日記",

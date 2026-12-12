@@ -47,7 +47,7 @@ phones held sideways); in portrait the layout stacks and scrolls.
 
 The game is offered in English, Spanish, German, French, Portuguese, Simplified Chinese and
 Japanese (the flag on the home screen). All texts are in `src/data/i18n/`; see
-[docs/I18N.md](docs/I18N.md) and the Studio's _Text_ tab, which exports and imports a CSV for
+[docs/I18N.md](docs/I18N.md) and the Studio's _Interface & log_ (Development → Global), which exports and imports a CSV for
 translators.
 
 ## Technology stack
@@ -209,14 +209,24 @@ The Studio (`/studio`) has two parts, switched at the top of its sidebar:
   games being played right now (seen in the last 5 minutes) and games left mid-game; results
   (rescued early, died, reached the end, abandoned); and per scenario the average real time per
   game and the average day reached; plus the last 14 days. Read-only, refreshed every 30 s.
-- **Development** — the editors, in tabs: **Global** (what every scenario shares: trip screen,
-  characters and pictures, equipment, scenario list, trips, finds, ads, simulation config) and
-  one tab per scenario with its own files (intro, radio, random events, scenario settings).
+- **Development** — the editors, in tabs: **Global** (what every scenario shares: interface
+  texts, trip screen, the media library and characters, equipment, scenario list, trips, finds,
+  ads, simulation config) and one tab per scenario with its own files (intro, radio, random
+  events, visuals, scenario settings).
   Scenarios with nothing to edit yet are greyed out. The tools (uploads for Claude, search,
   changes) are on every tab.
 
 The editors change texts, characters and their avatars, story pictures, equipment, rewards, ads
-and balance. It is **not part of the
+and balance.
+
+**Media.** _Global → Media → Library_ holds every picture and video of the game: story pictures,
+scene photos and avatars (cropped and saved as WebP) and videos (MP4 H.264 or WebM, up to 15 MB,
+uploaded as they are, into `src/assets/videos`). A scenario's _Media → Visuals_ says what shows at
+each moment, a photo or a video: `opening` is a video played full screen with its sound when a new
+game starts, before the anchor's intro (skippable; muted with a "Sound on" button if the browser
+blocks sound); the other moments are the popups (end of the lockdown, trips…), where a video plays
+silently, looped, in place of the photo. Videos are not kept offline: without a network the game
+skips them. It is **not part of the
 public game**: `npm run build` compiles it away (CI checks that no Studio code ships). It runs in
 two places only:
 

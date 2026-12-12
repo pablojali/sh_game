@@ -359,7 +359,9 @@
     "next": "Siguiente",
     "enterShelter": "Entrar al refugio",
     "dismiss": "Descartar",
-    "radio": "Radio"
+    "radio": "Radio",
+    "opening": "Apertura",
+    "soundOn": "Activar sonido"
   },
   "journal": {
     "title": "Diario personal",

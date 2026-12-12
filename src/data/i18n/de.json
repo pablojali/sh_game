@@ -359,7 +359,9 @@
     "next": "Weiter",
     "enterShelter": "Den Bunker betreten",
     "dismiss": "Schließen",
-    "radio": "Funk"
+    "radio": "Funk",
+    "opening": "Eröffnung",
+    "soundOn": "Ton an"
   },
   "journal": {
     "title": "Persönliches Tagebuch",

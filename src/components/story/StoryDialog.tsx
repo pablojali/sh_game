@@ -11,6 +11,8 @@ export interface StoryDialogProps {
   scene?: SceneId | undefined;
   /** A picture to show in place of the drawn scene. */
   image?: string | undefined;
+  /** `image` is a video: it plays silently, looped, in place of the picture. */
+  video?: boolean | undefined;
   /** "tall": a portrait picture shown whole in a column on the right instead of a strip on top. */
   imageLayout?: 'strip' | 'tall' | undefined;
   /** Character portrait on the left; their name heads the text. */
@@ -37,6 +39,7 @@ export interface StoryDialogProps {
 export function StoryDialog({
   scene,
   image,
+  video = false,
   imageLayout = 'strip',
   speaker,
   inPerson = false,
@@ -85,7 +88,19 @@ export function StoryDialog({
         <div className={styles.main}>
           {image && imageLayout === 'tall' ? null : image ? (
             <div className={styles.scene}>
-              <img className={styles.picture} src={image} alt="" />
+              {video ? (
+                <video
+                  className={styles.picture}
+                  data-video="yes"
+                  src={image}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                />
+              ) : (
+                <img className={styles.picture} src={image} alt="" />
+              )}
             </div>
           ) : (
             scene && (
