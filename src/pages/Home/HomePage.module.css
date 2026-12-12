@@ -66,6 +66,16 @@
     radial-gradient(ellipse at center, var(--color-surface-raised) 0%, var(--color-surface) 70%);
 }
 
+.stage {
+  display: flex;
+  flex-direction: column;
+}
+
+.stageCards {
+  padding: var(--space-4) var(--space-2) var(--space-2);
+  gap: var(--space-3);
+}
+
 .stageInner {
   height: 100%;
   display: flex;
@@ -127,6 +137,11 @@
 @media (max-height: 520px) {
   .stage {
     min-height: 60px;
+  }
+
+  .stageCards {
+    padding: var(--space-3) var(--space-1) var(--space-1);
+    gap: var(--space-2);
   }
 
   .header {

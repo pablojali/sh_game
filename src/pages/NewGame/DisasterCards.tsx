@@ -1,0 +1,74 @@
+import { formatCredits } from '@/app/format';
+import { scenarioList } from '@/data/content';
+import { Icon } from '@/components/icons/Icon';
+import { DISASTER_IMAGES } from '@/components/illustrations/disasterImages';
+import { useT } from '@/i18n/useT';
+import styles from './NewGamePage.module.css';
+
+/** The disasters to choose from, as picture cards: on the home screen and in step 1. */
+export function DisasterCards({
+  selected,
+  onSelect,
+  className,
+}: {
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+  className?: string | undefined;
+}) {
+  const t = useT();
+  return (
+    <div
+      className={[styles.cards, className].filter(Boolean).join(' ')}
+      role="radiogroup"
+      aria-label={t('newGame.disaster')}
+    >
+      {scenarioList.map((s) => {
+        const active = selected === s.id;
+        return (
+          <button
+            key={s.id}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            aria-disabled={!s.available}
+            disabled={!s.available}
+            className={styles.card}
+            data-active={active}
+            onClick={() => onSelect(active ? null : s.id)}
+          >
+            <span className={styles.art}>
+              <img src={DISASTER_IMAGES[s.id]} alt="" loading="lazy" />
+            </span>
+            <span className={styles.body}>
+              <span className={styles.nameRow}>
+                <span className={styles.check} aria-hidden="true">
+                  {s.available ? (
+                    active && <Icon name="check" size={16} />
+                  ) : (
+                    <Icon name="lock" size={14} />
+                  )}
+                </span>
+                <span className={styles.name}>{s.name}</span>
+              </span>
+              <span className={styles.tagline}>{s.tagline}</span>
+              <span className={styles.stats}>
+                <span className={styles.days}>{t('common.days', { count: s.durationDays })}</span>
+                <span
+                  className={styles.pips}
+                  role="img"
+                  aria-label={t('newGame.difficulty', { level: s.difficulty })}
+                >
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <span key={n} className={styles.pip} data-on={n <= s.difficulty} />
+                  ))}
+                </span>
+                <span className={styles.budget}>{formatCredits(s.budget)}</span>
+              </span>
+              {!s.available && <span className={styles.soon}>{t('newGame.comingSoon')}</span>}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

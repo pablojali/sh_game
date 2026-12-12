@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useGame } from '@/app/game/gameContext';
 import { ROUTES } from '@/app/routes/paths';
@@ -6,6 +7,7 @@ import { Button } from '@/components/common/Button';
 import { LanguagePicker } from '@/components/common/LanguagePicker';
 import { Panel } from '@/components/common/Panel';
 import { PastJournals } from '@/components/journal/JournalArchive';
+import { DisasterCards } from '@/pages/NewGame/DisasterCards';
 import { useT } from '@/i18n/useT';
 import styles from './HomePage.module.css';
 
@@ -14,6 +16,12 @@ export function HomePage() {
   const navigate = useNavigate();
   const t = useT();
   const canContinue = ready && game !== null && game.status === 'running';
+  // No game going on: the disasters are right here, and a new game starts from the one picked.
+  const [disaster, setDisaster] = useState<string | null>(null);
+  const startNewGame = () =>
+    void navigate(
+      disaster ? `${ROUTES.newGame}?scenario=${disaster}&step=survivor` : ROUTES.newGame,
+    );
 
   return (
     <div className={styles.page}>
@@ -27,10 +35,14 @@ export function HomePage() {
       </header>
 
       <Panel label={t('home.stage')} className={styles.stage} aria-label={t('home.stageLabel')}>
-        <div className={styles.stageInner}>
-          <span className={styles.stageStatus}>{t('home.stageStatus')}</span>
-          <span className={styles.stageHint}>{t('home.stageHint')}</span>
-        </div>
+        {canContinue || !ready ? (
+          <div className={styles.stageInner}>
+            <span className={styles.stageStatus}>{t('home.stageStatus')}</span>
+            <span className={styles.stageHint}>{t('home.stageHint')}</span>
+          </div>
+        ) : (
+          <DisasterCards selected={disaster} onSelect={setDisaster} className={styles.stageCards} />
+        )}
       </Panel>
 
       {storageBlocked && (
@@ -41,7 +53,7 @@ export function HomePage() {
 
       <div className={styles.actions}>
         {/* Wait for the saved games, so a new game never hides one still loading. */}
-        <Button disabled={!ready} onClick={() => void navigate(ROUTES.newGame)}>
+        <Button disabled={!ready} onClick={startNewGame}>
           {t('home.newGame')}
         </Button>
         {canContinue && (

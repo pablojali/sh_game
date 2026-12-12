@@ -287,7 +287,8 @@
     gap: var(--space-1);
   }
 
-  .tagline {
+  .tagline,
+  .soon {
     display: none;
   }
 
