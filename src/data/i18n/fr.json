@@ -181,7 +181,8 @@
     "savesAccount": "Sauvegardes et compte",
     "menu": "Menu",
     "abandon": "Abandonner",
-    "rotate": "Tournez votre appareil en mode paysage pour tout voir.",
+    "rotate": "Tournez votre téléphone à l’horizontale pour jouer.",
+    "rotateFullscreen": "Plein écran en paysage",
     "preAlpha": "Pré-alpha",
     "eventLog": "Journal des événements",
     "pausedEvent": "En pause : événement important · reprise dans {seconds} s"

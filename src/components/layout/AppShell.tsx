@@ -3,13 +3,13 @@ import { APP_CONFIG } from '@/app/config';
 import { syncLabel } from '@/app/cloud/syncLabel';
 import { useOnline, useSync } from '@/app/player/playerContext';
 import { ROUTES } from '@/app/routes/paths';
-import { Icon } from '@/components/icons/Icon';
+import { RotateGate } from '@/components/layout/RotateGate';
 import { useT } from '@/i18n/useT';
 import styles from './AppShell.module.css';
 
 /**
- * Full-viewport frame. Game screens are designed for one landscape screen; on narrow portrait
- * screens they stack and scroll, with a hint to rotate the device.
+ * Full-viewport frame. Game screens are designed for one landscape screen: on a phone held
+ * upright they are covered by a prompt to turn it.
  */
 export function AppShell() {
   const { pathname } = useLocation();
@@ -19,11 +19,7 @@ export function AppShell() {
   return (
     <div className={styles.shell}>
       <ScrollRestoration />
-      {!isHome && (
-        <p className={styles.rotate} role="note">
-          <Icon name="rotate" size={18} /> {t('game.rotate')}
-        </p>
-      )}
+      {!isHome && pathname !== ROUTES.account && <RotateGate />}
       <main className={styles.main} data-wide={!isHome}>
         <Outlet />
       </main>

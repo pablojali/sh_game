@@ -181,7 +181,8 @@
     "savesAccount": "Saves & account",
     "menu": "Menu",
     "abandon": "Abandon",
-    "rotate": "Rotate your device to landscape for the full view.",
+    "rotate": "Turn your phone sideways to play.",
+    "rotateFullscreen": "Full screen, landscape",
     "preAlpha": "Pre-alpha",
     "eventLog": "Event log",
     "pausedEvent": "Paused: important event · resuming in {seconds} s"

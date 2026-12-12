@@ -181,7 +181,8 @@
     "savesAccount": "Partidas y cuenta",
     "menu": "Menú",
     "abandon": "Abandonar",
-    "rotate": "Gira tu dispositivo en horizontal para ver todo.",
+    "rotate": "Gira el teléfono en horizontal para jugar.",
+    "rotateFullscreen": "Pantalla completa horizontal",
     "preAlpha": "Pre-alfa",
     "eventLog": "Registro de eventos",
     "pausedEvent": "En pausa: evento importante · se reanuda en {seconds} s"

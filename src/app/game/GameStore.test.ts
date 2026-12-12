@@ -162,6 +162,12 @@ describe('GameStore story beats', () => {
       store.releaseStory();
       expect(store.getSnapshot().playback.speed).toBe('normal');
 
+      // A phone turned upright stops the clock until it is back sideways.
+      store.holdForRotation();
+      expect(store.getSnapshot().playback.speed).toBe('paused');
+      store.releaseRotation();
+      expect(store.getSnapshot().playback.speed).toBe('normal');
+
       // Not playing when the popup arrived: stays paused.
       store.setSpeed('paused');
       store.holdForStory();

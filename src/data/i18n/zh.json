@@ -181,7 +181,8 @@
     "savesAccount": "存档与账户",
     "menu": "菜单",
     "abandon": "放弃",
-    "rotate": "将设备横过来以查看完整画面。",
+    "rotate": "请将手机横过来游玩。",
+    "rotateFullscreen": "横屏全屏",
     "preAlpha": "预览测试版",
     "eventLog": "事件日志",
     "pausedEvent": "已暂停：重要事件 · {seconds} 秒后继续"

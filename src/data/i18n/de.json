@@ -181,7 +181,8 @@
     "savesAccount": "Spielstände & Konto",
     "menu": "Menü",
     "abandon": "Aufgeben",
-    "rotate": "Drehe dein Gerät ins Querformat, um alles zu sehen.",
+    "rotate": "Drehe dein Handy ins Querformat, um zu spielen.",
+    "rotateFullscreen": "Vollbild im Querformat",
     "preAlpha": "Pre-Alpha",
     "eventLog": "Ereignisprotokoll",
     "pausedEvent": "Pausiert: wichtiges Ereignis · weiter in {seconds} s"
