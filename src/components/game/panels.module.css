@@ -357,3 +357,28 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+/* Radio voice on/off: a tag that is a button. */
+.voice {
+  padding: 1px var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.voice[aria-pressed='true'] {
+  color: var(--color-accent);
+  border-style: solid;
+  border-color: var(--color-accent-muted);
+}
+
+.voice:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

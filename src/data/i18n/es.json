@@ -854,6 +854,10 @@
     "rxLost": "Sin señal",
     "rxMissing": "Falta parte de este mensaje. Vuelve a escanear o espera a que lo repitan.",
     "statusPartial": "Entendido solo en parte",
-    "statusGarbled": "Captado, no entendido"
+    "statusGarbled": "Captado, no entendido",
+    "voiceOn": "Voz activada",
+    "voiceOff": "Voz apagada",
+    "voiceHint": "Leer en voz alta los mensajes de radio que llegan",
+    "voiceUnavailable": "Este dispositivo no tiene voz para este idioma"
   }
 }
