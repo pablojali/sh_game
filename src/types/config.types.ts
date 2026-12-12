@@ -83,6 +83,8 @@ export interface CommsConfig {
   scan: { group: number; relay: number };
   /** Chance a survivors' question also learns of the next supply drop (if one is coming). */
   dropTip: number;
+  /** Static, weak signals and messages that only partly come through (older configs: defaults). */
+  interference?: InterferenceConfig;
 }
 
 /** Entry in the disaster selection list (data/scenarios/index.json). */
@@ -516,4 +518,36 @@ export interface SimulationConfig {
     criticalHealth: number;
     milestoneDays: number[];
   };
+}
+
+/**
+ * Interference. Clarity (0–1) is the signal (radio condition, power) less the static of the hour:
+ * jammed channels the first days, rain, a recent aftershock. A roll per message then decides
+ * how it comes through; bands are shares of the roll (`…Weak` bands grow as clarity drops).
+ */
+export interface InterferenceConfig {
+  crowdedStatic: number;
+  rainStatic: number;
+  aftershockStatic: number;
+  aftershockHours: number;
+  maxStatic: number;
+  /** Signal quality shown: static from this share up is "heavy interference". */
+  heavyStatic: number;
+  /** Clarity from which the signal is clear, or weak (below: very weak). */
+  clearFrom: number;
+  weakFrom: number;
+  /** Incoming messages: clear below `clear × clarity`, then partial, garbled, unintelligible; the rest is lost. */
+  incoming: {
+    clear: number;
+    partial: number;
+    garbled: number;
+    garbledWeak: number;
+    unintelligible: number;
+    unintelligibleWeak: number;
+  };
+  /** Calls picked up: understood in full below `full + fullPerClarity × clarity`, then partly. */
+  outgoing: { full: number; fullPerClarity: number; partial: number };
+  /** An answer lost in the static is sent again this many times, this many hours apart. */
+  answerRetries: number;
+  retryHours: number;
 }

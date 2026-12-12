@@ -594,7 +594,18 @@
     "commsBlockedLocated": "O comando de resgate já tem a posição do abrigo.",
     "commsBlockedWait": "Enviado há pouco: tente de novo em {hours} h.",
     "radioRescueTitle": "Resgatado na escotilha!",
-    "radioRescue": "Botas na escada, batidas na escotilha: a equipe de resgate seguiu a posição que você deu pelo rádio. Você vai para casa."
+    "radioRescue": "Botas na escada, batidas na escotilha: a equipe de resgate seguiu a posição que você deu pelo rádio. Você vai para casa.",
+    "rxGap": "[…]",
+    "rxStatic": "Muita estática.",
+    "rxBreaking": "O sinal está falhando.",
+    "rxFragments": "Só se ouvem fragmentos da transmissão.",
+    "rxVoiceLost": "A voz desaparece sob a interferência.",
+    "rxInterrupted": "Transmissão interrompida.",
+    "rxUnintelligible": "Uma voz vai e vem sob a estática. Não dá para entender uma palavra.",
+    "rxNothing": "Só estática na hora da transmissão. Nada chega.",
+    "commsResultPartial": "Chegaram fragmentos: captaram só parte da mensagem.",
+    "commsResultGarbled": "Alguém aperta o microfone em resposta, mas suas palavras se perderam na estática.",
+    "commsResultScanGarbled": "Há algo na faixa, mas está enterrado demais na estática para entender."
   },
   "narrative": {
     "sentenceSpace": "yes",
@@ -798,10 +809,6 @@
   "comms": {
     "transmit": "Transmitir",
     "title": "Transmissor de rádio",
-    "signalStrong": "Sinal forte",
-    "signalFair": "Sinal razoável",
-    "signalWeak": "Sinal fraco",
-    "signalNone": "Sem sinal",
     "crankOnly": "Só na manivela: alcance menor",
     "listenLockdown": "Comando de resgate na escuta (bloqueio: nenhuma equipe na rua)",
     "listenCrowded": "Canais congestionados de chamadas",
@@ -835,6 +842,18 @@
     "statusAnswered": "Respondida",
     "statusFound": "Transmissão encontrada",
     "statusNothing": "Nada encontrado",
-    "last": "Última chamada: {status}"
+    "last": "Última chamada: {status}",
+    "qualityClear": "Sinal limpo",
+    "qualityWeak": "Sinal fraco",
+    "qualityVeryWeak": "Sinal muito fraco",
+    "qualityInterference": "Muita interferência",
+    "qualityLost": "Sinal perdido",
+    "rxPartial": "Recebido em parte",
+    "rxGarbled": "Muita interferência",
+    "rxUnintelligible": "Não entendido",
+    "rxLost": "Sem sinal",
+    "rxMissing": "Falta parte desta mensagem. Escaneie de novo ou espere que a repitam.",
+    "statusPartial": "Entendido só em parte",
+    "statusGarbled": "Captado, não entendido"
   }
 }

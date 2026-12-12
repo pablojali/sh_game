@@ -138,7 +138,13 @@
     "comms.groups.bakery.name": "パン屋の地下室",
     "comms.groups.bakery.text": "エルム通り、パン屋の地下室。三人と犬一匹。無事だ。誰か？どうぞ。",
     "comms.relaySweep.0": "…自動中継。捜索救助隊のあなたの地区での捜索は{from}から{to}の予定。地上から合図を送れ。繰り返す…",
-    "comms.relayRepeat.0": "…自動中継。屋内にとどまれ。水を節約せよ。夜の放送で次の指示を待て。繰り返す…"
+    "comms.relayRepeat.0": "…自動中継。屋内にとどまれ。水を節約せよ。夜の放送で次の指示を待て。繰り返す…",
+    "comms.answers.sosPartial.0": "メーデーを発信中の局、音声が途切れている。名前も位置も分からない。繰り返せ。どうぞ。",
+    "comms.answers.sosPartial.1": "雑音の中でメーデーを一度だけ受信した。それ以外は分からない。誰が呼んでいる？　メッセージを繰り返せ。どうぞ。",
+    "comms.answers.locationPartial.0": "位置報告が途切れて届いた。一部は分かったが、隊を送るには足りない。可能になったら繰り返せ。どうぞ。",
+    "comms.answers.locationPartial.1": "位置の断片しか受信できなかった。ゆっくり繰り返せ。どうぞ。",
+    "comms.answers.sayAgain.0": "繰り返せ、音声が途切れている。最後のメッセージを繰り返せ。どうぞ。",
+    "comms.answers.sayAgain.1": "こちらには断片しか届いていない。繰り返せ。どうぞ。"
   },
   "earthquakeStory": {
     "log.structureLoss": "構造 −{amount}%",

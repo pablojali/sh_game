@@ -594,7 +594,18 @@
     "commsBlockedLocated": "救援指挥部已经掌握避难所的位置。",
     "commsBlockedWait": "刚发送过：{hours} 小时后再试。",
     "radioRescueTitle": "在舱口获救！",
-    "radioRescue": "楼梯上传来靴子声，舱口被敲响：救援队循着你在无线电里报的位置找到了这里。你可以回家了。"
+    "radioRescue": "楼梯上传来靴子声，舱口被敲响：救援队循着你在无线电里报的位置找到了这里。你可以回家了。",
+    "rxGap": "[……]",
+    "rxStatic": "静电噪声很大。",
+    "rxBreaking": "信号断断续续。",
+    "rxFragments": "只能听到传输的片段。",
+    "rxVoiceLost": "声音消失在干扰之中。",
+    "rxInterrupted": "传输中断。",
+    "rxUnintelligible": "一个声音在静电中时隐时现，一个字也听不清。",
+    "rxNothing": "广播时间只有静电声，什么也没收到。",
+    "commsResultPartial": "部分内容传过去了：对方只听到了消息的一部分。",
+    "commsResultGarbled": "有人按下话筒回应，但你的话淹没在静电里了。",
+    "commsResultScanGarbled": "频段上有东西，但被静电淹没，听不清。"
   },
   "narrative": {
     "sentenceSpace": "no",
@@ -798,10 +809,6 @@
   "comms": {
     "transmit": "发送",
     "title": "无线电发射机",
-    "signalStrong": "信号强",
-    "signalFair": "信号一般",
-    "signalWeak": "信号弱",
-    "signalNone": "无信号",
     "crankOnly": "仅靠手摇：范围较小",
     "listenLockdown": "救援指挥部在收听（封锁中：没有队伍外出）",
     "listenCrowded": "频道被呼叫挤满",
@@ -835,6 +842,18 @@
     "statusAnswered": "已回应",
     "statusFound": "发现通讯",
     "statusNothing": "什么也没发现",
-    "last": "上次呼叫：{status}"
+    "last": "上次呼叫：{status}",
+    "qualityClear": "信号清晰",
+    "qualityWeak": "信号弱",
+    "qualityVeryWeak": "信号很弱",
+    "qualityInterference": "干扰严重",
+    "qualityLost": "信号丢失",
+    "rxPartial": "部分收到",
+    "rxGarbled": "干扰严重",
+    "rxUnintelligible": "无法听懂",
+    "rxLost": "无信号",
+    "rxMissing": "这条消息缺了一部分。再扫描一次，或等待重播。",
+    "statusPartial": "只听懂了一部分",
+    "statusGarbled": "收到了，但没听懂"
   }
 }

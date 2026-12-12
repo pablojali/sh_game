@@ -31,6 +31,13 @@ export {
   type SignalLevel,
   type TransmitRequest,
 } from './RadioComms.ts';
+export {
+  airConditions,
+  audible,
+  understood,
+  type AirConditions,
+  type SignalQuality,
+} from './interference.ts';
 export { setEngineText, sourceText } from './text.ts';
 export { crankBlocker, lanternCharge, lanternLit, lanternOn, salvageOf } from './salvage.ts';
 export { medicalBlocker } from './HumanEngine.ts';

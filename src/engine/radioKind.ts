@@ -31,14 +31,18 @@ const LEGACY_TITLES: Record<string, RadioKind> = {
 
 /** What kind of broadcast a log entry is (null: not a broadcast). */
 export function radioKind(
-  e: Pick<EventLogEntry, 'category' | 'radio' | 'title'>,
+  e: Pick<EventLogEntry, 'category' | 'radio' | 'title' | 'reception'>,
 ): RadioKind | null {
   if (e.category !== 'radio') return null;
+  // Nothing could be made out: only static, whatever was on the air.
+  if (e.reception === 'unintelligible' || e.reception === 'lost') return 'chatter';
   return e.radio ?? LEGACY_TITLES[e.title] ?? 'chatter';
 }
 
 /** What a broadcast is about, in the game's language ("weather"); empty for chatter. */
-export function radioHeadline(e: Pick<EventLogEntry, 'category' | 'radio' | 'title'>): string {
+export function radioHeadline(
+  e: Pick<EventLogEntry, 'category' | 'radio' | 'title' | 'reception'>,
+): string {
   const kind = radioKind(e);
   return kind && kind !== 'chatter' ? say(RADIO_KIND_KEYS[kind]) : '';
 }

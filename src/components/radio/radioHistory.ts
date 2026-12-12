@@ -1,5 +1,5 @@
 import { commsOf } from '@/engine';
-import type { EventLogEntry } from '@/types/event.types';
+import type { EventLogEntry, Reception } from '@/types/event.types';
 import type { CommRecord, CommResult, SimulationState } from '@/types/simulation.types';
 
 /** How a call went, in words (keys under `comms.`). */
@@ -10,7 +10,25 @@ export const COMM_STATUS: Record<CommResult, string> = {
   answered: 'comms.statusAnswered',
   found: 'comms.statusFound',
   nothing: 'comms.statusNothing',
+  partial: 'comms.statusPartial',
+  garbled: 'comms.statusGarbled',
 };
+
+/** How an incoming message came through, in words (none for a clear one). */
+export const RECEPTION: Record<Exclude<Reception, 'clear'>, string> = {
+  partial: 'comms.rxPartial',
+  garbled: 'comms.rxGarbled',
+  unintelligible: 'comms.rxUnintelligible',
+  lost: 'comms.rxLost',
+};
+
+/**
+ * What a call's status reads: an answer to a call they only partly understood is a request to
+ * repeat it, so it reads "only partly understood", not "answered".
+ */
+export function recordStatus(record: CommRecord): CommResult {
+  return record.understood === 'partial' ? 'partial' : record.result;
+}
 
 export interface HistoryRow {
   entry: EventLogEntry;

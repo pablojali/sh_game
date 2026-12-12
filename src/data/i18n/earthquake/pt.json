@@ -138,7 +138,13 @@
     "comms.groups.bakery.name": "O porão da padaria",
     "comms.groups.bakery.text": "Rua Elm, o porão da padaria. Somos três e um cachorro. Estamos bem. Alguém? Câmbio.",
     "comms.relaySweep.0": "…repetidora automática. Varredura da Busca e Resgate prevista no seu distrito de {from} a {to}. Faça sinais da superfície. Repetindo…",
-    "comms.relayRepeat.0": "…repetidora automática. Fique em casa. Racione a água. Aguarde novas instruções na transmissão da noite. Repetindo…"
+    "comms.relayRepeat.0": "…repetidora automática. Fique em casa. Racione a água. Aguarde novas instruções na transmissão da noite. Repetindo…",
+    "comms.answers.sosPartial.0": "Estação chamando mayday, você está falhando. Não temos nome nem posição. Repita. Câmbio.",
+    "comms.answers.sosPartial.1": "Captamos um mayday no meio da estática, nada mais. Quem está chamando? Repita a mensagem. Câmbio.",
+    "comms.answers.locationPartial.0": "Seu relatório de posição chegou cortado. Temos uma parte, não basta para mandar uma equipe. Repita quando puder. Câmbio.",
+    "comms.answers.locationPartial.1": "Recebemos só fragmentos da sua posição. Repita, devagar. Câmbio.",
+    "comms.answers.sayAgain.0": "Repita, você está falhando. Repita a última mensagem. Câmbio.",
+    "comms.answers.sayAgain.1": "Só chegaram pedaços. Repita. Câmbio."
   },
   "earthquakeStory": {
     "log.structureLoss": "estrutura −{amount}%",

@@ -293,6 +293,38 @@ radio beat per page (position confirmed, a group answered, an answer, or silence
 calls) and its own last page for a radio rescue. Tuning: `radio.comms` in
 `simulation-config.json`; texts: `comms` in `earthquake-radio.json`.
 
+### Interference (`interference.ts`)
+
+The air is not always clear. Each hour has a **clarity** (0–1): the signal (the radio's
+condition; 60 % on the hand crank with no power) less the **static** — channels jammed with calls
+the first 5 days (+0.2), rain (+0.15), an aftershock in the last 3 hours (+0.2), at most 0.5.
+The transmitter shows it as _clear_, _weak_, _very weak_, _heavy interference_ or _signal lost_.
+
+**Incoming** messages (the 20:00 broadcast, answers, what a scan picks up) get one roll each, a hash
+of the seed and the message: _clear_ (85 % × clarity), _partial_ (10 %), _garbled_ (heavy
+interference), _unintelligible_ (a voice, not one word) or _lost_. With clear air almost everything
+is clear. A partial message loses exactly its facts — the sweep's dates, the drop's place, a
+group's name — or, with no facts, some of its words (at least half are kept); garbled keeps only
+fragments. Both start with a short cue ("Signal breaking up.", "Heavy static."…) and show the gaps
+as "[…]". Only what was understood is learned: a sweep or drop heard partly is not added to the
+known windows. Nothing important is lost for good: a sweep is announced on two evenings and
+every day it lasts, the relay found by scanning repeats the dates, asking for survivors can reveal
+a drop, a report nobody could make out is read again the next evening, and an answer lost
+entirely is sent again (twice, 2 h apart). The order lifting the lockdown always comes through.
+An unintelligible or lost broadcast keeps its evening slot (the schedule never changes) but says
+only that: no news, no speaker, no popup, no reply.
+
+**Outgoing** calls: picked up (as before) is not understood. A call that was picked up is
+understood in full (10 % + 80 % × clarity), in part (15 %) or not at all. Only a call understood
+in full counts: heard distress calls and a confirmed position (rescue odds, the team at the hatch),
+a group's medical kit, a drop tip. A call understood in part gets "say again" (`sosPartial`,
+`locationPartial`, `sayAgain`) and changes nothing; one not understood gets no answer. The
+transmitter's log shows _not picked up_, _picked up, not understood_, _only partly understood_,
+_heard, no answer_, _answered_. Cooldowns are unchanged, so scanning or calling again cannot be
+spammed for perfect information. Everything heard is written into the log entry, so saves and
+replays keep the same words and gaps. Tuning: `radio.comms.interference` in
+`simulation-config.json`.
+
 ## Personal journal (`journal.ts`, `components/journal/`)
 
 Every third survival day (days 3, 6, 9…), in the hour the survivor lies down to sleep, a page is

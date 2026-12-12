@@ -20,7 +20,7 @@ import type {
 } from '@/types/simulation.types';
 import { TripPlanner } from '@/components/trip/TripPlanner';
 import { RadioDialog } from '@/components/radio/RadioDialog';
-import { COMM_STATUS } from '@/components/radio/radioHistory';
+import { COMM_STATUS, recordStatus } from '@/components/radio/radioHistory';
 import { useGameStore } from '@/app/game/gameContext';
 import { Panel } from '@/components/common/Panel';
 import { Icon } from '@/components/icons/Icon';
@@ -130,7 +130,7 @@ export function RadioPanel({
           </button>
           {lastCall && (
             <p className={styles.hint}>
-              {t('comms.last', { status: t(COMM_STATUS[lastCall.result]) })}
+              {t('comms.last', { status: t(COMM_STATUS[recordStatus(lastCall)]) })}
             </p>
           )}
         </>

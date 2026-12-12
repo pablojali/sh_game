@@ -40,7 +40,15 @@ export interface EventLogEntry {
   trip?: TripFacts;
   /** Radio messages from a group of survivors found by scanning: the group's id. */
   radioGroup?: string;
+  /** Radio messages: how well it came through (none: clearly, as before interference). */
+  reception?: Reception;
 }
+
+/**
+ * How a radio message came through: in full, only part of it (some information missing), in
+ * fragments under heavy interference, picked up but impossible to understand, or not at all.
+ */
+export type Reception = 'clear' | 'partial' | 'garbled' | 'unintelligible' | 'lost';
 
 /** The kinds of evening broadcast. */
 export type RadioKind =

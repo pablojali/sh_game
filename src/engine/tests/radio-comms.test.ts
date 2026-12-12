@@ -16,7 +16,7 @@ import { rescueSweeps, supplyDrops } from '../RadioEngine.ts';
 import { deserializeGame, serializeGame } from '../SaveSerializer.ts';
 import { advance, createGame, replay, setDecisions } from '../SimulationEngine.ts';
 import { say } from '../text.ts';
-import { newGame, quietContent, run } from './helpers.ts';
+import { CLEAR_AIR, newGame, quietContent, run } from './helpers.ts';
 
 const KIT = ['solarPanels', 'batteryStorage', 'radio', 'foodLots', 'waterLots'] as const;
 
@@ -39,7 +39,13 @@ const always = {
 };
 
 /** Lifts the "jammed channels" of the first days, so listening is never scaled down. */
-const ALWAYS = { chances: always, crowded: { days: 0, factor: 1 }, listening: allEars() };
+const ALWAYS = {
+  chances: always,
+  crowded: { days: 0, factor: 1 },
+  listening: allEars(),
+  // Phase 1 checks the calls themselves: perfect air (interference has its own tests).
+  interference: CLEAR_AIR,
+};
 function allEars() {
   return { lockdown: 1, open: 1, sweepSoon: 1, sweepNow: 1 };
 }
