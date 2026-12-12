@@ -26,6 +26,16 @@ describe('storyFor', () => {
     });
   });
 
+  it('shows the haul on the street when a trip brings something back', () => {
+    for (const outcome of ['cache', 'supplies', 'scraps']) {
+      const story = storyFor(entry({ eventId: `expedition-${outcome}` }), defaultContent);
+      expect(story?.image).toMatch(/loot/);
+    }
+    const empty = storyFor(entry({ eventId: 'expedition-nothing' }), defaultContent);
+    expect(empty?.image).toBeUndefined();
+    expect(empty?.scene).toBe('nothing');
+  });
+
   it('leaves ordinary shelter events to the toasts', () => {
     expect(storyFor(entry({ eventId: 'power-outage' }), defaultContent)).toBeNull();
   });

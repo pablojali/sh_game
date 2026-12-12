@@ -294,12 +294,13 @@
     padding: var(--space-2);
   }
 
+  /* At most 80% of the width: the shelter stays in sight around a message. */
   .card {
-    width: min(640px, 100%);
+    width: min(640px, 80%);
   }
 
   .card[data-scene='yes'] {
-    width: min(760px, 100%);
+    width: min(760px, 80%);
   }
 
   .card[data-speaker='yes'] {

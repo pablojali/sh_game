@@ -4,14 +4,18 @@ import type { EventLogEntry } from '@/types/event.types';
 import type { SimulationContent } from '@/types/simulation.types';
 import type { SceneId } from '@/types/story.types';
 import type { StoryDialogProps } from './StoryDialog';
+import lootPicture from '@/assets/surface/loot.webp';
 
 export type EventStory = Pick<
   StoryDialogProps,
-  'scene' | 'speaker' | 'kicker' | 'title' | 'text' | 'tone' | 'variant'
+  'scene' | 'image' | 'speaker' | 'kicker' | 'title' | 'text' | 'tone' | 'variant'
 > & {
   /** Label of the button that closes the popup. */
   action?: string;
 };
+
+/** Back with something: the haul laid out on the street, instead of the drawn scene. */
+const FOUND_SOMETHING = new Set<SceneId>(['cache', 'supplies', 'scraps']);
 
 const OUTCOME_SCENES: Record<string, SceneId> = {
   'expedition-cache': 'cache',
@@ -76,6 +80,7 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
   if (scene) {
     return {
       scene,
+      image: FOUND_SOMETHING.has(scene) ? lootPicture : undefined,
       kicker: t('story.backFromOutside', { stamp }),
       title: event.title,
       text: event.message,
