@@ -308,7 +308,7 @@ async function toInbox(
   );
 }
 
-/** Adds or replaces a picture: src/assets/<intro|avatars>/<name>.webp. */
+/** Adds or replaces a picture: src/assets/<intro|avatars|photos>/<name>.webp. */
 async function upload(
   request: Request,
   gh: ReturnType<typeof github>,
@@ -323,7 +323,8 @@ async function upload(
   } catch {
     return json(400, { error: 'Bad request' });
   }
-  if (dir !== 'intro' && dir !== 'avatars') return json(400, { error: 'Unknown picture folder' });
+  if (dir !== 'intro' && dir !== 'avatars' && dir !== 'photos')
+    return json(400, { error: 'Unknown picture folder' });
   if (typeof name !== 'string' || !/^[a-z0-9-]{1,40}$/.test(name))
     return json(400, { error: 'Name: lowercase letters, digits and dashes' });
   if (typeof base64 !== 'string' || base64.length > 2_000_000)

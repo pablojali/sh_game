@@ -5,12 +5,14 @@
  * - pictures: the tall illustrations of story popups (560×1003): src/assets/intro and
  *   src/assets/disasters.
  * - avatars: the portraits of who speaks (about 480×460): src/assets/avatars.
+ * - photos: wide scene photos shown across the top of a popup instead of a drawn scene
+ *   (1376×768): src/assets/photos.
  *
  * In the studio build, pictures uploaded this session show up straight away (from this browser)
  * while the deploy that ships them runs.
  */
 
-export type MediaFolder = 'pictures' | 'avatars';
+export type MediaFolder = 'pictures' | 'avatars' | 'photos';
 
 const byName = (files: Record<string, string>) =>
   Object.fromEntries(
@@ -41,18 +43,26 @@ const BUNDLED: Record<MediaFolder, Record<string, string>> = {
       import: 'default',
     }),
   ),
+  photos: byName(
+    import.meta.glob<string>('/src/assets/photos/*.{webp,png,jpg}', {
+      eager: true,
+      import: 'default',
+    }),
+  ),
 };
 
 /** Where uploads go in the repository, by folder. */
 export const UPLOAD_DIR: Record<MediaFolder, string> = {
   pictures: 'intro',
   avatars: 'avatars',
+  photos: 'photos',
 };
 
 /** Size uploads are cropped to, by folder. */
 export const MEDIA_SIZE: Record<MediaFolder, { w: number; h: number }> = {
   pictures: { w: 560, h: 1003 },
   avatars: { w: 480, h: 460 },
+  photos: { w: 1376, h: 768 },
 };
 
 const LOCAL_KEY = 'shelter.studio.media.v1';

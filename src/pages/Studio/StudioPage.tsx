@@ -101,6 +101,10 @@ function check(values: Values): string[] {
       errors.push(`intro slide ${String(i + 1)}: no picture called "${slide.image}"`);
     speaks(`intro slide ${String(i + 1)}`, slide.speaker);
   }
+  const photos = mediaIn('photos');
+  for (const row of values.earthquakeScenery as { scene: string; photo: string }[])
+    if (row.photo && !photos[row.photo])
+      errors.push(`scenery ${row.scene}: no photo called "${row.photo}"`);
   const radio = values.earthquakeRadio as unknown as RadioScript;
   for (const [phase, reports] of Object.entries(radio.situation))
     reports.forEach((r, i) => speaks(`radio ${phase} ${String(i + 1)}`, r.speaker));
@@ -288,6 +292,10 @@ export function StudioPage() {
       return Object.values(media.characters)
         .filter((c) => c.avatar === name)
         .map((c) => c.name);
+    if (folder === 'photos')
+      return (drafts.earthquakeScenery as { scene: string; photo: string }[])
+        .filter((row) => row.photo === name)
+        .map((row) => `scenery ${row.scene}`);
     return (drafts.earthquakeIntro as { image?: string }[])
       .map((slide, i) => (slide.image === name ? `intro slide ${String(i + 1)}` : null))
       .filter((x): x is string => x !== null);
@@ -537,7 +545,8 @@ export function StudioPage() {
                   <p className={styles.kicker}>People &amp; pictures · src/assets</p>
                   <h1>Pictures</h1>
                   <p className={styles.help}>
-                    Story pictures go beside a text in popups (pick them in Intro); avatars are the
+                    Story pictures go beside a text in popups (pick them in Intro); scene photos go
+                    across the top of a popup (pick them in Earthquake, Scenery); avatars are the
                     faces of the characters (pick them in Characters).
                   </p>
                 </div>

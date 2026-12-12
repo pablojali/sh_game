@@ -42,7 +42,7 @@ export function humanize(key: string | number): string {
 export function itemLabel(item: Json, index: number): string {
   if (typeof item === 'string') return item;
   if (item && typeof item === 'object' && !Array.isArray(item)) {
-    for (const k of ['title', 'name', 'id', 'label', 'text', 'message']) {
+    for (const k of ['title', 'name', 'id', 'label', 'text', 'message', 'scene']) {
       const v = item[k];
       if (typeof v === 'string' && v.trim()) return v;
     }

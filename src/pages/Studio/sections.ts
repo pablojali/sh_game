@@ -46,6 +46,14 @@ export const SECTIONS: Section[] = [
     help: 'What the event log and the journal say about this scenario: the quake and its shocks, injuries and lost supplies, the rescue at the end. Words in {braces} are filled in by the game and must stay. The rest of the log and journal is shared by every scenario (Global, Texts).',
   },
   {
+    id: 'scenery',
+    scope: 'earthquake',
+    group: 'Scenario',
+    label: 'Scenery',
+    file: 'earthquakeScenery',
+    help: 'The picture across the top of each popup. With no photo the drawn scene is shown. extraction: the rescue at the hatch on the last day. hatch: the lockdown is over. outside: forced to go out. cache, supplies, scraps: back from a trip with something. nothing, injured, rescued, killed: the other ways a trip ends. Upload photos in People & pictures, Pictures, Scene photos (any size: they are cropped to 1376×768); then pick them here.',
+  },
+  {
     id: 'events',
     scope: 'earthquake',
     group: 'Texts',
