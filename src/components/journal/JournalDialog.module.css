@@ -538,10 +538,11 @@
 /* Phones held sideways: little height, so the header, the tabs and the page all tighten up and
    a page reads with little scrolling. */
 @media (max-height: 520px) {
-  /* Phone screens are tiny but dense: the whole notebook is drawn at about 60%. */
+  /* Phone screens are tiny but dense: the whole notebook is drawn at about two thirds, with the shelter showing at both sides. */
   .card {
-    zoom: 0.6;
-    width: 100%;
+    zoom: 0.66;
+    width: 80%;
+    border-inline: 1px solid var(--color-border-strong);
   }
 
   .header {
