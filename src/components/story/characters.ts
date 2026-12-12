@@ -6,6 +6,8 @@ export interface Character {
   name: string;
   role: string;
   image: string;
+  /** Standing full length, for the moments they are there in person (e.g. a rescue). */
+  figure?: string | undefined;
 }
 
 export interface CharacterData {
@@ -15,6 +17,8 @@ export interface CharacterData {
   role: string;
   /** A picture name in src/assets/avatars. */
   avatar: string;
+  /** Optional full-length picture in src/assets/avatars. */
+  figure?: string;
 }
 
 /** The character list as a lookup by id (the first one wins on a repeated id). */
@@ -28,7 +32,12 @@ export function charactersById(list: readonly CharacterData[]): Record<string, C
 const CHARACTERS: Record<string, Character> = Object.fromEntries(
   Object.entries(charactersById(gameValues().characters as CharacterData[])).map(([id, c]) => [
     id,
-    { name: c.name, role: c.role, image: mediaUrl('avatars', c.avatar) ?? '' },
+    {
+      name: c.name,
+      role: c.role,
+      image: mediaUrl('avatars', c.avatar) ?? '',
+      figure: c.figure ? mediaUrl('avatars', c.figure) : undefined,
+    },
   ]),
 );
 

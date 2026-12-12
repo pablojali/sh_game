@@ -8,7 +8,7 @@ import { mediaUrl } from '@/components/illustrations/media';
 
 export type EventStory = Pick<
   StoryDialogProps,
-  'scene' | 'image' | 'speaker' | 'kicker' | 'title' | 'text' | 'tone' | 'variant'
+  'scene' | 'image' | 'speaker' | 'inPerson' | 'kicker' | 'title' | 'text' | 'tone' | 'variant'
 > & {
   /** Label of the button that closes the popup. */
   action?: string;
@@ -60,6 +60,7 @@ export function storyFor(event: EventLogEntry, content: SimulationContent): Even
     return {
       ...staged('extraction', content),
       speaker: event.speaker ?? 'general',
+      inPerson: true,
       kicker: t('story.dayStamp', { day: content.scenario.durationDays, stamp }),
       title: event.title,
       text: event.message,
