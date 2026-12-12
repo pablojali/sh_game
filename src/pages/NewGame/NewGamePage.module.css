@@ -297,9 +297,28 @@
   }
 
   .name {
-    font-size: var(--text-sm);
-    letter-spacing: 0.03em;
-    overflow-wrap: anywhere;
+    font-size: var(--text-xs);
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    overflow-wrap: normal;
+    word-break: keep-all;
+  }
+
+  .nameRow {
+    gap: var(--space-1);
+  }
+
+  .check {
+    width: 16px;
+    height: 16px;
+  }
+
+  .days {
+    font-size: var(--text-xs);
+  }
+
+  .title {
+    font-size: 1.1rem;
   }
 }
 

@@ -486,6 +486,47 @@
   .title {
     display: none;
   }
+
+  .layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.5fr) minmax(180px, 0.75fr);
+    gap: var(--space-2);
+  }
+
+  .equipGrid,
+  .tierRow {
+    gap: var(--space-1);
+  }
+
+  .tierRow {
+    grid-template-columns: 2.6rem repeat(3, minmax(0, 1fr));
+  }
+
+  .tierLabel {
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
+  }
+
+  .tierTile {
+    min-height: 0;
+    padding: var(--space-1);
+  }
+
+  .tileIcon {
+    display: none;
+  }
+
+  .tile .tileName {
+    padding: 0 14px;
+    font-size: var(--text-xs);
+    line-height: 1.15;
+  }
+
+  .tick {
+    top: 4px;
+    right: 4px;
+    width: 14px;
+    height: 14px;
+  }
 }
 
 @media (orientation: portrait) and (max-width: 900px) {
