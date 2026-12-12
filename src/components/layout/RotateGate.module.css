@@ -1,0 +1,59 @@
+/* Full-screen cover asking to turn the phone sideways. */
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.gate p {
+  max-width: 22rem;
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.4;
+}
+
+.phone {
+  color: var(--color-accent);
+  animation: turn 2.4s ease-in-out infinite;
+}
+
+.gate button {
+  min-height: 48px;
+  padding: 0 var(--space-6);
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-bg);
+  background: var(--color-accent);
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+@keyframes turn {
+  0%,
+  30% {
+    transform: rotate(0deg);
+  }
+  60%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone {
+    animation: none;
+  }
+}

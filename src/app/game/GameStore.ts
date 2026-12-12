@@ -47,7 +47,7 @@ export interface GameSnapshot {
 }
 
 /** What holds playback still: story popups, or the journal. */
-type Hold = 'story' | 'journal';
+type Hold = 'story' | 'journal' | 'rotate';
 
 type Listener = () => void;
 
@@ -241,6 +241,16 @@ export class GameStore {
   /** Every story popup was dismissed: resume if playback was running when they arrived. */
   releaseStory(): void {
     this.#release('story');
+  }
+
+  /** A phone turned upright: the game cannot be played, so the clock waits. */
+  holdForRotation(): void {
+    this.#hold('rotate');
+  }
+
+  /** Back to landscape: resume if playback was running when the phone was turned. */
+  releaseRotation(): void {
+    this.#release('rotate');
   }
 
   /**

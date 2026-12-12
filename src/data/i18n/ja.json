@@ -181,7 +181,8 @@
     "savesAccount": "セーブとアカウント",
     "menu": "メニュー",
     "abandon": "あきらめる",
-    "rotate": "全体を表示するには端末を横向きにしてください。",
+    "rotate": "横向きにしてプレイしてください。",
+    "rotateFullscreen": "横向きの全画面表示",
     "preAlpha": "プレアルファ",
     "eventLog": "イベントログ",
     "pausedEvent": "一時停止：重要な出来事 · {seconds}秒後に再開"
