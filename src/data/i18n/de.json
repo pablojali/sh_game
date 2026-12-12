@@ -316,7 +316,37 @@
     "noneAlong": "Keine unterwegs",
     "condition": "Zustand",
     "conditionLine": "Gesundheit {health} · Energie {energy} · Erschöpfung {fatigue}",
-    "discoveries": "Entdeckungen"
+    "discoveries": "Entdeckungen",
+    "sector": "Sektor"
+  },
+  "map": {
+    "title": "Erkundungskarte",
+    "hint": "Wähle einen Sektor, in den du deinen Überlebenden schickst",
+    "info": "Jeder Sektor hat andere Ressourcen und Risiken. Wähle mit Bedacht…",
+    "shelter": "Schutzraum",
+    "close": "Karte schließen",
+    "pick": "Wähle einen Sektor auf der Karte: Wo der Überlebende sucht, entscheidet, was er finden kann und was schiefgehen kann.",
+    "time": "Unterwegs: {travel} h · Suche: {search} h",
+    "drop": "Versorgungsabwurf",
+    "unstable": "Instabil",
+    "dangerLow": "Gefahr: gering",
+    "dangerMedium": "Gefahr: mittel",
+    "dangerHigh": "Gefahr: hoch",
+    "untouched": "Noch nicht durchsucht",
+    "searched": "Kürzlich durchsucht",
+    "pickedOver": "Geplündert",
+    "residential": "Wohngebiet",
+    "residentialSub": "Häuser und kleine Läden",
+    "residentialText": "Nah am Schutzraum. Vorratskammern, Wasserflaschen und Haushaltsdinge: ein Kurbelradio oder eine Laterne in einer Schublade. Das sicherste Gelände, aber viele haben es schon durchsucht.",
+    "commercial": "Geschäftsviertel",
+    "commercialSub": "Supermarkt und Läden",
+    "commercialText": "Ein längerer Weg zum Supermarkt und den Läden ringsum. Der beste Ort für Essen und Trinken, eine Laterne oder eine Powerstation im Regal — und Wände und Decken, die nicht alle gehalten haben.",
+    "industrial": "Industriegebiet",
+    "industrialSub": "Fabriken und Lagerhallen",
+    "industrialText": "Werkstätten und Lagerhallen neben dem Schutzraum: Werkzeug, Ersatzteile, Diesel, Solarmodule. Wenig zu essen und die gefährlichsten Ruinen: instabile Bauten, scharfes Metall, ausgelaufene Stoffe.",
+    "medical": "Medizinisches Zentrum",
+    "medicalSub": "Krankenhaus und Klinik",
+    "medicalText": "Der entfernteste Sektor. Verbandskästen und Medikamente; Rettungsteams kommen am Krankenhaus und seinem Hubschrauberlandeplatz öfter vorbei als anderswo. Kaum Essen übrig."
   },
   "story": {
     "more": "{count} weitere",
@@ -605,7 +635,12 @@
     "rxNothing": "Zur Sendezeit nur Rauschen. Nichts kommt durch.",
     "commsResultPartial": "Bruchstücke kamen durch: Sie haben nur einen Teil der Nachricht verstanden.",
     "commsResultGarbled": "Jemand drückt zur Antwort die Sprechtaste, aber deine Worte gingen im Rauschen unter.",
-    "commsResultScanGarbled": "Auf dem Band ist etwas, aber es geht zu sehr im Rauschen unter, um es zu verstehen."
+    "commsResultScanGarbled": "Auf dem Band ist etwas, aber es geht zu sehr im Rauschen unter, um es zu verstehen.",
+    "departSector": "Ziel: {sector}.",
+    "sectorResidential": "das Wohngebiet",
+    "sectorCommercial": "das Geschäftsviertel",
+    "sectorIndustrial": "das Industriegebiet",
+    "sectorMedical": "das medizinische Zentrum"
   },
   "narrative": {
     "sentenceSpace": "yes",

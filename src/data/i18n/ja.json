@@ -316,7 +316,37 @@
     "noneAlong": "道中のけがはなし",
     "condition": "状態",
     "conditionLine": "体力 {health} · 気力 {energy} · 疲労 {fatigue}",
-    "discoveries": "発見"
+    "discoveries": "発見",
+    "sector": "区域"
+  },
+  "map": {
+    "title": "探索マップ",
+    "hint": "生存者を送る区域を選ぶ",
+    "info": "区域ごとに資源と危険が異なる。慎重に選べ…",
+    "shelter": "シェルター",
+    "close": "マップを閉じる",
+    "pick": "マップで区域を選ぶ。どこを探すかで、見つかる物も、起こりうる危険も変わる。",
+    "time": "移動：{travel}時間 · 探索：{search}時間",
+    "drop": "物資投下",
+    "unstable": "不安定",
+    "dangerLow": "危険度：低",
+    "dangerMedium": "危険度：中",
+    "dangerHigh": "危険度：高",
+    "untouched": "未探索",
+    "searched": "最近探索した",
+    "pickedOver": "荒らされている",
+    "residential": "住宅地",
+    "residentialSub": "住宅と小さな商店",
+    "residentialText": "シェルターに近い。食料庫、ボトル入りの水、日用品。引き出しに手回しラジオやランタンが残っていることも。最も安全だが、多くの人がすでに探した。",
+    "commercial": "商業地区",
+    "commercialSub": "スーパーと商店",
+    "commercialText": "スーパーと周りの店までは少し遠い。食べ物と飲み物を探すには最適で、棚にランタンやポータブル電源があることも。ただし壁や天井がすべて持ちこたえたわけではない。",
+    "industrial": "工業地帯",
+    "industrialSub": "工場と倉庫",
+    "industrialText": "シェルターの隣にある作業場と倉庫。工具、予備部品、軽油、ソーラーパネル。食べ物は少なく、最も危険な廃墟だ。不安定な構造物、鋭い金属、流出物。",
+    "medical": "医療センター",
+    "medicalSub": "病院と診療所",
+    "medicalText": "最も遠い区域。救急箱と薬がある。救助隊は病院とヘリポートの近くを他のどこよりも頻繁に通る。食べ物はほとんど残っていない。"
   },
   "story": {
     "more": "あと{count}件",
@@ -605,7 +635,12 @@
     "rxNothing": "放送の時間なのに雑音だけ。何も届かない。",
     "commsResultPartial": "断片だけが届いた。相手はメッセージの一部しか聞き取れなかった。",
     "commsResultGarbled": "誰かが応答してマイクを押したが、こちらの言葉は雑音に消えた。",
-    "commsResultScanGarbled": "バンドに何かあるが、雑音に埋もれて聞き取れない。"
+    "commsResultScanGarbled": "バンドに何かあるが、雑音に埋もれて聞き取れない。",
+    "departSector": "目的地：{sector}。",
+    "sectorResidential": "住宅地",
+    "sectorCommercial": "商業地区",
+    "sectorIndustrial": "工業地帯",
+    "sectorMedical": "医療センター"
   },
   "narrative": {
     "sentenceSpace": "no",

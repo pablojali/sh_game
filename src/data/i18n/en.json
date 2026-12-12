@@ -316,7 +316,37 @@
     "noneAlong": "None along the way",
     "condition": "Condition",
     "conditionLine": "Health {health} · Energy {energy} · Fatigue {fatigue}",
-    "discoveries": "Discoveries"
+    "discoveries": "Discoveries",
+    "sector": "Sector"
+  },
+  "map": {
+    "title": "Exploration map",
+    "hint": "Select a sector to send your survivor",
+    "info": "Each sector has different resources and risks. Choose wisely…",
+    "shelter": "Shelter",
+    "close": "Close the map",
+    "pick": "Choose a sector on the map: where the survivor will search decides what can be found and what can go wrong.",
+    "time": "On the way: {travel} h · searching: {search} h",
+    "drop": "Supply drop",
+    "unstable": "Unstable",
+    "dangerLow": "Danger: low",
+    "dangerMedium": "Danger: medium",
+    "dangerHigh": "Danger: high",
+    "untouched": "Not searched yet",
+    "searched": "Searched recently",
+    "pickedOver": "Picked over",
+    "residential": "Residential area",
+    "residentialSub": "Homes and small shops",
+    "residentialText": "Close to the shelter. Pantries, bottled water and household things: a crank radio or a lantern left in a drawer. The safest ground, but many have searched it before.",
+    "commercial": "Commercial district",
+    "commercialSub": "Supermarket and stores",
+    "commercialText": "A longer walk to the supermarket and the stores around it. The best place for food and drink, a lantern or a power bank on the shelves — and walls and ceilings that did not all hold.",
+    "industrial": "Industrial zone",
+    "industrialSub": "Factories and warehouses",
+    "industrialText": "Workshops and warehouses next to the shelter: tools, spare parts, diesel, solar panels. Little to eat, and the most dangerous ruins: unstable structures, sharp metal, spills.",
+    "medical": "Medical center",
+    "medicalSub": "Hospital and clinic",
+    "medicalText": "The farthest sector. First-aid kits and medicine; rescue teams pass by the hospital and its helipad more than anywhere else. Little food left behind."
   },
   "story": {
     "more": "{count} more",
@@ -605,7 +635,12 @@
     "rxNothing": "Only static at the broadcast hour. Nothing comes through.",
     "commsResultPartial": "Fragments got through: they caught only part of the message.",
     "commsResultGarbled": "Someone keys the mic in return, but your words were lost in the static.",
-    "commsResultScanGarbled": "Something is on the band, but it is too buried in static to make out."
+    "commsResultScanGarbled": "Something is on the band, but it is too buried in static to make out.",
+    "departSector": "Heading for {sector}.",
+    "sectorResidential": "the residential area",
+    "sectorCommercial": "the commercial district",
+    "sectorIndustrial": "the industrial zone",
+    "sectorMedical": "the medical center"
   },
   "narrative": {
     "sentenceSpace": "yes",

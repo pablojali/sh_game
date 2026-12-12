@@ -1,4 +1,4 @@
-import type { ExpeditionObjective, ExpeditionOutcome } from '../types/config.types.ts';
+import type { ExpeditionObjective, ExpeditionOutcome, SectorId } from '../types/config.types.ts';
 import { injure } from './HumanEngine.ts';
 import { inLockdown } from './lockdown.ts';
 import { getTimeInfo } from './TimeEngine.ts';
@@ -13,11 +13,19 @@ import type {
 import type { RescueSign, TripFacts } from '../types/event.types.ts';
 import type { LogDraft } from './log.ts';
 import { hashRandom, type RandomGenerator } from './RandomGenerator.ts';
-import { dropOnDay, rescueSweeps, sweepOnDay } from './RadioEngine.ts';
+import { rescueSweeps, sweepOnDay } from './RadioEngine.ts';
 import { commsRescueWeight } from './RadioComms.ts';
 import { logTimestamp } from './selectors.ts';
 import { deposit, getCapacities } from './ResourceEngine.ts';
 import { findSalvage, openReliefCrate } from './salvage.ts';
+import {
+  dropFindMultiplier,
+  recordVisit,
+  searchHours,
+  sectorConfig,
+  sectorRichness,
+  unstable,
+} from './sectors.ts';
 import { list, num, say, tell } from './text.ts';
 
 /**
@@ -66,6 +74,7 @@ export function defaultPlan(content: SimulationContent): TripPlan {
 /** A plan the player may choose: one of the offered lengths and a known objective. */
 export function validPlan(plan: TripPlan, content: SimulationContent): boolean {
   const cfg = content.config.expedition;
+  if (plan.sector !== undefined && !sectorConfig(content, plan.sector)) return false;
   return cfg.durations.includes(plan.hours) && plan.objective in cfg.objectives;
 }
 
@@ -149,11 +158,20 @@ function depart(
     used: { waterL: 0, foodKcal: 0 },
     incidents: [],
     discoveries: [],
+    ...(plan.sector && sectorConfig(content, plan.sector) ? { sector: plan.sector } : {}),
     ...(lateDeparture(draft.tick, content, plan.hours) ? { late: true } : {}),
     ...(inLockdown(draft.tick, content) ? { sealed: true } : {}),
   };
   draft.trips.count += 1;
+  if (draft.expedition.sector) recordVisit(draft, draft.expedition.sector);
 }
+
+const SECTOR_LOG: Record<SectorId, string> = {
+  residential: 'log.sectorResidential',
+  commercial: 'log.sectorCommercial',
+  industrial: 'log.sectorIndustrial',
+  medical: 'log.sectorMedical',
+};
 
 const PURPOSE: Record<ExpeditionObjective, string> = {
   supplies: 'log.purposeSupplies',
@@ -183,11 +201,13 @@ export function departVoluntarily(
         : null;
   const what = [water, food].filter((x): x is string => x !== null);
   const params = { what: list(what), purpose: say(PURPOSE[plan.objective]), hours: plan.hours };
+  const sector = draft.expedition?.sector;
+  const where = sector ? ` ${say('log.departSector', { sector: say(SECTOR_LOG[sector]) })}` : '';
   return [
     {
       eventId: 'expedition-depart',
       title: say('log.departTitle'),
-      message: say(what.length > 0 ? 'log.departPacked' : 'log.departEmpty', params),
+      message: say(what.length > 0 ? 'log.departPacked' : 'log.departEmpty', params) + where,
       severity: 'warning',
       category: 'expedition',
       origin: 'player',
@@ -309,10 +329,26 @@ export function outcomeWeights(
   // What the survivor went out for shifts the odds.
   const objective = cfg.objectives[trip?.objective ?? 'supplies'];
   for (const o of OUTCOMES) w[o] *= objective.outcomes[o];
+  // The sector: what it holds and what threatens there; recent visits leave it picked over, and
+  // after an aftershock its ruins are unstable. (A trip with no sector, a forced one, is neutral.)
+  const sector = sectorConfig(content, trip?.sector);
+  if (sector && trip?.sector) {
+    for (const o of OUTCOMES) w[o] *= sector.outcomes[o];
+    const richness = sectorRichness(draft, content, trip.sector);
+    w.cache *= richness;
+    w.supplies *= richness;
+    w.scraps *= richness;
+    if (unstable(draft, content)) {
+      w.injured *= sector.aftershockDanger;
+      w.killed *= sector.aftershockDanger;
+    }
+  }
   // How long: more ground covered finds more, but less than in proportion; the dangers (and the
-  // chance of being seen by a rescue team) grow with every hour out there.
-  const share = (trip ? tripHours(trip) : cfg.durationHours) / cfg.referenceHours;
-  const reach = share ** 0.6;
+  // chance of being seen by a rescue team) grow with every hour out there. Getting to a sector
+  // and back takes some of the trip: only the rest is spent searching.
+  const hours = trip ? tripHours(trip) : cfg.durationHours;
+  const share = hours / cfg.referenceHours;
+  const reach = (searchHours(content, trip?.sector, hours) / cfg.referenceHours) ** 0.6;
   w.cache *= reach;
   w.supplies *= reach;
   w.scraps *= reach;
@@ -328,11 +364,10 @@ export function outcomeWeights(
   const dayIndex = Math.floor(draft.tick / 24);
   if (sweepOnDay(draft.seed, dayIndex, content))
     w.rescued += content.config.radio.sweeps.rescueWeight;
-  if (dropOnDay(draft.seed, dayIndex, content)) {
-    const m = content.config.radio.drops.findMultiplier;
-    w.cache *= m;
-    w.supplies *= m;
-  }
+  // The crates fall in one sector: trips there find them, elsewhere only what drifted.
+  const m = dropFindMultiplier(draft, content, trip?.sector);
+  w.cache *= m;
+  w.supplies *= m;
   // Out after the safe hour: injury or death become `lateRiskMultiplier` times as likely.
   if (trip?.late) {
     const total = OUTCOMES.reduce((sum, o) => sum + w[o], 0);
@@ -378,6 +413,7 @@ export function maybeReturn(
   const hours = tripHours(trip);
   const objectiveId = trip.objective ?? 'supplies';
   const objective = cfg.objectives[objectiveId];
+  const sector = sectorConfig(content, trip.sector);
   const found: TripReport['found'] = [];
   // What the trip was, for the journal (which writes it up in its own words).
   const facts: TripFacts = {};
@@ -392,10 +428,16 @@ export function maybeReturn(
     const range = cfg.findLoad[kind];
     // (The trip's supplies are used up by now: the whole pack is free.)
     const room = cfg.carryKg;
-    const fill = rng.range(range[0], range[1]) * Math.sqrt(hours / cfg.referenceHours);
+    const fill =
+      rng.range(range[0], range[1]) *
+      Math.sqrt(searchHours(content, trip.sector, hours) / cfg.referenceHours);
     const load = room * Math.min(1, fill);
     // Equipment found on the way goes in the pack first and leaves less room for supplies.
-    const item = findSalvage(draft, content, rng, kind, load, objective);
+    const item = findSalvage(draft, content, rng, kind, load, {
+      salvageChance: objective.salvageChance * (sector?.salvageChance ?? 1),
+      radioWeight: objective.radioWeight,
+      ...(sector ? { items: sector.items } : {}),
+    });
     if (item) {
       found.push({ label: item.name, kg: item.kg });
       facts.finds = [...(facts.finds ?? []), item.found];
@@ -409,7 +451,7 @@ export function maybeReturn(
           ? 0.75
           : trip.reason === 'food'
             ? 0.25
-            : 0.5;
+            : 1 - (sector?.foodShare ?? 0.5);
     const foodKg = round1(kg * (1 - waterShare));
     const kcal = Math.round(foodKg * cfg.foodKcalPerKg);
     const liters = deposit(r, 'potableWaterL', round1(kg * waterShare), caps.potableWaterL);
@@ -540,6 +582,7 @@ export function maybeReturn(
   }
   draft.trips.last = {
     objective: objectiveId,
+    ...(trip.sector ? { sector: trip.sector } : {}),
     reason: trip.reason,
     outcome,
     departedTick: trip.departedTick,

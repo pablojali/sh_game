@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { logTimestamp } from '@/engine';
 import type { SimulationContent, TripReport } from '@/types/simulation.types';
 import { useT } from '@/i18n/useT';
-import { objectiveText, shortageText } from './tripText';
+import { objectiveText, sectorText, shortageText } from './tripText';
 import styles from './Trip.module.css';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -49,6 +49,7 @@ export function TripSummary({
               what: shortageText(report.reason),
             })}
       </Row>
+      {report.sector && <Row label={t('trip.sector')}>{sectorText(report.sector).name}</Row>}
       <Row label={t('trip.timeOutside')}>
         {t('trip.timeRange', { hours: report.hours, from, to })}
       </Row>

@@ -316,7 +316,37 @@
     "noneAlong": "Nenhum no caminho",
     "condition": "Estado",
     "conditionLine": "Saúde {health} · Energia {energy} · Cansaço {fatigue}",
-    "discoveries": "Descobertas"
+    "discoveries": "Descobertas",
+    "sector": "Setor"
+  },
+  "map": {
+    "title": "Mapa de exploração",
+    "hint": "Escolha um setor para enviar seu sobrevivente",
+    "info": "Cada setor tem recursos e riscos diferentes. Escolha bem…",
+    "shelter": "Abrigo",
+    "close": "Fechar o mapa",
+    "pick": "Escolha um setor no mapa: onde o sobrevivente vai procurar decide o que pode encontrar e o que pode dar errado.",
+    "time": "No caminho: {travel} h · procurando: {search} h",
+    "drop": "Lançamento de suprimentos",
+    "unstable": "Instável",
+    "dangerLow": "Perigo: baixo",
+    "dangerMedium": "Perigo: médio",
+    "dangerHigh": "Perigo: alto",
+    "untouched": "Ainda não explorado",
+    "searched": "Explorado há pouco",
+    "pickedOver": "Saqueado",
+    "residential": "Área residencial",
+    "residentialSub": "Casas e pequenas lojas",
+    "residentialText": "Perto do abrigo. Despensas, água engarrafada e coisas de casa: um rádio a manivela ou uma lanterna esquecida numa gaveta. O terreno mais seguro, mas muitos já o revistaram.",
+    "commercial": "Distrito comercial",
+    "commercialSub": "Supermercado e lojas",
+    "commercialText": "Uma caminhada mais longa até o supermercado e as lojas ao redor. O melhor lugar para comida e bebida, uma lanterna ou uma bateria nas prateleiras — e paredes e tetos que nem todos aguentaram.",
+    "industrial": "Zona industrial",
+    "industrialSub": "Fábricas e armazéns",
+    "industrialText": "Oficinas e armazéns ao lado do abrigo: ferramentas, peças, diesel, painéis solares. Pouco para comer e as ruínas mais perigosas: estruturas instáveis, metal cortante, vazamentos.",
+    "medical": "Centro médico",
+    "medicalSub": "Hospital e clínica",
+    "medicalText": "O setor mais distante. Kits de primeiros socorros e remédios; as equipes de resgate passam pelo hospital e seu heliponto mais do que por qualquer outro lugar. Resta pouca comida."
   },
   "story": {
     "more": "mais {count}",
@@ -605,7 +635,12 @@
     "rxNothing": "Só estática na hora da transmissão. Nada chega.",
     "commsResultPartial": "Chegaram fragmentos: captaram só parte da mensagem.",
     "commsResultGarbled": "Alguém aperta o microfone em resposta, mas suas palavras se perderam na estática.",
-    "commsResultScanGarbled": "Há algo na faixa, mas está enterrado demais na estática para entender."
+    "commsResultScanGarbled": "Há algo na faixa, mas está enterrado demais na estática para entender.",
+    "departSector": "Rumo a {sector}.",
+    "sectorResidential": "a área residencial",
+    "sectorCommercial": "o distrito comercial",
+    "sectorIndustrial": "a zona industrial",
+    "sectorMedical": "o centro médico"
   },
   "narrative": {
     "sentenceSpace": "yes",

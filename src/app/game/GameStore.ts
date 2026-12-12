@@ -49,7 +49,7 @@ export interface GameSnapshot {
 }
 
 /** What holds playback still: story popups, the journal, or the radio transmitter. */
-type Hold = 'story' | 'journal' | 'rotate' | 'radio';
+type Hold = 'story' | 'journal' | 'rotate' | 'radio' | 'map';
 
 type Listener = () => void;
 
@@ -280,6 +280,16 @@ export class GameStore {
   /** The transmitter was closed: time resumes as it was. */
   releaseRadio(): void {
     this.#release('radio');
+  }
+
+  /** The exploration map opened: the clock waits while the player plans the trip. */
+  holdForMap(): void {
+    this.#hold('map');
+  }
+
+  /** The map was closed: time resumes as it was. */
+  releaseMap(): void {
+    this.#release('map');
   }
 
   /** Sends a predefined radio message (or reply), if it can be sent now. */

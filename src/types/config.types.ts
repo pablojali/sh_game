@@ -7,6 +7,42 @@ export type ExpeditionOutcome =
 /** What a trip is for: food, water and useful things, or getting found by the rescue teams. */
 export type ExpeditionObjective = 'supplies' | 'signals';
 
+/** The parts of the area around the shelter a trip can head for (the exploration map). */
+export type SectorId = 'residential' | 'commercial' | 'industrial' | 'medical';
+
+/**
+ * A sector of the map: how far it is, what it tends to hold and how dangerous it is. All of it
+ * shifts odds; nothing is guaranteed.
+ */
+export interface SectorConfig {
+  /** Hours of the trip spent getting there and back: less time to search. */
+  travelHours: number;
+  /** Outcome weights are multiplied by these (risks, finds, rescue teams met). */
+  outcomes: Record<ExpeditionOutcome, number>;
+  /** Share of food (the rest drinking water) in what a chosen trip brings back. */
+  foodShare: number;
+  /** The chance of finding equipment is multiplied by this… */
+  salvageChance: number;
+  /** …and the weight of these items (by id) among the finds. */
+  items: Record<string, number>;
+  /** After an aftershock: injury and death this many times as likely, for `unstableDays`. */
+  aftershockDanger: number;
+}
+
+/** How sectors change: picked over by visits (recovering slowly), shaken by aftershocks. */
+export interface SectorRules {
+  /** Finds fall by this share per recent visit to the same sector… */
+  depletionPerVisit: number;
+  /** …visits older than this many days no longer count. */
+  recoverDays: number;
+  /** Days a sector stays unstable after an aftershock. */
+  unstableDays: number;
+  /** A supply drop outside its sector still helps a little: this share of its effect. */
+  dropElsewhere: number;
+  /** Search time never falls below this many hours, however far the sector. */
+  minSearchHours: number;
+}
+
 export interface ExpeditionObjectiveConfig {
   /** Outcome weights are multiplied by these. */
   outcomes: Record<ExpeditionOutcome, number>;
@@ -496,6 +532,9 @@ export interface SimulationConfig {
     incidents: { chancePerHour: number; injury: [number, number] };
     /** What the survivor goes out for: it shifts the odds, it guarantees nothing. */
     objectives: Record<ExpeditionObjective, ExpeditionObjectiveConfig>;
+    /** Where the survivor heads for (chosen on the map; forced trips and old saves: none). */
+    sectors?: Record<SectorId, SectorConfig>;
+    sectorRules?: SectorRules;
     /** Signals left outside (signal objective): each makes later trips likelier to end in rescue. */
     signals: { rescueWeightPerSignal: number; maxSignals: number };
     /** Equipment found in the ruins: it takes room in the pack. */
