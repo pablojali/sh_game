@@ -288,60 +288,94 @@
   }
 }
 
+/* Phones held sideways: everything smaller so a message never fills the screen. */
 @media (max-height: 520px) {
   .backdrop {
     padding: var(--space-2);
   }
 
-  .card[data-speaker='yes'] {
-    grid-template-columns: minmax(110px, 24%) 1fr;
+  .card {
+    width: min(640px, 100%);
   }
 
+  .card[data-scene='yes'] {
+    width: min(760px, 100%);
+  }
+
+  .card[data-speaker='yes'] {
+    grid-template-columns: minmax(84px, 16%) 1fr;
+  }
+
+  /* Intro: text beside the whole picture; the speaker's face shrinks to a small badge. */
   .card[data-layout='tall'] {
+    width: 100%;
     height: 100%;
-    grid-template-columns: minmax(100px, 18%) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .card[data-layout='tall'] .body {
+    justify-content: flex-start;
   }
 
   .presenter {
-    display: flex;
-    justify-content: center;
-    margin-top: var(--space-6);
-    border-radius: 50% 50% var(--radius-md) var(--radius-md) / 40% 40% var(--radius-md)
-      var(--radius-md);
-    background: radial-gradient(circle at 50% 60%, rgba(217, 138, 43, 0.22), transparent 70%);
+    order: -1;
+    justify-content: flex-start;
+    margin: 0 0 var(--space-2);
+    background: none;
   }
 
   .presenter img {
-    display: block;
-    height: clamp(150px, 30vh, 240px);
-    width: auto;
-    mask-image: linear-gradient(to bottom, #000 78%, transparent);
-    animation: fade 300ms ease-out;
+    height: 56px;
+    mask-image: none;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 60%, rgba(217, 138, 43, 0.3), transparent 70%);
   }
 
   .card[data-layout='tall'] .text {
-    font-size: var(--text-base);
+    font-size: var(--text-sm);
   }
 
   .scene {
-    height: 48vh;
+    height: 34vh;
+    min-height: 70px;
   }
 
   .body {
-    padding: var(--space-2) var(--space-4) var(--space-1);
+    padding: var(--space-2) var(--space-3) var(--space-1);
+  }
+
+  .onAir {
+    margin-bottom: var(--space-1);
+  }
+
+  .radioIcon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .who {
+    margin-bottom: var(--space-1);
+    font-size: var(--text-xs);
   }
 
   .text {
     font-size: var(--text-sm);
-    line-height: 1.45;
+    line-height: 1.4;
   }
 
   .title {
-    font-size: var(--text-base);
+    margin-bottom: var(--space-1);
+    font-size: var(--text-sm);
   }
 
   .bar {
-    padding: var(--space-1) var(--space-4) var(--space-2);
+    padding: var(--space-1) var(--space-3) var(--space-2);
+  }
+
+  .actions :global(button) {
+    min-height: 36px;
+    padding: 0 var(--space-4);
+    font-size: var(--text-xs);
   }
 }
 
