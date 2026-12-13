@@ -18,3 +18,20 @@
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
+
+/* Inside a panel opened over the game picture: the sheet is the frame, the label a heading. */
+:global([data-sheet]) > .panel {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+:global([data-sheet]) > .panel > .label {
+  position: static;
+  padding: 0;
+  margin-bottom: 2px;
+  background: none;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #e7a44a;
+}

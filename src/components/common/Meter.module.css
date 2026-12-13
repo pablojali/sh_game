@@ -81,3 +81,9 @@
   text-align: right;
   white-space: nowrap;
 }
+
+:global([data-sheet]) .rowVariant {
+  grid-template-columns: 18px minmax(0, 9rem) minmax(40px, 1fr) 4.2em;
+  gap: 10px;
+  min-height: 24px;
+}

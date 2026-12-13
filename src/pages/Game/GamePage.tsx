@@ -273,7 +273,7 @@ export function GamePage() {
       </div>
 
       {sheet && (
-        <div className={styles.sheet} data-side={sheetSide}>
+        <div className={styles.sheet} data-side={sheetSide} data-sheet>
           <button
             type="button"
             className={styles.close}
