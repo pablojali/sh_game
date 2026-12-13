@@ -29,6 +29,15 @@ export interface AnalyticsReport {
   profiles?: Profiles;
   /** The latest 100 games, newest first. */
   recentGames?: GameRow[];
+  /** Signed-in and anonymous games, and the accounts left out of the statistics. */
+  players?: Players;
+}
+
+export interface Players {
+  signedInGames: number;
+  signedInPlayers: number;
+  anonymousGames: number;
+  excluded: { email: string; since: string; games: number }[];
 }
 
 export interface Profiles {
@@ -70,6 +79,8 @@ export interface GameRow {
   day: number;
   playedSeconds: number;
   details: GameDetails | null;
+  /** The account's email when it was played signed in; null when anonymous. */
+  player?: string | null;
 }
 
 export interface DailyStats {
@@ -144,4 +155,20 @@ export function totals(list: ScenarioStats[]) {
     playingNow: sum('playingNow'),
     games: sum('games'),
   };
+}
+
+/** Leaves a player's account out of the statistics, or puts it back. Returns an error or null. */
+export async function setPlayerExcluded(email: string, excluded: boolean): Promise<string | null> {
+  try {
+    const res = await fetch('/api/studio/analytics/exclude', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, excluded }),
+    });
+    if (res.ok) return null;
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    return body.error ?? `The studio answered ${String(res.status)}.`;
+  } catch {
+    return 'Could not reach the studio server.';
+  }
 }

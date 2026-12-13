@@ -6,7 +6,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import pkg from './package.json' with { type: 'json' };
 import { readFiles } from './functions/api/studio/[[route]]';
-import { readAnalytics, type AnalyticsEnv } from './studio-server/analytics';
+import { excludePlayer, readAnalytics, type AnalyticsEnv } from './studio-server/analytics';
 import {
   INBOX_DIR,
   INBOX_FILE,
@@ -63,7 +63,10 @@ function studioSave(env: AnalyticsEnv): Plugin {
         }
         if (
           req.method !== 'POST' ||
-          (req.url !== '/save' && req.url !== '/upload' && req.url !== '/inbox')
+          (req.url !== '/save' &&
+            req.url !== '/upload' &&
+            req.url !== '/inbox' &&
+            req.url !== '/analytics/exclude')
         ) {
           reply(404, { error: 'Not found' });
           return;
@@ -74,6 +77,11 @@ function studioSave(env: AnalyticsEnv): Plugin {
         req.on('end', () => {
           void (async () => {
             try {
+              if (req.url === '/analytics/exclude') {
+                const { status, body: out } = await excludePlayer(env, JSON.parse(body));
+                reply(status, out);
+                return;
+              }
               if (req.url === '/inbox') {
                 const files = readInboxUploads(JSON.parse(body));
                 await mkdir(inbox, { recursive: true });

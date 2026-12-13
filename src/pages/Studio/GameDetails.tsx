@@ -174,8 +174,8 @@ export function LatestGames({
       <h2>Latest games</h2>
       <p className={styles.muted}>
         The last {games.length} games, newest first, by their code (the random id the device gave
-        the game). Click a game for its details. Games from older versions of the game have no
-        details.
+        the game) and who played it: the account&apos;s email when signed in, or anonymous. Click a
+        game for its details. Games from older versions of the game have no details.
       </p>
       {games.length === 0 ? (
         <p className={styles.muted}>No games yet.</p>
@@ -185,6 +185,7 @@ export function LatestGames({
             <thead>
               <tr>
                 <th>Code</th>
+                <th>Player</th>
                 <th>Started</th>
                 <th>Scenario</th>
                 <th>Survivor</th>
@@ -210,6 +211,9 @@ export function LatestGames({
                       <td title={g.id}>
                         <code>{g.id.slice(0, 8)}</code>
                       </td>
+                      <td>
+                        {g.player ? g.player : <span className={styles.anonymous}>anonymous</span>}
+                      </td>
                       <td>{new Date(g.startedAt).toLocaleString()}</td>
                       <td>{scenarioName(g.scenarioId)}</td>
                       <td>{d?.gender ? (GENDER[d.gender] ?? d.gender) : '–'}</td>
@@ -230,7 +234,7 @@ export function LatestGames({
                     </tr>
                     {isOpen && d && (
                       <tr>
-                        <td colSpan={10}>
+                        <td colSpan={11}>
                           <Expanded d={d} itemName={itemName} />
                         </td>
                       </tr>

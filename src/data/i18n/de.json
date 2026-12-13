@@ -130,8 +130,8 @@
   },
   "privacy": {
     "title": "Datenschutz",
-    "text": "Zum Spielen sind keine persönlichen Daten nötig. Um zu sehen, wie gespielt wird, zählt das Spiel Besuche und Spiele anonym: kein Konto, kein Name, keine Adresse und keine Geräte-ID, nur Szenario, Ergebnis, erreichter Tag, gespielte Minuten und Spielweise jedes Spiels (Spielfigur, gekaufte Ausrüstung, Ausflüge nach draußen) sowie bei jedem Besuch, vor wie vielen Tagen du zum ersten Mal da warst. Werbung wird offline nie gezeigt und verändert nie das Spiel.",
-    "shareStats": "Anonyme Spielstatistiken teilen",
+    "text": "Zum Spielen sind keine persönlichen Daten nötig. Um zu sehen, wie gespielt wird, zählt das Spiel Besuche und Spiele: Szenario, Ergebnis, erreichter Tag, gespielte Minuten und Spielweise jedes Spiels (Spielfigur, gekaufte Ausrüstung, Ausflüge nach draußen) sowie bei jedem Besuch, vor wie vielen Tagen du zum ersten Mal da warst. Ohne Anmeldung ist das anonym: kein Konto, kein Name, keine Adresse und keine Geräte-ID. Angemeldet wird es mit deinem Konto verknüpft. Werbung wird offline nie gezeigt und verändert nie das Spiel.",
+    "shareStats": "Spielstatistiken teilen",
     "personalisedAds": "Personalisierte Werbung erlauben",
     "erase": "Daten dieses Geräts löschen",
     "eraseHelp": "Löscht alle auf diesem Gerät gespeicherten Spiele und Statistiken. In einem Konto gesicherte Spiele lassen sich nach der Anmeldung wieder herunterladen.",

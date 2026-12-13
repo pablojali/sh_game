@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readAnalytics } from '../../../studio-server/analytics';
+import { excludePlayer, readAnalytics } from '../../../studio-server/analytics';
 
 describe('Studio analytics reader', () => {
   it('asks for setup without a secret key, and never calls out', async () => {
@@ -99,5 +99,41 @@ describe('Analysis helpers', () => {
     );
     expect(pub.status).toBe(503);
     expect(JSON.stringify(pub.body)).toMatch(/publishable/);
+  });
+});
+
+describe('Studio: leaving a player out of the statistics', () => {
+  const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SECRET_KEY: 'sb_secret_abc' };
+
+  it('calls the database function with the email, server side', async () => {
+    const fetchImpl = vi.fn(() => Promise.resolve(Response.json({ ok: true })));
+    const r = await excludePlayer(
+      env,
+      { email: ' someone@example.com ', excluded: true },
+      fetchImpl as unknown as typeof fetch,
+    );
+    expect(r).toEqual({ status: 200, body: { ok: true } });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://x.supabase.co/rest/v1/rpc/studio_exclude_player',
+      expect.objectContaining({
+        body: JSON.stringify({ p_email: 'someone@example.com', p_excluded: true }),
+      }),
+    );
+  });
+
+  it('says when there is no such account, and refuses a bad request without calling out', async () => {
+    const fetchImpl = vi.fn(() =>
+      Promise.resolve(Response.json({ ok: false, error: 'No account with that email.' })),
+    );
+    const missing = await excludePlayer(
+      env,
+      { email: 'nobody@example.com', excluded: true },
+      fetchImpl as unknown as typeof fetch,
+    );
+    expect(missing).toEqual({ status: 404, body: { error: 'No account with that email.' } });
+    fetchImpl.mockClear();
+    const bad = await excludePlayer(env, { email: 'not an email', excluded: true }, fetchImpl);
+    expect(bad.status).toBe(400);
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

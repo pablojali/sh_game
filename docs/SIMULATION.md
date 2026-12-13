@@ -165,7 +165,7 @@ is gone.
 
 **Planning a voluntary trip.** Before opening the hatch the player chooses:
 
-- **How long** — 2, 4, 6 or 8 hours (`expedition.durations`). Fixed once the trip starts: no turning
+- **How long** — the lengths in `expedition.durations` (2, 4 or 6 hours; the engine handles up to 8). Fixed once the trip starts: no turning
   back early. The weights are tuned for `referenceHours` (6). With `share = hours / 6`, finds
   (cache, supplies, scraps) scale by `share^0.6` and the pack fills by `√share` — more ground
   covered finds more, but less than in proportion — while injury, death and rescue scale by

@@ -53,9 +53,12 @@ export function projectUrl(raw: string): string | null {
   }
 }
 
-export async function readAnalytics(
+/** Calls a studio-only database function with the secret key. */
+async function callStudioRpc(
   env: AnalyticsEnv,
-  fetchImpl: typeof fetch = fetch,
+  fn: string,
+  args: object,
+  fetchImpl: typeof fetch,
 ): Promise<{ status: number; body: object }> {
   const raw = clean(env.SUPABASE_URL) || clean(env.VITE_SUPABASE_URL);
   const key = cleanKey(env.SUPABASE_SECRET_KEY);
@@ -75,10 +78,10 @@ export async function readAnalytics(
   // Legacy service_role keys are JWTs and go in Authorization too; new secret keys do not.
   if (key.startsWith('eyJ')) headers.authorization = `Bearer ${key}`;
   try {
-    const res = await fetchImpl(`${url}/rest/v1/rpc/studio_analytics`, {
+    const res = await fetchImpl(`${url}/rest/v1/rpc/${fn}`, {
       method: 'POST',
       headers,
-      body: '{}',
+      body: JSON.stringify(args),
     });
     const text = await res.text().catch(() => '');
     let body: object | null = null;
@@ -111,4 +114,37 @@ export async function readAnalytics(
       body: { error: `Could not reach Supabase at ${new URL(url).host}: ${why}` },
     };
   }
+}
+
+export function readAnalytics(
+  env: AnalyticsEnv,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ status: number; body: object }> {
+  return callStudioRpc(env, 'studio_analytics', {}, fetchImpl);
+}
+
+/**
+ * Leaves a player's account out of the statistics (or puts it back), by its email: the studio's
+ * own games should not count. The body is `{ email, excluded }`.
+ */
+export async function excludePlayer(
+  env: AnalyticsEnv,
+  input: unknown,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ status: number; body: object }> {
+  const { email, excluded } = (input ?? {}) as { email?: unknown; excluded?: unknown };
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+$/.test(email.trim()) || email.length > 320)
+    return { status: 400, body: { error: 'Write the email of a player account.' } };
+  if (typeof excluded !== 'boolean') return { status: 400, body: { error: 'Bad request.' } };
+  const res = await callStudioRpc(
+    env,
+    'studio_exclude_player',
+    { p_email: email.trim(), p_excluded: excluded },
+    fetchImpl,
+  );
+  if (res.status !== 200) return res;
+  const { ok, error } = res.body as { ok?: unknown; error?: unknown };
+  return ok === true
+    ? { status: 200, body: { ok: true } }
+    : { status: 404, body: { error: typeof error === 'string' ? error : 'Not found.' } };
 }

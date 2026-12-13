@@ -1378,3 +1378,36 @@ button.inboxPick:disabled {
   padding-inline: 2px;
   letter-spacing: 0.04em;
 }
+
+.excludedList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.excludedList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.excludeForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-width: 480px;
+}
+
+.excludeForm input {
+  flex: 1 1 220px;
+}
+
+.anonymous {
+  color: var(--color-text-muted);
+  font-style: italic;
+}

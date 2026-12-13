@@ -130,8 +130,8 @@
   },
   "privacy": {
     "title": "Privacidad",
-    "text": "Para jugar no hacen falta datos personales. Para ver cómo se juega, el juego cuenta visitas y partidas de forma anónima: sin cuenta, nombre, dirección ni identificador del dispositivo; solo el escenario de cada partida, el resultado, el día alcanzado, los minutos jugados y cómo se jugó (superviviente, equipamiento comprado, salidas al exterior), y en cada visita hace cuántos días viniste por primera vez. Los anuncios nunca se muestran sin conexión y nunca cambian el juego.",
-    "shareStats": "Compartir estadísticas de juego anónimas",
+    "text": "Para jugar no hacen falta datos personales. Para ver cómo se juega, el juego cuenta visitas y partidas: el escenario de cada partida, el resultado, el día alcanzado, los minutos jugados y cómo se jugó (superviviente, equipamiento comprado, salidas al exterior), y en cada visita hace cuántos días viniste por primera vez. Sin iniciar sesión es anónimo: sin cuenta, nombre, dirección ni identificador del dispositivo. Con la sesión iniciada, se asocia a tu cuenta. Los anuncios nunca se muestran sin conexión y nunca cambian el juego.",
+    "shareStats": "Compartir estadísticas de juego",
     "personalisedAds": "Permitir anuncios personalizados",
     "erase": "Borrar los datos de este dispositivo",
     "eraseHelp": "Borra todas las partidas y estadísticas guardadas en este dispositivo. Las partidas respaldadas en una cuenta se pueden volver a descargar iniciando sesión.",

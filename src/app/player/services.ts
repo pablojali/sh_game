@@ -15,7 +15,7 @@ import { PlayerRepository } from '@/app/persistence/PlayerRepository';
 import { sameGame, summarizeRaw } from '@/app/persistence/summary';
 import { defaultContent } from '@/data/content';
 import { profileOfSave } from '@/app/analytics/profile';
-import { httpSend, Telemetry, TICK_MS } from '@/app/analytics/telemetry';
+import { httpAccount, httpSend, storedSignIn, Telemetry, TICK_MS } from '@/app/analytics/telemetry';
 
 /** Everything about the player outside the engine: local data, the game store and the cloud. */
 export interface PlayerServices {
@@ -93,14 +93,17 @@ export function followRemoteChanges(repo: PlayerRepository, saves: SessionSaves,
 }
 
 /**
- * Anonymous play statistics: only from the public game (not the dev server or the studio site),
- * with the cloud configured, and never from an automated browser.
+ * Play statistics (anonymous, or with the account when signed in): only from the public game
+ * (not the dev server or the studio site), with the cloud configured, and never from an
+ * automated browser.
  */
 function createTelemetry(config: ReturnType<typeof cloudConfig>): Telemetry | null {
   if (!config || !import.meta.env.PROD || __STUDIO__) return null;
   if (typeof navigator !== 'undefined' && navigator.webdriver) return null;
+  const signIn = () => storedSignIn(globalThis.localStorage, AUTH_STORAGE_KEY);
   return new Telemetry({
-    send: httpSend(config),
+    send: httpSend(config, signIn),
+    account: httpAccount(config, signIn),
     local: globalThis.localStorage,
     session: globalThis.sessionStorage,
     visible: () => document.visibilityState === 'visible',
@@ -160,6 +163,7 @@ export function createPlayerServices(): PlayerServices {
         // Ask the browser not to evict the saves under storage pressure (best effort).
         void navigator.storage?.persist?.().catch(() => false);
         await sync.start();
+        if (telemetry) void telemetry.checkAccount();
         // Back from an account email (confirmation link): finish signing in on this device.
         if (isAuthCallback(window.location)) {
           const user = await sync.completeEmailLink().catch(() => null);

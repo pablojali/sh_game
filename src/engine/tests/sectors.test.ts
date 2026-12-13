@@ -35,11 +35,15 @@ function onlyOutcome(outcome: ExpeditionOutcome, patch?: (c: SimulationContent) 
     e.depletionPerTrip = 0;
     e.incidents.chancePerHour = 0;
     c.config.radio.sweeps.rescueWeight = 0;
+    // The studio picks which lengths players are offered; the engine handles up to 8 h.
+    e.durations = [2, 4, 6, 8];
     patch?.(c);
   });
 }
 
-const plain = quietContent();
+const plain = quietContent((c) => {
+  c.config.expedition.durations = [2, 4, 6, 8];
+});
 const weightsFor = (s0: SimulationState, sector: SectorId | undefined, hours = 4, c = plain) =>
   outcomeWeights(
     goOutside(s0, c, { hours, objective: 'supplies', ...(sector ? { sector } : {}) }),
@@ -49,7 +53,10 @@ const weightsFor = (s0: SimulationState, sector: SectorId | undefined, hours = 4
 describe('Sectors of the exploration map', () => {
   it('offers the four sectors and trips of 2, 4, 6 or 8 hours', () => {
     expect(sectors(plain)).toEqual([...SECTOR_IDS]);
-    expect(plain.config.expedition.durations).toEqual([2, 4, 6, 8]);
+    // The game's own list is the studio's choice: lengths from 2 to 8 hours.
+    const offered = quietContent().config.expedition.durations;
+    expect(offered.length).toBeGreaterThan(0);
+    expect(offered.every((h) => h >= 1 && h <= 8)).toBe(true);
     expect(validPlan({ hours: 8, objective: 'supplies', sector: 'medical' }, plain)).toBe(true);
     expect(
       validPlan({ hours: 4, objective: 'supplies', sector: 'harbour' as SectorId }, plain),

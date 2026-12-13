@@ -1,10 +1,13 @@
 import type { SessionSummary } from '@/app/persistence/types';
 
 /**
- * Anonymous play statistics for the Studio's Analysis page: how many visits, how many games,
- * how many are being played now, how they end and how long they last.
+ * Play statistics for the Studio's Analysis page: how many visits, how many games, how many are
+ * being played now, how they end and how long they last.
  *
- * Nothing personal is sent: no account, no player or device id, no address. A visit is a bare
+ * Signed out, nothing personal is sent: no account, no player or device id, no address. Signed
+ * in, visits and games are sent with the player's sign-in, so the studio sees which account
+ * played each game (and the device links its earlier games to the account); an account the
+ * studio left out of the statistics (its own players) stops this device sending anything. A visit is a bare
  * "someone opened the game", plus whether it is this browser's first time, how many days ago
  * that first time was and whether this is its first visit of the day (flags kept on the device;
  * no id leaves it), which is enough to measure how many players come back. A game is reported by
@@ -22,18 +25,96 @@ export interface TelemetryTarget {
 /** Sends one call; failures are ignored (statistics never get in the way of playing). */
 export type Send = (fn: 'track_visit' | 'track_game', body: Record<string, unknown>) => void;
 
-export function httpSend(target: TelemetryTarget): Send {
+/** The signed-in player as the cloud client keeps it on the device, if the sign-in is valid. */
+export interface StoredSignIn {
+  userId: string;
+  accessToken: string;
+}
+
+/**
+ * Reads the session the cloud client keeps in localStorage (under `key`). An expired or
+ * almost expired one counts as signed out (the client refreshes it on its own; until then
+ * the statistics go anonymous rather than fail).
+ */
+export function storedSignIn(
+  storage: Storage | undefined,
+  key: string,
+  now: number = Date.now(),
+): StoredSignIn | null {
+  try {
+    const s = JSON.parse(read(storage, key) ?? 'null') as {
+      access_token?: unknown;
+      expires_at?: unknown;
+      user?: { id?: unknown };
+    } | null;
+    if (!s || typeof s.access_token !== 'string' || typeof s.user?.id !== 'string') return null;
+    if (typeof s.expires_at === 'number' && s.expires_at * 1000 < now + 30_000) return null;
+    return { userId: s.user.id, accessToken: s.access_token };
+  } catch {
+    return null;
+  }
+}
+
+/** Calls a database function, with the player's sign-in when there is one. */
+function rpc(
+  target: TelemetryTarget,
+  signIn: () => StoredSignIn | null,
+  fn: string,
+  body: Record<string, unknown>,
+  keepalive: boolean,
+): Promise<Response> {
+  return fetch(`${target.url.replace(/\/+$/, '')}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    keepalive,
+    headers: {
+      'content-type': 'application/json',
+      apikey: target.publishableKey,
+      authorization: `Bearer ${signIn()?.accessToken ?? target.publishableKey}`,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+export function httpSend(
+  target: TelemetryTarget,
+  signIn: () => StoredSignIn | null = () => null,
+): Send {
   return (fn, body) => {
-    void fetch(`${target.url.replace(/\/+$/, '')}/rest/v1/rpc/${fn}`, {
-      method: 'POST',
-      keepalive: true,
-      headers: {
-        'content-type': 'application/json',
-        apikey: target.publishableKey,
-        authorization: `Bearer ${target.publishableKey}`,
-      },
-      body: JSON.stringify(body),
-    }).catch(() => undefined);
+    void rpc(target, signIn, fn, body, true).catch(() => undefined);
+  };
+}
+
+/** What the statistics need to know about the signed-in account. */
+export interface AccountLink {
+  /** The signed-in account on this device, or null. */
+  userId: () => string | null;
+  /** Links games this device reported anonymously to the signed-in account. */
+  claim: (ids: string[]) => Promise<void>;
+  /** Whether the studio left the signed-in account out of the statistics (null: unknown). */
+  excluded: () => Promise<boolean | null>;
+}
+
+export function httpAccount(
+  target: TelemetryTarget,
+  signIn: () => StoredSignIn | null,
+): AccountLink {
+  return {
+    userId: () => signIn()?.userId ?? null,
+    claim: async (ids) => {
+      await rpc(target, signIn, 'analytics_claim_games', { p_ids: ids }, false).catch(
+        () => undefined,
+      );
+    },
+    excluded: async () => {
+      try {
+        const res = await rpc(target, signIn, 'analytics_excluded', {}, false);
+        if (!res.ok) return null;
+        const value: unknown = await res.json();
+        return typeof value === 'boolean' ? value : null;
+      } catch {
+        return null;
+      }
+    },
   };
 }
 
@@ -44,6 +125,8 @@ const PLAYED_KEY = 'shelter.analytics.played.v1';
 const FIRST_DAY_KEY = 'shelter.analytics.first-day.v1';
 const LAST_DAY_KEY = 'shelter.analytics.last-day.v1';
 const CAME_BACK_KEY = 'shelter.analytics.came-back.v1';
+const REPORTED_KEY = 'shelter.analytics.reported.v1';
+const EXCLUDED_KEY = 'shelter.analytics.excluded.v1';
 
 const DAY_MS = 86_400_000;
 /** The UTC day number (the database counts days in UTC too). */
@@ -94,6 +177,8 @@ export interface TelemetryOptions {
   visible?: () => boolean;
   /** How the game is being played (survivor, equipment, trips), read from its save. */
   details?: (data: string) => object | null;
+  /** The signed-in account, when the cloud is configured. */
+  account?: AccountLink;
 }
 
 export class Telemetry {
@@ -108,6 +193,10 @@ export class Telemetry {
   #current: { id: string; summary: SessionSummary; data: string | undefined } | null = null;
   #activeAt = -Infinity;
   #tickAt: number | null = null;
+  #account: AccountLink | undefined;
+  /** The account last checked (claimed and asked whether it is left out), and if in progress. */
+  #checked: string | null = null;
+  #checking = false;
 
   constructor(options: TelemetryOptions) {
     this.#send = options.send;
@@ -116,6 +205,7 @@ export class Telemetry {
     this.#now = options.now ?? Date.now;
     this.#visible = options.visible ?? (() => true);
     this.#details = options.details ?? (() => null);
+    this.#account = options.account;
     try {
       this.#played = JSON.parse(read(this.#local, PLAYED_KEY) ?? '{}') as Record<string, number>;
     } catch {
@@ -124,7 +214,40 @@ export class Telemetry {
   }
 
   #off(): boolean {
-    return statisticsOff(this.#local);
+    // A device once signed in to an account left out of the statistics stays out, signed in or not.
+    return statisticsOff(this.#local) || read(this.#local, EXCLUDED_KEY) === '1';
+  }
+
+  /**
+   * When a (different) account is signed in: links this device's earlier games to it, and asks
+   * whether it is left out of the statistics. Called on start and on every tick (cheap when the
+   * account did not change). Returns when done, for tests.
+   */
+  async checkAccount(): Promise<void> {
+    const account = this.#account;
+    const user = account?.userId() ?? null;
+    if (!account || !user || user === this.#checked || this.#checking) return;
+    this.#checking = true;
+    try {
+      const ids = this.#reported();
+      if (ids.length > 0) await account.claim(ids);
+      const excluded = await account.excluded();
+      if (excluded === null) return; // Try again on a later tick.
+      write(this.#local, EXCLUDED_KEY, excluded ? '1' : null);
+      this.#checked = user;
+    } finally {
+      this.#checking = false;
+    }
+  }
+
+  /** The ids of the games this device reported lately. */
+  #reported(): string[] {
+    try {
+      const ids: unknown = JSON.parse(read(this.#local, REPORTED_KEY) ?? '[]');
+      return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
   }
 
   /** Once per browser session. */
@@ -166,6 +289,7 @@ export class Telemetry {
     const now = this.#now();
     const since = this.#tickAt === null ? 0 : Math.min(now - this.#tickAt, TICK_MS * 2);
     this.#tickAt = now;
+    void this.checkAccount();
     const cur = this.#current;
     if (this.#off() || !cur || cur.summary.status !== 'running') return;
     // An idle or hidden tab is not play, and not "playing now" either.
@@ -188,6 +312,10 @@ export class Telemetry {
     const last = this.#last.get(id);
     const changed = !last || last.status !== summary.status;
     if (!changed && now - last.at < HEARTBEAT_MS) return;
+    if (!last) {
+      const ids = this.#reported().filter((x) => x !== id);
+      write(this.#local, REPORTED_KEY, JSON.stringify([...ids, id].slice(-50)));
+    }
     this.#last.set(id, { status: summary.status, at: now });
     const played = Math.round(this.#played[id] ?? 0);
     const details = data === undefined ? null : this.#details(data);
