@@ -676,3 +676,38 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------- a new page writing itself */
+
+.word {
+  white-space: nowrap;
+}
+
+.handwriting [data-c] {
+  visibility: hidden;
+}
+
+/* A small pencil at the end of the line being written (its tip on the last letter). */
+.pen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  font-size: 1.35rem;
+  font-style: normal;
+  line-height: 1;
+  translate: -0.12em -88%;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(2px 3px 2px rgba(0, 0, 0, 0.25));
+}
+
+/* What follows the text waits until the page is written. */
+.afterWriting {
+  transition: opacity 0.5s ease;
+}
+
+.afterWriting[data-waiting='yes'] {
+  visibility: hidden;
+  opacity: 0;
+}
