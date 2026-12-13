@@ -238,17 +238,24 @@ two places only:
   commit (all or nothing) through `functions/api/studio`, which redeploys both sites.
 
 **Play statistics** (`src/app/analytics/telemetry.ts`, `supabase/migrations/*_play_analytics.sql`).
-The public game reports, anonymously, one row per browser session (a visit, flagged when it is
+The public game reports one row per browser session (a visit, flagged when it is
 that browser's first, with the days since its first visit so the Analysis page can show how many
 players come back after 1, 7 or 30 days) and one row per game (its random id, scenario, status,
 day reached, active minutes played with idle time left out, and how it is played: survivor,
 equipment bought, trips by objective and length, signals, cause of death; reported when it starts, at most once a
 minute while played, and when it ends).
-No account, name, device id or address is sent; players can turn it off under Account → Privacy.
+Signed out, no account, name, device id or address is sent; signed in, the rows carry the
+account (`auth.uid()`, from the player's sign-in), the device links its earlier games to it
+(`analytics_claim_games`), and the Analysis page shows each game's player (email or anonymous).
+Accounts the studio leaves out (Analysis → Players, e.g. its own testers;
+`analytics_excluded_users`, `supabase/migrations/*_analytics_players.sql`) are dropped from every
+figure, and their devices stop sending. Players can turn it off under Account → Privacy.
 Nothing is sent from the dev server, the studio site, automated browsers, or a build without the
-Supabase variables. Players can only call `track_visit` / `track_game`; the tables cannot be read
-or written directly. The Analysis page reads the summary (`studio_analytics`, service role only)
-through `GET /api/studio/analytics`, which needs two settings on the **studio** Pages project
+Supabase variables. Players can only call `track_visit` / `track_game` (and, signed in,
+`analytics_claim_games` / `analytics_excluded`); the tables cannot be read or written directly. The
+Analysis page reads the summary (`studio_analytics`, service role only) through
+`GET /api/studio/analytics`, and leaves players out through `POST /api/studio/analytics/exclude`
+(`studio_exclude_player`, service role only); both need two settings on the **studio** Pages project
 (`sh-studio`) — never on the public game:
 
 - `SUPABASE_URL`: the project URL (`https://<ref>.supabase.co`);

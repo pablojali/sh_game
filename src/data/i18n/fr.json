@@ -130,8 +130,8 @@
   },
   "privacy": {
     "title": "Confidentialité",
-    "text": "Jouer ne nécessite aucune donnée personnelle. Pour savoir comment le jeu est joué, il compte les visites et les parties de façon anonyme : ni compte, ni nom, ni adresse, ni identifiant d’appareil ; seulement le scénario de chaque partie, son issue, le jour atteint, les minutes jouées et la façon de jouer (survivant, équipement acheté, sorties à l’extérieur), et à chaque visite il y a combien de jours vous êtes venu pour la première fois. Les publicités ne s’affichent jamais hors ligne et ne changent jamais le jeu.",
-    "shareStats": "Partager des statistiques de jeu anonymes",
+    "text": "Jouer ne nécessite aucune donnée personnelle. Pour savoir comment le jeu est joué, il compte les visites et les parties : le scénario de chaque partie, son issue, le jour atteint, les minutes jouées et la façon de jouer (survivant, équipement acheté, sorties à l’extérieur), et à chaque visite il y a combien de jours vous êtes venu pour la première fois. Sans connexion à un compte, c’est anonyme : ni compte, ni nom, ni adresse, ni identifiant d’appareil. Connecté, c’est associé à votre compte. Les publicités ne s’affichent jamais hors ligne et ne changent jamais le jeu.",
+    "shareStats": "Partager des statistiques de jeu",
     "personalisedAds": "Autoriser les publicités personnalisées",
     "erase": "Effacer les données de cet appareil",
     "eraseHelp": "Efface toutes les parties et statistiques enregistrées sur cet appareil. Les parties sauvegardées sur un compte peuvent être récupérées en se connectant.",

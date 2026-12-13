@@ -130,8 +130,8 @@
   },
   "privacy": {
     "title": "Privacidade",
-    "text": "Jogar não exige dados pessoais. Para entender como o jogo é jogado, ele conta visitas e partidas de forma anônima: sem conta, nome, endereço ou identificador do dispositivo; apenas o cenário de cada partida, o resultado, o dia alcançado, os minutos jogados e como foi jogado (sobrevivente, equipamentos comprados, saídas ao exterior), e em cada visita há quantos dias você veio pela primeira vez. Anúncios nunca aparecem offline e nunca mudam o jogo.",
-    "shareStats": "Compartilhar estatísticas de jogo anônimas",
+    "text": "Jogar não exige dados pessoais. Para entender como o jogo é jogado, ele conta visitas e partidas: o cenário de cada partida, o resultado, o dia alcançado, os minutos jogados e como foi jogado (sobrevivente, equipamentos comprados, saídas ao exterior), e em cada visita há quantos dias você veio pela primeira vez. Sem entrar na conta, é anônimo: sem conta, nome, endereço ou identificador do dispositivo. Com a conta conectada, fica associado a ela. Anúncios nunca aparecem offline e nunca mudam o jogo.",
+    "shareStats": "Compartilhar estatísticas de jogo",
     "personalisedAds": "Permitir anúncios personalizados",
     "erase": "Apagar os dados deste dispositivo",
     "eraseHelp": "Apaga todos os jogos e estatísticas salvos neste dispositivo. Jogos com backup em uma conta podem ser baixados de novo ao entrar.",

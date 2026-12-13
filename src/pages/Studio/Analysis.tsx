@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { fetchAnalytics, minutes, pct, totals, type Load } from './analytics';
 import { DailyChart } from './DailyChart';
+import { Players } from './Players';
 import { Choices, LatestGames, Trips } from './GameDetails';
 import styles from './StudioPage.module.css';
 
@@ -41,9 +42,9 @@ export function Analysis({
         <p className={styles.kicker}>Analysis · public game</p>
         <h1>Players &amp; games</h1>
         <p className={styles.help}>
-          Anonymous statistics from the public game (not the dev server or this studio): visits,
-          games started and played right now, how they end and how long they last. Refreshes every
-          30 seconds.
+          Statistics from the public game (not the dev server or this studio): visits, games started
+          and played right now, how they end and how long they last, and who plays (signed in or
+          anonymous). Refreshes every 30 seconds.
         </p>
       </div>
       <div className={styles.actions}>
@@ -285,6 +286,8 @@ export function Analysis({
           </div>
         )}
       </section>
+
+      {r.players && <Players players={r.players} onChanged={refresh} />}
 
       {r.recentGames && (
         <LatestGames games={r.recentGames} scenarioName={scenarioName} itemName={itemName} />
