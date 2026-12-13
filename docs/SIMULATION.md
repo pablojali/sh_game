@@ -402,7 +402,7 @@ awake only delays the page to the next sleep; the following page stays on the ca
   hand writing at the end of the line (`assets/journal-hand.webp`, its pen's tip on the last letter)
   and the scratch of a pen (`audio/pencil.ts`, made on the device); a tap writes the rest at once, and with reduced motion the page is simply there.
   Nothing is simulated while it is open; closing it resumes the night at the previous speed. The
-  book button in the status bar opens it any time (the count is the number of pages), and the end
+  notebook on the table in the shelter picture (or the menu) opens it any time (the count is the number of pages), and the end
   screen offers it to read the whole story.
 - **Last page.** A game that ends gets a final page (`ending` on the entry): 'Out of the shelter'
   when the army comes (`survived`), 'Rescued' when a trip outside ends in rescue (`rescued`), and

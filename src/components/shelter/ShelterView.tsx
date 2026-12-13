@@ -250,15 +250,86 @@ function Figure({
 
 /* -------------------------------------------------------------- view */
 
+/** Things in the picture the player can click. */
+export type HotspotId = 'hatch' | 'radio' | 'journal' | 'medical';
+
+/** Where each hotspot's ring sits on the picture. */
+const HOTSPOT: Record<HotspotId, { x: number; y: number }> = {
+  hatch: { x: 232, y: 420 },
+  radio: { x: 682, y: 512 },
+  journal: { x: 586, y: 530 },
+  medical: { x: 171, y: 618 },
+};
+
+/** A small pulsing ring over something that can be clicked, named on hover or focus. */
+function Hotspot({
+  id,
+  label,
+  onPick,
+}: {
+  id: HotspotId;
+  label: string;
+  onPick: (id: HotspotId) => void;
+}) {
+  const { x, y } = HOTSPOT[id];
+  const w = label.length * 13 + 28;
+  return (
+    <g
+      className={styles.hotspot}
+      role="button"
+      tabIndex={0}
+      aria-label={label}
+      data-hotspot={id}
+      onClick={() => {
+        onPick(id);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onPick(id);
+        }
+      }}
+    >
+      <circle cx={x} cy={y} r="34" fill="transparent" />
+      <circle cx={x} cy={y} r="30" className={styles.hotspotHalo} />
+      <circle cx={x} cy={y} r="20" className={styles.hotspotRing} />
+      <circle cx={x} cy={y} r="5" fill="#ffd28a" />
+      <g className={styles.hotspotLabel} pointerEvents="none">
+        <rect
+          x={x - w / 2}
+          y={y - 74}
+          width={w}
+          height="34"
+          rx="17"
+          fill="rgba(20,21,23,0.88)"
+          stroke="#f0a540"
+          strokeWidth="1.5"
+        />
+        <text x={x} y={y - 51} textAnchor="middle" className={styles.hotspotText}>
+          {label}
+        </text>
+      </g>
+    </g>
+  );
+}
+
 export function ShelterView({
   model,
   className,
   cropSky = false,
+  fill = false,
+  hotspots,
+  onHotspot,
 }: {
   model: ShelterViewModel;
-  className?: string;
+  className?: string | undefined;
   /** Trim the top of the sky so the shelter fills a short screen. */
   cropSky?: boolean;
+  /** Cover the whole box, cutting what does not fit, instead of showing all of the picture. */
+  fill?: boolean;
+  /** Clickable things to ring, with their names. */
+  hotspots?: { id: HotspotId; label: string }[];
+  onHotspot?: (id: HotspotId) => void;
 }) {
   const m = model;
   // Shake only for shocks that hit while the view is up, not for the last one of a loaded game.
@@ -304,7 +375,7 @@ export function ShelterView({
       className={`${styles.view} ${className ?? ''}`}
       role="img"
       aria-label={t('view.crossSection')}
-      preserveAspectRatio="xMidYMid meet"
+      preserveAspectRatio={fill ? 'xMidYMid slice' : 'xMidYMid meet'}
     >
       <defs>
         <radialGradient id="sv-lantern">
@@ -630,6 +701,16 @@ export function ShelterView({
           </g>
         )}
       </g>
+
+      {hotspots?.some((h) => h.id === 'journal') && (
+        <g transform="rotate(-3 585 532)" pointerEvents="none" style={kit}>
+          <rect x="560" y="526" width="52" height="11" rx="2" fill="#5a3a22" />
+          <rect x="563" y="523" width="46" height="5" rx="1" fill="#e8dcc0" />
+          <rect x="588" y="521" width="3" height="17" fill="#c0392b" />
+        </g>
+      )}
+      {onHotspot &&
+        hotspots?.map((h) => <Hotspot key={h.id} id={h.id} label={h.label} onPick={onHotspot} />)}
 
       {preview && (
         <text x={W / 2} y={H - 24} textAnchor="middle" className={styles.label}>

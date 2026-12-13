@@ -896,5 +896,9 @@
     "voiceOff": "语音关",
     "voiceHint": "朗读收到的无线电消息",
     "voiceUnavailable": "此设备没有该语言的语音"
+  },
+  "hud": {
+    "options": "选项",
+    "close": "关闭"
   }
 }

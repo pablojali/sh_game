@@ -896,5 +896,9 @@
     "voiceOff": "Voz desligada",
     "voiceHint": "Ler em voz alta as mensagens de rádio que chegam",
     "voiceUnavailable": "Este dispositivo não tem voz para este idioma"
+  },
+  "hud": {
+    "options": "Opções",
+    "close": "Fechar"
   }
 }

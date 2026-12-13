@@ -1,0 +1,260 @@
+/* Controls laid over the shelter picture: dark glass so the picture shows through. */
+.glass {
+  color: var(--color-text);
+  background: rgba(14, 15, 17, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+}
+
+/* Gauges */
+.gauges {
+  display: flex;
+  gap: 5px;
+  padding: 5px;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.gauges:hover,
+.gauges[aria-expanded='true'] {
+  border-color: var(--color-accent-muted);
+}
+
+.gauges[data-alert='poor'] {
+  border-color: var(--color-accent);
+}
+
+.gauges[data-alert='critical'] {
+  border-color: var(--color-danger);
+}
+
+.gauges:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.gauge {
+  --level: var(--color-good);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--hud-gauge, 40px);
+  height: var(--hud-gauge, 40px);
+  color: var(--level);
+}
+
+.gauge[data-level='fair'] {
+  --level: var(--color-accent-muted);
+}
+
+.gauge[data-level='poor'] {
+  --level: var(--color-accent);
+}
+
+.gauge[data-level='critical'] {
+  --level: var(--color-danger);
+}
+
+.gauge > svg:last-child {
+  width: calc(var(--hud-gauge, 40px) * 0.46);
+  height: calc(var(--hud-gauge, 40px) * 0.46);
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ringTrack {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 2.5;
+}
+
+.ringFill {
+  fill: none;
+  stroke: var(--level);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.6s;
+}
+
+/* Supplies */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hud-gap, 10px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  --level: var(--color-good);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  font-family: var(--font-mono);
+  font-size: var(--hud-text, 13px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip[data-level='fair'] {
+  --level: var(--color-accent-muted);
+}
+
+.chip[data-level='poor'] {
+  --level: var(--color-accent);
+}
+
+.chip[data-level='critical'] {
+  --level: var(--color-danger);
+}
+
+.chipIcon {
+  flex: none;
+  color: var(--level);
+}
+
+.chipText small,
+.orderText small {
+  display: block;
+  margin-bottom: 3px;
+  font-family: var(--font-sans);
+  font-size: calc(var(--hud-text, 13px) - 3px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.chipSub {
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.bar {
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--level);
+}
+
+/* Orders */
+.orders {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--hud-gap, 10px);
+}
+
+.order {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  font-size: var(--hud-text, 13px);
+  cursor: pointer;
+}
+
+.order:has(select:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.order:focus-within {
+  border-color: var(--color-accent);
+}
+
+.orderIcon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.orderText {
+  display: block;
+  min-width: 0;
+}
+
+.order select {
+  max-width: 11em;
+  padding: 0 14px 0 0;
+  font: inherit;
+  font-weight: 600;
+  color: #f0b25e;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a3a6aa' stroke-width='1.5'/%3E%3C/svg%3E")
+    right center / 9px no-repeat;
+  border: 0;
+  appearance: none;
+  cursor: inherit;
+}
+
+.order select:focus {
+  outline: none;
+}
+
+.order option {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.lantern {
+  display: flex;
+  gap: 4px;
+}
+
+.crank {
+  padding: 0 10px;
+  font-family: var(--font-mono);
+  font-size: calc(var(--hud-text, 13px) - 2px);
+  cursor: pointer;
+}
+
+.crank:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.crank:not(:disabled):hover {
+  border-color: var(--color-accent);
+}
+
+/* A repair is advised: the order lights up. */
+.maintenance[data-suggest='yes'] > .order {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+/* Phones in landscape: tighter, and the supply notes go (their tooltips keep them). */
+@media (max-height: 520px) and (orientation: landscape) {
+  .chip,
+  .order {
+    gap: 5px;
+    padding: 4px 7px;
+  }
+
+  .chipSub,
+  .orderIcon {
+    display: none;
+  }
+
+  .order select {
+    max-width: 8em;
+  }
+}
