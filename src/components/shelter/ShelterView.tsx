@@ -346,8 +346,6 @@ export function ShelterView({
     transition: 'filter 0.8s',
   };
   const crackCount = Math.min(CRACKS.length, Math.ceil(Math.max(0, 95 - m.structural) / 10));
-  const cold = m.temperatureC < 15 ? Math.min(0.3, (15 - m.temperatureC) / 25) : 0;
-  const warm = m.temperatureC > 25 ? Math.min(0.3, (m.temperatureC - 25) / 25) : 0;
   const hatchOpen = m.occupant.away || m.arrival !== 'none';
   // In the preview the room is shown lit, to see what goes where.
   const lit = preview || m.lightsOn;
@@ -639,7 +637,7 @@ export function ShelterView({
         </g>
         {crackCount > 0 && <title>{t('view.structuralDamage')}</title>}
 
-        {/* The survivor is under the room's light and tint, like everything in it. */}
+        {/* The survivor is under the room's light, like everything in it. */}
         <Occupant model={m} />
 
         <g clipPath="url(#sv-in)" pointerEvents="none">
@@ -661,12 +659,6 @@ export function ShelterView({
               fill="url(#sv-lantern)"
               className={styles.flicker}
             />
-          )}
-          {cold > 0 && (
-            <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} fill="#3d6a8a" opacity={cold} />
-          )}
-          {warm > 0 && (
-            <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} fill="#c26a2a" opacity={warm} />
           )}
           {m.humidity > 75 &&
             [0.05, 0.14, 0.38, 0.47, 0.6, 0.86].map((f) => (
@@ -765,18 +757,20 @@ interface Strip {
   frames: number;
   seconds: number;
   alternate?: boolean;
+  /** Drawn at this many times the usual resolution (a standing figure 320 × hd pixels high). */
+  hd?: number;
 }
 type SpritePose = 'walk' | 'stand' | 'sit' | 'repair';
 const SPRITES: Record<Gender, Record<SpritePose, Strip | null> & { walk: Strip; stand: Strip }> = {
   male: {
     walk: { href: walkImg, fw: 157, fh: 320, frames: 20, seconds: 1.6 },
-    stand: { href: standImg, fw: 157, fh: 320, frames: 1, seconds: 0 },
+    stand: { href: standImg, fw: 314, fh: 640, frames: 1, seconds: 0, hd: 2 },
     sit: { href: sitMaleImg, fw: 163, fh: 285, frames: 16, seconds: 3.1, alternate: true },
     repair: { href: repairMaleImg, fw: 169, fh: 262, frames: 20, seconds: 5, alternate: true },
   },
   female: {
     walk: { href: walkFemaleImg, fw: 157, fh: 320, frames: 20, seconds: 1.3 },
-    stand: { href: standFemaleImg, fw: 157, fh: 320, frames: 1, seconds: 0 },
+    stand: { href: standFemaleImg, fw: 314, fh: 640, frames: 1, seconds: 0, hd: 2 },
     sit: { href: sitFemaleImg, fw: 163, fh: 285, frames: 16, seconds: 3.2, alternate: true },
     repair: { href: repairFemaleImg, fw: 169, fh: 262, frames: 20, seconds: 5, alternate: true },
   },
@@ -792,7 +786,8 @@ const HELI_FLYING = { width: 210, drop: 38 };
 const PX = FIGURE_H / 320;
 
 /** One sprite strip, its feet at (0, 0), animated through its frames. */
-function Sprite({ strip, px = PX }: { strip: Strip; px?: number }) {
+function Sprite({ strip, px: scale = PX }: { strip: Strip; px?: number }) {
+  const px = scale / (strip.hd ?? 1);
   const w = strip.fw * px;
   const h = strip.fh * px;
   if (strip.frames === 1) return <image href={strip.href} x={-w / 2} y={-h} width={w} height={h} />;
