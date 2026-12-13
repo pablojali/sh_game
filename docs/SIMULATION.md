@@ -398,6 +398,9 @@ awake only delays the page to the next sleep; the following page stays on the ca
   (`writeReflection`; not a simulation decision, so not in `decisionHistory`).
 - **Time.** On the game screen a new page stops playback (`advance(..., { stopOnCritical })`
   returns `interruptedBy: 'journal'`) and the journal opens after any popups of the same hour.
+  That new page writes itself (`components/journal/Handwriting.tsx`): letter by letter, with a
+  small pencil at the end of the line and the scratch of graphite (`audio/pencil.ts`, made on the
+  device); a tap writes the rest at once, and with reduced motion the page is simply there.
   Nothing is simulated while it is open; closing it resumes the night at the previous speed. The
   book button in the status bar opens it any time (the count is the number of pages), and the end
   screen offers it to read the whole story.

@@ -11,6 +11,7 @@ import {
   type JournalMood,
 } from '@/types/journal.types';
 import type { SimulationState } from '@/types/simulation.types';
+import { Handwriting } from './Handwriting';
 import styles from './JournalDialog.module.css';
 
 /** Moods and conditions have a key each under `journal.` (`journal.hopeful`, `journal.weak`…). */
@@ -67,6 +68,7 @@ export function JournalDialog({
     <JournalBook
       game={game}
       entryId={entryId}
+      writeId={entryId}
       closeTitle={t('journal.closeResumes')}
       onClose={() => store.closeJournal()}
       onSave={(id, mood, note) => store.saveJournalEntry(id, mood, note)}
@@ -81,6 +83,7 @@ export function JournalDialog({
 export function JournalBook({
   game,
   entryId,
+  writeId = null,
   onClose,
   onSave,
   closeTitle = t('journal.close'),
@@ -88,6 +91,8 @@ export function JournalBook({
 }: {
   game: SimulationState;
   entryId: string | null;
+  /** A page just written (opened by itself when the player went to sleep): it writes itself. */
+  writeId?: string | null;
   onClose: () => void;
   onSave?: ((entryId: string, mood: JournalMood | null, reflection: string) => void) | undefined;
   closeTitle?: string;
@@ -97,6 +102,8 @@ export function JournalBook({
   const newestFirst = [...entries].reverse();
   const [selected, setSelected] = useState(entryId ?? newestFirst[0]?.id ?? null);
   const entry = entries.find((e) => e.id === selected) ?? newestFirst[0] ?? null;
+  // The new page writes itself once; coming back to it later, it is simply there.
+  const [toWrite, setToWrite] = useState(writeId);
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -169,7 +176,13 @@ export function JournalBook({
                   : t('journal.complete')}
               </p>
             </nav>
-            <JournalPage key={entry.id} entry={entry} onSave={onSave} />
+            <JournalPage
+              key={entry.id}
+              entry={entry}
+              onSave={onSave}
+              write={entry.id === toWrite}
+              onWritten={() => setToWrite(null)}
+            />
           </div>
         ) : (
           <div className={styles.empty}>
@@ -185,10 +198,15 @@ export function JournalBook({
 function JournalPage({
   entry,
   onSave,
+  write = false,
+  onWritten,
 }: {
   entry: JournalEntry;
   onSave: ((entryId: string, mood: JournalMood | null, reflection: string) => void) | undefined;
+  write?: boolean;
+  onWritten?: () => void;
 }) {
+  const [writing, setWriting] = useState(write);
   const [mood, setMood] = useState<JournalMood | null>(entry.mood);
   const [note, setNote] = useState(entry.reflection);
   const changed = mood !== entry.mood || note.trim() !== entry.reflection;
@@ -212,87 +230,99 @@ function JournalPage({
       <p className={styles.pageTitle}>
         {range(entry)} · {entry.title}
       </p>
-      <div className={styles.narrative}>
-        {entry.paragraphs.map((p, i) => (
-          <p key={i}>{p}</p>
-        ))}
-      </div>
-
-      {entry.moments.length > 0 && (
-        <details className={styles.moments}>
-          <summary>{t('journal.whatHappened', { count: entry.moments.length })}</summary>
-          <ul>
-            {entry.moments.map((m, i) => (
-              <li key={i} data-severity={m.severity}>
-                <span>{t('journal.day', { day: Math.floor(m.tick / 24) + 1 })}</span> {m.title}
-              </li>
-            ))}
-          </ul>
-        </details>
+      {writing ? (
+        <Handwriting
+          paragraphs={entry.paragraphs}
+          onDone={() => {
+            setWriting(false);
+            onWritten?.();
+          }}
+        />
+      ) : (
+        <div className={styles.narrative}>
+          {entry.paragraphs.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </div>
       )}
 
-      {!onSave ? (
-        (entry.mood ?? entry.reflection) && (
+      <div className={styles.afterWriting} data-waiting={writing ? 'yes' : 'no'}>
+        {entry.moments.length > 0 && (
+          <details className={styles.moments}>
+            <summary>{t('journal.whatHappened', { count: entry.moments.length })}</summary>
+            <ul>
+              {entry.moments.map((m, i) => (
+                <li key={i} data-severity={m.severity}>
+                  <span>{t('journal.day', { day: Math.floor(m.tick / 24) + 1 })}</span> {m.title}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+
+        {!onSave ? (
+          (entry.mood ?? entry.reflection) && (
+            <section className={styles.thoughts} aria-label={t('journal.myThoughts')}>
+              <h4>{t('journal.myThoughts')}</h4>
+              {entry.mood && (
+                <p className={styles.chosenMood}>
+                  <Face of={entry.mood} />
+                  {label(entry.mood)}
+                </p>
+              )}
+              {entry.reflection && <p className={styles.reflection}>{entry.reflection}</p>}
+            </section>
+          )
+        ) : (
           <section className={styles.thoughts} aria-label={t('journal.myThoughts')}>
-            <h4>{t('journal.myThoughts')}</h4>
-            {entry.mood && (
-              <p className={styles.chosenMood}>
-                <Face of={entry.mood} />
-                {label(entry.mood)}
-              </p>
-            )}
-            {entry.reflection && <p className={styles.reflection}>{entry.reflection}</p>}
-          </section>
-        )
-      ) : (
-        <section className={styles.thoughts} aria-label={t('journal.myThoughts')}>
-          <h4>{t('journal.myThoughtsToday')}</h4>
-          <div className={styles.moods} role="radiogroup" aria-label={t('journal.mood')}>
-            {JOURNAL_MOODS.map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={mood === m}
-                onClick={() => {
-                  setMood(mood === m ? null : m);
+            <h4>{t('journal.myThoughtsToday')}</h4>
+            <div className={styles.moods} role="radiogroup" aria-label={t('journal.mood')}>
+              {JOURNAL_MOODS.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={mood === m}
+                  onClick={() => {
+                    setMood(mood === m ? null : m);
+                    setSaved(false);
+                  }}
+                >
+                  <Face of={m} />
+                  {label(m)}
+                </button>
+              ))}
+            </div>
+            <div className={styles.write}>
+              <textarea
+                value={note}
+                maxLength={REFLECTION_MAX}
+                rows={2}
+                placeholder={t('journal.notePlaceholder')}
+                aria-label={t('journal.noteLabel')}
+                onChange={(e) => {
+                  setNote(e.target.value);
                   setSaved(false);
                 }}
-              >
-                <Face of={m} />
-                {label(m)}
-              </button>
-            ))}
-          </div>
-          <div className={styles.write}>
-            <textarea
-              value={note}
-              maxLength={REFLECTION_MAX}
-              rows={2}
-              placeholder={t('journal.notePlaceholder')}
-              aria-label={t('journal.noteLabel')}
-              onChange={(e) => {
-                setNote(e.target.value);
-                setSaved(false);
-              }}
-            />
-            <Button onClick={save} disabled={!changed}>
-              <Icon name="pencil" size={16} />
-              {saved && !changed ? t('journal.saved') : t('journal.saveEntry')}
-            </Button>
-          </div>
-          {entry.editedAt && (
-            <p className={styles.edited}>
-              {t('journal.lastWritten', {
-                when: new Date(entry.editedAt).toLocaleString(
-                  getLocale() === 'zh' ? 'zh-Hans' : getLocale(),
-                  { dateStyle: 'medium', timeStyle: 'short' },
-                ),
-              })}
-            </p>
-          )}
-        </section>
-      )}
+              />
+              <Button onClick={save} disabled={!changed}>
+                <Icon name="pencil" size={16} />
+                {saved && !changed ? t('journal.saved') : t('journal.saveEntry')}
+              </Button>
+            </div>
+            {entry.editedAt && (
+              <p className={styles.edited}>
+                {t('journal.lastWritten', {
+                  when: new Date(entry.editedAt).toLocaleString(
+                    getLocale() === 'zh' ? 'zh-Hans' : getLocale(),
+                    { dateStyle: 'medium', timeStyle: 'short' },
+                  ),
+                })}
+              </p>
+            )}
+          </section>
+        )}
+      </div>
     </article>
   );
 }
