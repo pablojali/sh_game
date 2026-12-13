@@ -645,7 +645,9 @@ export function ShelterView({
 /** Feet position of the standing survivor for each spot. */
 const SPOTS: Record<OccupantSpot, { x: number; y: number }> = {
   bed: { x: 1180, y: FLOOR },
-  table: { x: 655, y: FLOOR },
+  // Beside the table's right end (it spans about x 550–752), facing it: where the chair of the
+  // sitting sprite stands, so sitting down to eat happens on the spot.
+  table: { x: 784, y: FLOOR },
   center: { x: 1000, y: FLOOR },
   stores: { x: 800, y: FLOOR },
   water: { x: 452, y: FLOOR },
@@ -653,9 +655,6 @@ const SPOTS: Record<OccupantSpot, { x: number; y: number }> = {
   // Foot of the access ladder: surface kit is serviced from the shaft, not outside.
   hatch: { x: 232, y: FLOOR },
 };
-
-/** Where they stand to eat, at the table. */
-const SEAT_X = 700;
 
 const HATCH_TOP = { x: 226, y: GROUND_Y };
 const OFF_SCREEN = { x: -80, y: GROUND_Y };
@@ -762,15 +761,7 @@ function Occupant({ model }: { model: ShelterViewModel }) {
   // out of sight). Coming back: in from the edge to the hatch, then down to the spot.
   const atHatch = occ.away !== (arrived === 'away');
   const outside = occ.away || atHatch;
-  const spot = atHatch
-    ? HATCH_TOP
-    : occ.away
-      ? OFF_SCREEN
-      : lying
-        ? SPOTS.bed
-        : occ.eating
-          ? { x: SEAT_X, y: FLOOR }
-          : SPOTS[occ.spot];
+  const spot = atHatch ? HATCH_TOP : occ.away ? OFF_SCREEN : lying ? SPOTS.bed : SPOTS[occ.spot];
   // Faces the way they last walked (the sprites face left).
   const [heading, setHeading] = useState({ x: spot.x, left: true });
   if (heading.x !== spot.x) setHeading({ x: spot.x, left: spot.x < heading.x });
