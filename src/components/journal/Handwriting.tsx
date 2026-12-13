@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { pencilSound } from '@/audio/pencil';
+import hand from '@/assets/journal-hand.webp';
 import styles from './JournalDialog.module.css';
 
 /** Letters per second; long pages go faster so none takes much more than ~10 s. */
@@ -35,8 +36,8 @@ function letters(text: string): ReactNode[] {
 }
 
 /**
- * A new journal page writing itself: the paragraphs appear letter by letter, with a small
- * pencil at the end of the line and the scratch of graphite on paper. A tap on the page writes
+ * A new journal page writing itself: the paragraphs appear letter by letter, with a hand
+ * holding a pen at the end of the line and the scratch of graphite on paper. A tap on the page writes
  * the rest at once; with reduced motion the page is simply there. Calls `onDone` when written.
  */
 export function Handwriting({ paragraphs, onDone }: { paragraphs: string[]; onDone: () => void }) {
@@ -140,7 +141,7 @@ export function Handwriting({ paragraphs, onDone }: { paragraphs: string[]; onDo
         </p>
       ))}
       <span ref={pen} className={styles.pen} aria-hidden="true">
-        ✏️
+        <img src={hand} alt="" draggable={false} />
       </span>
     </div>
   );
