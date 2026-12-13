@@ -896,5 +896,9 @@
     "voiceOff": "Voix coupée",
     "voiceHint": "Lire à voix haute les messages radio reçus",
     "voiceUnavailable": "Cet appareil n’a pas de voix pour cette langue"
+  },
+  "hud": {
+    "options": "Options",
+    "close": "Fermer"
   }
 }

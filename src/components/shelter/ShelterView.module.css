@@ -292,3 +292,65 @@
     animation: none;
   }
 }
+
+/* Clickable things in the picture */
+.hotspot {
+  cursor: pointer;
+  outline: none;
+}
+
+.hotspotHalo {
+  fill: none;
+  stroke: #f0a540;
+  stroke-width: 2;
+  opacity: 0.35;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: halo 1.8s ease-out infinite;
+}
+
+.hotspotRing {
+  fill: rgba(240, 165, 64, 0.16);
+  stroke: #f0a540;
+  stroke-width: 3;
+  transition: fill 0.15s;
+}
+
+.hotspot:hover .hotspotRing,
+.hotspot:focus-visible .hotspotRing {
+  fill: rgba(240, 165, 64, 0.4);
+}
+
+.hotspotLabel {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.hotspot:hover .hotspotLabel,
+.hotspot:focus-visible .hotspotLabel {
+  opacity: 1;
+}
+
+.hotspotText {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  letter-spacing: 1px;
+  fill: #f2ede4;
+}
+
+@keyframes halo {
+  from {
+    transform: scale(0.8);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hotspotHalo {
+    animation: none;
+  }
+}

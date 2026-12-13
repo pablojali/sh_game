@@ -94,9 +94,7 @@ function emptyItems(): Record<EquipmentId, ItemStatus> {
   };
 }
 
-const IDLE_SPOTS: OccupantSpot[] = ['table', 'stores', 'table', 'water', 'center', 'power', 'bed'];
-
-/** Small deterministic hash so the survivor's wandering is stable for a given hour. */
+/** Small deterministic hash so the survivor's naps are stable for a given hour. */
 function hash(n: number): number {
   let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
   x ^= x >>> 13;
@@ -131,8 +129,9 @@ function occupantSpot(
   }
   if (schedule.mealHours.includes(hour)) return 'table';
   if (d.activity === 'rest' && hash(game.tick) % 3 === 0) return 'bed';
-  // Wander between spots every couple of hours.
-  return IDLE_SPOTS[hash(Math.floor(game.tick / 2)) % IDLE_SPOTS.length] ?? 'table';
+  // Otherwise they stand still in the middle of the room, waiting for orders: they only move to
+  // eat, sleep, rest or fix something.
+  return 'center';
 }
 
 export function liveShelterModel(

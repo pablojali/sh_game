@@ -41,6 +41,13 @@ fallout 365 / 20,000, asteroid impact 365 / 26,000. The first playable scenario 
 Every screen is designed to fit one landscape viewport without page scrolling (desktop, tablet and
 phones held sideways); in portrait the layout stacks and scrolls.
 
+The game screen is the shelter picture, full screen, with the controls laid over it: the day and
+the survivor and shelter as ring gauges (top left; click to open the full panel), time, the event
+log and a menu (top right), and the supplies and the day's orders always in view along the bottom.
+Pulsing rings mark what can be clicked in the picture: the hatch (go outside), the radio, the
+journal on the table and the medical kit. The survivor stands still unless eating, sleeping,
+resting or fixing something.
+
 ---
 
 ## Languages
@@ -136,7 +143,7 @@ the Cloudflare `_redirects` and `_headers` files).
 │   ├── components/
 │   │   ├── layout/            # App shell
 │   │   ├── common/            # Button, Panel, Meter
-│   │   ├── game/              # Dashboard panels, status bar, decision controls, event log
+│   │   ├── game/              # Game screen overlay (gauges, supplies, orders), panels, event log
 │   │   ├── icons/             # Inline SVG icon set
 │   │   ├── illustrations/     # Disaster artwork for the scenario picker
 │   │   └── shelter/           # Data-driven shelter cross-section (preview and live)

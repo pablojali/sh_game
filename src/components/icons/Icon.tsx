@@ -196,6 +196,8 @@ const ICONS = {
     </>
   ),
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  list: <path d="M5 6h14M5 12h14M5 18h9" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   pencil: (
     <>
       <path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z" />
