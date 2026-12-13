@@ -348,7 +348,6 @@ export function ShelterView({
   const crackCount = Math.min(CRACKS.length, Math.ceil(Math.max(0, 95 - m.structural) / 10));
   const cold = m.temperatureC < 15 ? Math.min(0.3, (15 - m.temperatureC) / 25) : 0;
   const warm = m.temperatureC > 25 ? Math.min(0.3, (m.temperatureC - 25) / 25) : 0;
-  const haze = Math.max(0, (85 - m.airQuality) / 220);
   const hatchOpen = m.occupant.away || m.arrival !== 'none';
   // In the preview the room is shown lit, to see what goes where.
   const lit = preview || m.lightsOn;
@@ -640,7 +639,7 @@ export function ShelterView({
         </g>
         {crackCount > 0 && <title>{t('view.structuralDamage')}</title>}
 
-        {/* The survivor is under the room's light, tint and haze, like everything in it. */}
+        {/* The survivor is under the room's light and tint, like everything in it. */}
         <Occupant model={m} />
 
         <g clipPath="url(#sv-in)" pointerEvents="none">
@@ -680,9 +679,6 @@ export function ShelterView({
                 opacity="0.7"
               />
             ))}
-          {haze > 0 && (
-            <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} fill="#8a8f96" opacity={haze} />
-          )}
         </g>
         {quake > 0 && (
           <g className={styles.dust} fill="#b9b2a4">
