@@ -391,6 +391,9 @@ export function ShelterView({
           <stop offset="0" stopColor={EARTH_BOTTOM} stopOpacity="0" />
           <stop offset="1" stopColor={EARTH_BOTTOM} stopOpacity="1" />
         </linearGradient>
+        <filter id="sv-soft" x="-50%" y="-200%" width="200%" height="500%">
+          <feGaussianBlur stdDeviation="4" />
+        </filter>
         <clipPath id="sv-in">
           <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} />
         </clipPath>
@@ -620,6 +623,26 @@ export function ShelterView({
           </g>
         )}
 
+        {/* Cracks on the walls, behind the survivor. */}
+        <g clipPath="url(#sv-in)" pointerEvents="none">
+          {CRACKS.slice(0, crackCount).map((d) => (
+            <path
+              key={d}
+              d={d}
+              transform={roomScale}
+              fill="none"
+              stroke="#0b0c0d"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+        </g>
+        {crackCount > 0 && <title>{t('view.structuralDamage')}</title>}
+
+        {/* The survivor is under the room's light, tint and haze, like everything in it. */}
+        <Occupant model={m} />
+
         <g clipPath="url(#sv-in)" pointerEvents="none">
           {!lit && !preview && (
             <rect
@@ -646,18 +669,6 @@ export function ShelterView({
           {warm > 0 && (
             <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} fill="#c26a2a" opacity={warm} />
           )}
-          {CRACKS.slice(0, crackCount).map((d) => (
-            <path
-              key={d}
-              d={d}
-              transform={roomScale}
-              fill="none"
-              stroke="#0b0c0d"
-              strokeWidth="3.5"
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
           {m.humidity > 75 &&
             [0.05, 0.14, 0.38, 0.47, 0.6, 0.86].map((f) => (
               <circle
@@ -673,9 +684,6 @@ export function ShelterView({
             <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} fill="#8a8f96" opacity={haze} />
           )}
         </g>
-        {crackCount > 0 && <title>{t('view.structuralDamage')}</title>}
-
-        <Occupant model={m} />
         {quake > 0 && (
           <g className={styles.dust} fill="#b9b2a4">
             <title>{t('view.aftershock')}</title>
@@ -870,7 +878,7 @@ function Occupant({ model }: { model: ShelterViewModel }) {
             y={SLEEPER[occ.gender].y}
             width={SLEEPER[occ.gender].w}
             height={SLEEPER[occ.gender].h}
-            className={occ.alive ? undefined : styles.deceased}
+            className={occ.alive ? styles.figure : styles.deceased}
           />
           {occ.alive && (
             <text x="1130" y="490" className={styles.zzz}>
@@ -893,8 +901,23 @@ function Occupant({ model }: { model: ShelterViewModel }) {
                 ? t('view.repairing')
                 : t('view.awake')}
         </title>
+        {/* Contact shadow on the floor, so the figure stands in the room rather than on it. */}
+        {!outside && (
+          <ellipse
+            cx="0"
+            cy="-2"
+            rx="34"
+            ry="7"
+            fill="#000"
+            opacity="0.38"
+            filter="url(#sv-soft)"
+          />
+        )}
         <g className={styles.body}>
-          <g transform={heading.left || (seated && set.sit) ? undefined : 'scale(-1 1)'}>
+          <g
+            className={styles.figure}
+            transform={heading.left || (seated && set.sit) ? undefined : 'scale(-1 1)'}
+          >
             <Sprite strip={sprite} />
           </g>
           {marker && (

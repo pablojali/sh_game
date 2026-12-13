@@ -354,3 +354,10 @@
     animation: none;
   }
 }
+
+/* The survivor sprites are cleaner and brighter than the painted room: knock them back to its
+   palette (muted, warmer, softer contrast) with a faint dark edge like the room's line work. */
+.figure {
+  filter: saturate(0.72) contrast(0.9) brightness(0.88) sepia(0.14)
+    drop-shadow(0 0 0.7px rgba(10, 9, 8, 0.95)) drop-shadow(0 0 0.7px rgba(10, 9, 8, 0.8));
+}
