@@ -86,7 +86,9 @@
 /* Supplies */
 .chips {
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
   gap: var(--hud-gap, 10px);
   margin: 0;
   padding: 0;
@@ -158,18 +160,22 @@
 /* Orders */
 .orders {
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
   justify-content: flex-end;
   gap: var(--hud-gap, 10px);
 }
 
 .orderWrap {
   position: relative;
+  min-width: 0;
 }
 
 .order {
   display: flex;
   align-items: center;
+  max-width: 100%;
   gap: 8px;
   padding: 6px 10px;
   font: inherit;
@@ -201,6 +207,7 @@
 .orderText {
   display: block;
   min-width: 0;
+  overflow: hidden;
 }
 
 .orderValue {
@@ -327,20 +334,62 @@
   box-shadow: 0 0 0 1px var(--color-accent);
 }
 
-/* Phones in landscape: tighter, and the supply notes go (their tooltips keep them). */
-@media (max-height: 520px) and (orientation: landscape) {
-  .chip,
-  .order {
-    gap: 5px;
-    padding: 4px 7px;
+/* Narrower screens: the supply notes go first (their tooltips keep them)… */
+@media (max-width: 1599px) {
+  .chipSub {
+    display: none;
   }
 
-  .chipSub,
-  .orderIcon {
-    display: none;
+  .chip {
+    padding: 7px 10px;
+  }
+
+  .order {
+    gap: 6px;
+    padding: 6px 9px;
   }
 
   .orderValue {
     max-width: 8em;
   }
+}
+
+/* …then the labels: each control keeps its icon and value (the label is in its tooltip, and heads
+   the list it opens). */
+@media (max-width: 1279px), (max-height: 520px) and (orientation: landscape) {
+  .chipText small,
+  .orderText small,
+  .chevron {
+    display: none;
+  }
+
+  .chip,
+  .order {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .orderValue {
+    max-width: 9em;
+  }
+}
+
+/* Phones in landscape: tighter still. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .chip,
+  .order {
+    gap: 4px;
+    padding: 4px 6px;
+  }
+
+  .orderValue {
+    max-width: 8em;
+  }
+}
+
+/* When space runs out, the maintenance target (the longest value) gives way first. */
+.maintenance {
+  display: flex;
+  min-width: 0;
+  flex-shrink: 8;
 }

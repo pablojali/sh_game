@@ -155,12 +155,13 @@
   box-shadow: 0 0 0 2px #0d0e10;
 }
 
-/* Bottom: supplies on the left, orders on the right; orders go up a row when they do not fit. */
+/* Bottom: supplies on the left, orders on the right, always one row over the earth (never over
+   the room): on narrower screens they drop their notes and labels, then shorten their values. */
 .bottom {
   left: var(--hud-margin);
   right: var(--hud-margin);
   bottom: var(--hud-margin);
-  flex-wrap: wrap-reverse;
+  flex-wrap: nowrap;
   align-items: flex-end;
   justify-content: space-between;
   pointer-events: none;
