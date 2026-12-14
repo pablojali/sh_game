@@ -205,8 +205,8 @@ One-time setup (free plan, no paid features needed):
 4. **Save and Deploy.**
 
 The build includes a service worker and a web app manifest, so the game installs and plays offline.
-An Android app (Capacitor) is built from the same web build: see
-[`docs/ANDROID.md`](docs/ANDROID.md); the latest APK is on the **android-latest** release.
+An Android app (Capacitor) opens the published game in a WebView, so game updates reach it without
+a new APK: see [`docs/ANDROID.md`](docs/ANDROID.md); the APK is on the **android-latest** release.
 
 Optional cloud backup (accounts on Supabase) is off until the two `VITE_SUPABASE_*` variables are
 set: see [`supabase/README.md`](supabase/README.md).
