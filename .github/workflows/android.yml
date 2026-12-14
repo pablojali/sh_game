@@ -33,11 +33,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Android SDK (on the runner) with the platform the app compiles against
+      - name: Android SDK licenses (the runner's SDK; Gradle adds the missing platform itself)
         run: |
           SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
           yes | "$SDKM" --licenses > /dev/null
-          "$SDKM" "platforms;android-37"
+          "$SDKM" --list_installed | grep -E 'platforms;|build-tools;' || true
       - run: npm ci
       - run: npm run android:sync
       - name: Build the debug APK
