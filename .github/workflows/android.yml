@@ -33,7 +33,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
+      - name: Android SDK (on the runner) with the platform the app compiles against
+        run: |
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null
+          "$SDKM" "platforms;android-37"
       - run: npm ci
       - run: npm run android:sync
       - name: Build the debug APK
