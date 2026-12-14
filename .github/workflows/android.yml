@@ -1,0 +1,60 @@
+name: Android app
+
+# Builds the Android app (Capacitor: the public web build in a WebView) as a debug APK.
+# On main it also replaces the APK on the "android-latest" release, to install on a phone.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android SDK licenses (the runner's SDK; Gradle adds the missing platform itself)
+        run: |
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null
+          "$SDKM" --list_installed | grep -E 'platforms;|build-tools;' || true
+      - run: npm ci
+      - run: npm run android:sync
+      - name: Build the debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk shelter-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shelter-debug-apk
+          path: shelter-debug.apk
+      - name: Publish on the android-latest release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Debug build of $(git rev-parse --short HEAD). Install on Android: download shelter-debug.apk on the phone and open it (allow installs from this source)."
+          gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "Android app (latest)" --notes "$NOTES" --prerelease
+          gh release edit android-latest --notes "$NOTES"
+          gh release upload android-latest shelter-debug.apk --clobber
