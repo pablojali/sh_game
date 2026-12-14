@@ -21,6 +21,7 @@
   },
   "include": [
     "vite.config.ts",
+    "capacitor.config.ts",
     "vitest.config.ts",
     "eslint.config.js",
     "scripts",
