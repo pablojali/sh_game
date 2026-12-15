@@ -132,11 +132,11 @@
   },
   "privacy": {
     "title": "Datenschutz",
-    "text": "Zum Spielen sind keine persönlichen Daten nötig. Um zu sehen, wie gespielt wird, zählt das Spiel Besuche und Spiele: Szenario, Ergebnis, erreichter Tag, gespielte Minuten und Spielweise jedes Spiels (Spielfigur, gekaufte Ausrüstung, Ausflüge nach draußen) sowie bei jedem Besuch, vor wie vielen Tagen du zum ersten Mal da warst. Ohne Anmeldung ist das anonym: kein Konto, kein Name, keine Adresse und keine Geräte-ID. Angemeldet wird es mit deinem Konto verknüpft. Werbung wird offline nie gezeigt und verändert nie das Spiel.",
-    "shareStats": "Spielstatistiken teilen",
+    "text": "Zum Spielen sind keine persönlichen Daten nötig.\n\nWir erfassen grundlegende Spielstatistiken, um zu verstehen, wie gespielt wird: Besuche, Spielzeit, Ergebnisse der Szenarien, überlebte Tage, Ausrüstung und Erkundung.\n\nOhne Konto sind die Spieldaten anonym. Wenn du angemeldet bist, werden sie mit deinem Konto verknüpft.\n\nWerbung wird nur online gezeigt und beeinflusst das Spiel nie.",
+    "shareStats": "Anonyme Spielstatistiken teilen",
     "personalisedAds": "Personalisierte Werbung erlauben",
-    "erase": "Daten dieses Geräts löschen",
-    "eraseHelp": "Löscht alle auf diesem Gerät gespeicherten Spiele und Statistiken. In einem Konto gesicherte Spiele lassen sich nach der Anmeldung wieder herunterladen.",
+    "erase": "Daten auf diesem Gerät löschen",
+    "eraseHelp": "Löscht alle auf diesem Gerät gespeicherten Spielstände und Statistiken. Im Konto gesicherte Spielstände lassen sich nach erneuter Anmeldung wiederherstellen.",
     "eraseConfirm": "Alle Spiele auf diesem Gerät löschen?",
     "erased": "Gelöscht."
   },

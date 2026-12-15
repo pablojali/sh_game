@@ -6,7 +6,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-6);
+  gap: var(--space-4);
   padding: var(--space-6);
   background: radial-gradient(
     ellipse at center,
@@ -16,25 +16,19 @@
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: clamp(var(--space-3), 2vw, var(--space-6));
-}
-
-.badge {
-  display: block;
-  height: clamp(3.5rem, 13vh, 6.5rem);
-  width: auto;
-  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.5));
-}
-
-.title {
   margin: 0;
-  font-size: clamp(1.6rem, 7vh, 3.5rem);
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  white-space: nowrap;
-  color: var(--color-text);
+  line-height: 0;
+}
+
+/* The letters are dark: a soft light behind them keeps them readable on the dark screen. */
+.logo {
+  display: block;
+  height: clamp(9rem, 52vh, 26rem);
+  max-width: 80vw;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 1px rgba(228, 225, 218, 0.55))
+    drop-shadow(0 0 22px rgba(217, 138, 43, 0.22));
 }
 
 .bar {

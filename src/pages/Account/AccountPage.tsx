@@ -424,7 +424,14 @@ function PrivacyPanel({ onErase }: { onErase: () => Promise<void> }) {
   const t = useT();
   return (
     <Panel label={t('privacy.title')} className={`${styles.panel} ${styles.privacy}`}>
-      <p className={styles.small}>{t('privacy.text')}</p>
+      {/* Paragraphs are separated by a blank line in the text. */}
+      {t('privacy.text')
+        .split(/\n\s*\n/)
+        .map((paragraph) => (
+          <p key={paragraph} className={styles.small}>
+            {paragraph}
+          </p>
+        ))}
       <label className={styles.check}>
         <input
           type="checkbox"
