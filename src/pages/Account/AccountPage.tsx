@@ -95,114 +95,123 @@ export function AccountPage() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <Link to={ROUTES.home} className={styles.back}>
-          {t('account.back')}
-        </Link>
-        <h1>{t('account.title')}</h1>
+        <div className={styles.titleRow}>
+          <Link to={ROUTES.home} className={styles.back}>
+            {t('account.back')}
+          </Link>
+          <h1>{t('account.title')}</h1>
+          <p className={styles.status} data-tone={status.tone}>
+            ● {status.text}
+            {player && (
+              <span className={styles.muted}>
+                {' '}
+                · {t('account.survivorId', { id: player.playerId.slice(0, 8) })}
+              </span>
+            )}
+          </p>
+        </div>
         <p className={styles.lead}>{t('account.lead')}</p>
         {confirmed && syncState.user && <p className={styles.note}>{t('account.confirmed')}</p>}
-        <p className={styles.status} data-tone={status.tone}>
-          ● {status.text}
-          {player && (
-            <span className={styles.muted}>
-              {' '}
-              · {t('account.survivorId', { id: player.playerId.slice(0, 8) })}
-            </span>
-          )}
-        </p>
       </header>
 
-      <Panel label={t('account.savedGames')} className={styles.panel}>
-        {sessions.length === 0 ? (
-          <p className={styles.muted}>{t('account.noGames')}</p>
-        ) : (
-          <ul className={styles.list}>
-            {sessions.map((s) => (
-              <li key={s.sessionId} className={styles.session}>
+      {/* Wide screens: games and privacy on the left, the account and its numbers on the right. */}
+      <div className={styles.columns}>
+        <div className={styles.column}>
+          <Panel label={t('account.savedGames')} className={styles.panel}>
+            {sessions.length === 0 ? (
+              <p className={styles.muted}>{t('account.noGames')}</p>
+            ) : (
+              <ul className={styles.list}>
+                {sessions.map((s) => (
+                  <li key={s.sessionId} className={styles.session}>
+                    <div>
+                      <strong>
+                        {SCENARIO_NAMES[s.summary.scenarioId] ?? s.summary.scenarioId}
+                      </strong>
+                      <span className={styles.muted}>
+                        {' '}
+                        · {t('common.day', { day: s.summary.day })} · {t(OUTCOME[s.summary.status])}
+                      </span>
+                      <div className={styles.small}>
+                        {when(s.updatedAt)} · {syncBadge(s, user?.id ?? null)}
+                        {s.conflictOf && ` · ${t('account.conflictCopy')}`}
+                      </div>
+                    </div>
+                    {s.summary.status === 'running' && (
+                      <Button
+                        variant={s.sessionId === saves.sessionId ? 'primary' : 'ghost'}
+                        onClick={() =>
+                          void (async () => {
+                            if (s.sessionId !== saves.sessionId) await openSession(s.sessionId);
+                            void navigate(ROUTES.play);
+                          })()
+                        }
+                      >
+                        {t('common.continue')}
+                      </Button>
+                    )}
+                    {s.summary.status !== 'running' && <ReadJournalButton record={s} />}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
+          <PrivacyPanel
+            onErase={async () => {
+              // Signed in, the next sync would bring the backups straight back: sign out first.
+              if (sync.getSnapshot().user) await sync.signOut();
+              await repo.eraseDevice();
+              await store.reload();
+            }}
+          />
+        </div>
+        <div className={styles.column}>
+          <CloudPanel
+            player={player}
+            localGames={sessions.filter((s) => !s.ownerId).length}
+            status={status.text}
+          />
+          {stats && stats.gamesStarted > 0 && (
+            <Panel label={t('account.statistics')} className={styles.panel}>
+              <dl className={styles.stats}>
                 <div>
-                  <strong>{SCENARIO_NAMES[s.summary.scenarioId] ?? s.summary.scenarioId}</strong>
-                  <span className={styles.muted}>
-                    {' '}
-                    · {t('common.day', { day: s.summary.day })} · {t(OUTCOME[s.summary.status])}
-                  </span>
-                  <div className={styles.small}>
-                    {when(s.updatedAt)} · {syncBadge(s, user?.id ?? null)}
-                    {s.conflictOf && ` · ${t('account.conflictCopy')}`}
-                  </div>
+                  <dt>{t('account.games')}</dt>
+                  <dd>{stats.gamesStarted}</dd>
                 </div>
-                {s.summary.status === 'running' && (
-                  <Button
-                    variant={s.sessionId === saves.sessionId ? 'primary' : 'ghost'}
-                    onClick={() =>
-                      void (async () => {
-                        if (s.sessionId !== saves.sessionId) await openSession(s.sessionId);
-                        void navigate(ROUTES.play);
-                      })()
-                    }
-                  >
-                    {t('common.continue')}
-                  </Button>
-                )}
-                {s.summary.status !== 'running' && <ReadJournalButton record={s} />}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
-
-      <CloudPanel
-        player={player}
-        localGames={sessions.filter((s) => !s.ownerId).length}
-        status={status.text}
-      />
-
-      {stats && stats.gamesStarted > 0 && (
-        <Panel label={t('account.statistics')} className={styles.panel}>
-          <dl className={styles.stats}>
-            <div>
-              <dt>{t('account.games')}</dt>
-              <dd>{stats.gamesStarted}</dd>
-            </div>
-            <div>
-              <dt>{t('account.survived')}</dt>
-              <dd>{stats.survived + stats.rescued}</dd>
-            </div>
-            <div>
-              <dt>{t('account.deceased')}</dt>
-              <dd>{stats.died}</dd>
-            </div>
-            <div>
-              <dt>{t('account.bestDay')}</dt>
-              <dd>{stats.bestDay}</dd>
-            </div>
-            <div>
-              <dt>{t('account.daysUnderground')}</dt>
-              <dd>{stats.totalDays}</dd>
-            </div>
-            <div>
-              <dt>{t('account.tripsOutside')}</dt>
-              <dd>{stats.totalTrips}</dd>
-            </div>
-          </dl>
-          <ul className={styles.achievements}>
-            {ACHIEVEMENTS.map((a) => (
-              <li key={a.id} data-earned={stats.achievements.includes(a.id)}>
-                <strong>{t(achievementKey(a.id))}</strong>{' '}
-                <span>{t(`${achievementKey(a.id)}Text`)}</span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      )}
-
-      <PrivacyPanel
-        onErase={async () => {
-          // Signed in, the next sync would bring the backups straight back: sign out first.
-          if (sync.getSnapshot().user) await sync.signOut();
-          await repo.eraseDevice();
-          await store.reload();
-        }}
-      />
+                <div>
+                  <dt>{t('account.survived')}</dt>
+                  <dd>{stats.survived + stats.rescued}</dd>
+                </div>
+                <div>
+                  <dt>{t('account.deceased')}</dt>
+                  <dd>{stats.died}</dd>
+                </div>
+                <div>
+                  <dt>{t('account.bestDay')}</dt>
+                  <dd>{stats.bestDay}</dd>
+                </div>
+                <div>
+                  <dt>{t('account.daysUnderground')}</dt>
+                  <dd>{stats.totalDays}</dd>
+                </div>
+                <div>
+                  <dt>{t('account.tripsOutside')}</dt>
+                  <dd>{stats.totalTrips}</dd>
+                </div>
+              </dl>
+              <ul className={styles.achievements}>
+                {ACHIEVEMENTS.map((a) => (
+                  <li key={a.id} data-earned={stats.achievements.includes(a.id)}>
+                    <strong>{t(achievementKey(a.id))}</strong>{' '}
+                    <span>{t(`${achievementKey(a.id)}Text`)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -366,27 +375,29 @@ function CloudPanel({
             {t('cloud.signIn')}
           </button>
         </div>
-        <label>
-          {t('cloud.email')}
-          <input
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label>
-          {t('cloud.password')}
-          <input
-            type="password"
-            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
+        <div className={styles.fields}>
+          <label>
+            {t('cloud.email')}
+            <input
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          <label>
+            {t('cloud.password')}
+            <input
+              type="password"
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+        </div>
         {localGames > 0 && (
           <p className={styles.small}>
             {localGames === 1 ? t('cloud.localOne') : t('cloud.localMany', { count: localGames })}
@@ -412,7 +423,7 @@ function PrivacyPanel({ onErase }: { onErase: () => Promise<void> }) {
   const [shareStats, setShareStats] = useState(() => !statisticsOff());
   const t = useT();
   return (
-    <Panel label={t('privacy.title')} className={styles.panel}>
+    <Panel label={t('privacy.title')} className={`${styles.panel} ${styles.privacy}`}>
       <p className={styles.small}>{t('privacy.text')}</p>
       <label className={styles.check}>
         <input
