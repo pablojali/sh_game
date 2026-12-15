@@ -148,3 +148,11 @@ export async function excludePlayer(
     ? { status: 200, body: { ok: true } }
     : { status: 404, body: { error: typeof error === 'string' ? error : 'Not found.' } };
 }
+
+/** Studio → Marketing: the marketing site's wishlist and visits (`studio_marketing`). */
+export function readMarketing(
+  env: AnalyticsEnv,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ status: number; body: object }> {
+  return callStudioRpc(env, 'studio_marketing', {}, fetchImpl);
+}

@@ -28,6 +28,7 @@ import { MediaContext } from './mediaContext';
 import { saveFiles, saveTarget, type SaveTarget } from './save';
 import { firstSection, SECTIONS, type Scope, type Section } from './sections';
 import { Analysis } from './Analysis';
+import { Marketing } from './Marketing';
 import { TextStudio } from './TextStudio';
 import { contentTexts, UI_TEXTS } from './textSets';
 import styles from './StudioPage.module.css';
@@ -286,6 +287,9 @@ export function StudioPage() {
   const itemList = drafts.catalog as unknown as { id: string; name: string }[];
   const itemName = (id: string) => itemList.find((x) => x.id === id)?.name ?? id;
   const analysis = sectionId === 'analysis';
+  const marketing = sectionId === 'marketing';
+  /** Analysis and Marketing: read-only reports, no Development tools. */
+  const report = analysis || marketing;
   const text = sectionId === 'text';
   const media = useMemo(
     () => ({
@@ -321,23 +325,57 @@ export function StudioPage() {
         <aside className={styles.side}>
           <div className={styles.brand}>
             <strong>Studio</strong>
-            <span>{analysis ? 'How the game is played' : 'Content & ads'}</span>
+            <span>
+              {analysis
+                ? 'How the game is played'
+                : marketing
+                  ? 'Website & wishlist'
+                  : 'Content & ads'}
+            </span>
           </div>
           <div className={styles.modes} role="group" aria-label="Studio">
-            <button type="button" aria-pressed={analysis} onClick={() => go('analysis')}>
+            <button
+              type="button"
+              aria-pressed={report}
+              onClick={() => {
+                if (!report) go('analysis');
+              }}
+            >
               Analysis
             </button>
             <button
               type="button"
-              aria-pressed={!analysis}
+              aria-pressed={!report}
               onClick={() => {
-                if (analysis) go(firstSection(scope));
+                if (report) go(firstSection(scope));
               }}
             >
               Development
             </button>
           </div>
-          {!analysis && (
+          {report && (
+            <div className={styles.scopes} role="tablist" aria-label="Analysis">
+              {(
+                [
+                  ['analysis', 'Game'],
+                  ['marketing', 'Marketing'],
+                ] as const
+              ).map(([id, name]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={sectionId === id}
+                  onClick={() => {
+                    if (sectionId !== id) go(id);
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
+          {!report && (
             <>
               <div className={styles.scopes} role="tablist" aria-label="Development">
                 {[{ id: 'global', name: 'Global' }, ...scenarioList].map((x) => {
@@ -443,6 +481,8 @@ export function StudioPage() {
         <main className={styles.main}>
           {analysis ? (
             <Analysis scenarioName={scenarioName} itemName={itemName} />
+          ) : marketing ? (
+            <Marketing />
           ) : text ? (
             <TextStudio key="ui" target={target} set={UI_TEXTS} />
           ) : translationSet ? (
