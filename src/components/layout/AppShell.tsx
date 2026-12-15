@@ -20,7 +20,8 @@ export function AppShell() {
     <div className={styles.shell}>
       <ScrollRestoration />
       {!isHome && pathname !== ROUTES.account && <RotateGate />}
-      <main className={styles.main} data-wide={!isHome}>
+      {/* Account is a long form: on a short landscape screen it scrolls instead of being cut. */}
+      <main className={styles.main} data-wide={!isHome} data-scroll={pathname === ROUTES.account}>
         <Outlet />
       </main>
       {isHome && (
