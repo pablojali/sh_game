@@ -23,7 +23,8 @@
     "olderTab": "El juego está abierto en otra pestaña con una versión anterior. Cierra esa pestaña para cargar tus partidas guardadas.",
     "newGame": "Nueva partida",
     "continueDay": "Continuar · Día {day}",
-    "updateApp": "Actualizar la app"
+    "updateApp": "Actualizar la app",
+    "downloadAndroid": "Descargar para Android"
   },
   "newGame": {
     "step1": "Nueva partida · Paso 1 de 3",

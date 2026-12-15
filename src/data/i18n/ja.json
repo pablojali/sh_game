@@ -23,7 +23,8 @@
     "olderTab": "古いバージョンのゲームが別のタブで開かれています。そのタブを閉じると、セーブデータを読み込めます。",
     "newGame": "ニューゲーム",
     "continueDay": "続ける · {day}日目",
-    "updateApp": "アプリを更新"
+    "updateApp": "アプリを更新",
+    "downloadAndroid": "Android版をダウンロード"
   },
   "newGame": {
     "step1": "ニューゲーム · ステップ 1/3",

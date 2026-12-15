@@ -23,7 +23,8 @@
     "olderTab": "游戏已在另一个标签页中以旧版本打开。关闭那个标签页即可载入你的存档。",
     "newGame": "新游戏",
     "continueDay": "继续 · 第 {day} 天",
-    "updateApp": "更新应用"
+    "updateApp": "更新应用",
+    "downloadAndroid": "下载 Android 版"
   },
   "newGame": {
     "step1": "新游戏 · 第 1 步，共 3 步",

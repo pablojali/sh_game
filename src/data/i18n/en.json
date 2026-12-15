@@ -23,7 +23,8 @@
     "olderTab": "The game is open in another tab with an older version. Close that tab to load your saved games.",
     "newGame": "New Game",
     "continueDay": "Continue · Day {day}",
-    "updateApp": "Update the app"
+    "updateApp": "Update the app",
+    "downloadAndroid": "Download for Android"
   },
   "newGame": {
     "step1": "New game · Step 1 of 3",

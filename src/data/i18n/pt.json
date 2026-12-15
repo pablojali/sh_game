@@ -23,7 +23,8 @@
     "olderTab": "O jogo está aberto em outra aba com uma versão mais antiga. Feche essa aba para carregar seus jogos salvos.",
     "newGame": "Novo jogo",
     "continueDay": "Continuar · Dia {day}",
-    "updateApp": "Atualizar o app"
+    "updateApp": "Atualizar o app",
+    "downloadAndroid": "Baixar para Android"
   },
   "newGame": {
     "step1": "Novo jogo · Etapa 1 de 3",
