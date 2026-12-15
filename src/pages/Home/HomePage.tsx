@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { APP_CONFIG } from '@/app/config';
 import { useGame } from '@/app/game/gameContext';
 import { AppUpdateButton } from '@/app/native/AppUpdateButton';
 import { ROUTES } from '@/app/routes/paths';
@@ -11,6 +12,9 @@ import { PastJournals } from '@/components/journal/JournalArchive';
 import { DisasterCards } from '@/pages/NewGame/DisasterCards';
 import { useT } from '@/i18n/useT';
 import styles from './HomePage.module.css';
+
+/** In the Android app itself the download link would make no sense. */
+const nativeApp = typeof window !== 'undefined' && 'Capacitor' in window;
 
 export function HomePage() {
   const { ready, storageBlocked, game } = useGame();
@@ -63,6 +67,14 @@ export function HomePage() {
           </Button>
         )}
         <AppUpdateButton />
+        {!nativeApp && (
+          <a className={styles.download} href={APP_CONFIG.androidApk} download>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M3 13h10" />
+            </svg>
+            {t('home.downloadAndroid')}
+          </a>
+        )}
       </div>
 
       {ready && <PastJournals />}

@@ -23,7 +23,8 @@
     "olderTab": "Das Spiel ist in einem anderen Tab mit einer älteren Version geöffnet. Schließe diesen Tab, um deine gespeicherten Spiele zu laden.",
     "newGame": "Neues Spiel",
     "continueDay": "Fortsetzen · Tag {day}",
-    "updateApp": "App aktualisieren"
+    "updateApp": "App aktualisieren",
+    "downloadAndroid": "Für Android herunterladen"
   },
   "newGame": {
     "step1": "Neues Spiel · Schritt 1 von 3",

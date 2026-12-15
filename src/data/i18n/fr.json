@@ -23,7 +23,8 @@
     "olderTab": "Le jeu est ouvert dans un autre onglet avec une version plus ancienne. Fermez cet onglet pour charger vos parties sauvegardées.",
     "newGame": "Nouvelle partie",
     "continueDay": "Continuer · Jour {day}",
-    "updateApp": "Mettre à jour l'application"
+    "updateApp": "Mettre à jour l'application",
+    "downloadAndroid": "Télécharger pour Android"
   },
   "newGame": {
     "step1": "Nouvelle partie · Étape 1 sur 3",
