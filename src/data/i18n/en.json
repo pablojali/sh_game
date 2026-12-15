@@ -904,6 +904,7 @@
     "close": "Close"
   },
   "boot": {
+    "loading": "Loading…",
     "checking": "Checking for updates…",
     "downloading": "Downloading the latest content… {percent}%",
     "applying": "Starting the new version…",

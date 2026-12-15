@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import city from '@/assets/boot-city.webp';
 import logo from '@/assets/logo.webp';
 import { Button } from '@/components/common/Button';
 import { useT } from '@/i18n/useT';
@@ -18,11 +19,21 @@ type Step =
 const MIN_MS = 900;
 
 /**
- * The Android app's start screen: the game logo (badge and name) and a loading bar while the app looks for news. New
- * content (the game, its data and pictures) downloads and applies right here, by itself; a new
- * version of the app itself gets an Update button (or "Later": the home screen offers it again).
+ * The start screen, over the ruined city: the game logo and a loading bar while the game loads.
+ * In the Android app (`checkUpdates`) it also looks for news: new content (the game, its data and
+ * pictures) downloads and applies right here, by itself; a new version of the app itself gets an
+ * Update button (or "Later": the home screen offers it again).
  */
-export function BootScreen({ onDone }: { onDone: () => void }) {
+export function BootScreen({
+  onDone,
+  ready,
+  checkUpdates,
+}: {
+  onDone: () => void;
+  /** Settles when the game is loaded and can show. */
+  ready: Promise<unknown>;
+  checkUpdates: boolean;
+}) {
   const t = useT();
   const [step, setStep] = useState<Step>({ kind: 'checking' });
   const install = useAppInstall(step.kind === 'app' ? step.url : null);
@@ -36,6 +47,11 @@ export function BootScreen({ onDone }: { onDone: () => void }) {
       setTimeout(onDone, Math.max(250, MIN_MS - (Date.now() - startedAt)));
     };
     void (async () => {
+      if (!checkUpdates) {
+        await ready.catch(() => undefined);
+        finish();
+        return;
+      }
       try {
         const { applyContent, checkForUpdate, markStarted } = await import('./appUpdate');
         markStarted();
@@ -57,12 +73,13 @@ export function BootScreen({ onDone }: { onDone: () => void }) {
       } catch {
         // Offline, or the download failed: play what is installed.
       }
+      await ready.catch(() => undefined);
       finish();
     })();
     return () => {
       cancelled = true;
     };
-  }, [onDone]);
+  }, [onDone, ready, checkUpdates]);
 
   const later = (url: string) => {
     setPendingApp(url);
@@ -70,7 +87,7 @@ export function BootScreen({ onDone }: { onDone: () => void }) {
   };
 
   let fill = 0.35;
-  let status = t('boot.checking');
+  let status = checkUpdates ? t('boot.checking') : t('boot.loading');
   if (step.kind === 'downloading') {
     fill = 0.05 + (0.95 * step.percent) / 100;
     status = t('boot.downloading', { percent: step.percent });
@@ -86,7 +103,12 @@ export function BootScreen({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className={styles.screen} role="status" aria-live="polite">
+    <div
+      className={styles.screen}
+      style={{ backgroundImage: `url(${city})` }}
+      role="status"
+      aria-live="polite"
+    >
       <h1 className={styles.brand}>
         <img className={styles.logo} src={logo} alt={t('app.title')} />
       </h1>
