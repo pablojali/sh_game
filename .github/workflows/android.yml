@@ -2,7 +2,9 @@ name: Android app
 
 # Builds the Android app (Capacitor: the whole game packaged inside the APK, played offline) as a
 # tester APK, signed with the fixed key in the ANDROID_DEBUG_KEYSTORE secret so each one installs
-# over the last. On every push to main it replaces the APK on the "android-latest" release.
+# over the last. On every push to main it replaces, on the "android-latest" release, the APK, the
+# game as a web bundle (bundle.zip) and update.json, which the installed apps read at start: a new
+# bundle applies by itself; a change to the native app (NATIVE_HASH) offers the new APK instead.
 # Optional repository variables VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY turn on
 # accounts, cloud saves and play statistics in the app, as on the website.
 on:
@@ -42,6 +44,17 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null
           "$SDKM" --list_installed | grep -E 'platforms;|build-tools;' || true
       - run: npm ci
+      # The ids the app compares at start (src/app/native/plan.ts). NATIVE_HASH is the native app:
+      # the android/ project, the Capacitor config and the native plugins' versions. Only builds of
+      # main look for updates (a pull request's APK keeps its own game).
+      - name: Version ids
+        run: |
+          NATIVE_HASH=$( (git ls-files -s android capacitor.config.ts; node -e "const p=require('./package-lock.json').packages; for (const k of Object.keys(p).filter((k) => /node_modules\/@(capacitor|capgo)\//.test(k)).sort()) console.log(k, p[k].version)") | sha256sum | cut -c1-16)
+          echo "NATIVE_HASH=$NATIVE_HASH" >> "$GITHUB_ENV"
+          echo "VITE_APP_BUNDLE=${{ github.run_number }}-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            echo "VITE_APP_UPDATE_URL=https://github.com/${{ github.repository }}/releases/download/android-latest/update.json" >> "$GITHUB_ENV"
+          fi
       - name: Build the game and copy it into the app
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
@@ -62,8 +75,10 @@ jobs:
         env:
           VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew assembleDebug --no-daemon --stacktrace
-      - name: Name the APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk shelter-debug.apk
+      - name: Name the APK and pack the web bundle
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk shelter-debug.apk
+          (cd dist && zip -qr ../bundle.zip .)
       - uses: actions/upload-artifact@v4
         with:
           name: shelter-debug-apk
@@ -73,7 +88,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="Debug build of $(git rev-parse --short HEAD). Install on Android: download shelter-debug.apk on the phone and open it (allow installs from this source). The whole game is inside the app and plays offline."
+          NOTES="Debug build of $(git rev-parse --short HEAD). Install on Android: download shelter-debug.apk on the phone and open it (allow installs from this source). The whole game is inside the app and plays offline; installed apps update themselves at start."
           gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "Android app (latest)" --notes "$NOTES" --prerelease
           gh release edit android-latest --notes "$NOTES"
-          gh release upload android-latest shelter-debug.apk --clobber
+          BASE="https://github.com/${{ github.repository }}/releases/download/android-latest"
+          SHA=$(sha256sum bundle.zip | cut -d' ' -f1)
+          printf '{"bundle":"%s","bundleUrl":"%s/bundle.zip","bundleSha256":"%s","nativeHash":"%s","apkUrl":"%s/shelter-debug.apk"}\n' \
+            "$VITE_APP_BUNDLE" "$BASE" "$SHA" "$NATIVE_HASH" "$BASE" > update.json
+          # update.json last: an app never reads it before the files it points to are there.
+          gh release upload android-latest bundle.zip shelter-debug.apk --clobber
+          gh release upload android-latest update.json --clobber

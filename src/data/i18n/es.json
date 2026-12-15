@@ -22,7 +22,8 @@
     "stageHint": "Aquí aparecerá la vista del refugio.",
     "olderTab": "El juego está abierto en otra pestaña con una versión anterior. Cierra esa pestaña para cargar tus partidas guardadas.",
     "newGame": "Nueva partida",
-    "continueDay": "Continuar · Día {day}"
+    "continueDay": "Continuar · Día {day}",
+    "updateApp": "Actualizar la app"
   },
   "newGame": {
     "step1": "Nueva partida · Paso 1 de 3",
@@ -900,5 +901,18 @@
   "hud": {
     "options": "Opciones",
     "close": "Cerrar"
+  },
+  "boot": {
+    "checking": "Buscando novedades…",
+    "downloading": "Descargando el contenido nuevo… {percent}%",
+    "applying": "Iniciando la nueva versión…",
+    "ready": "Listo",
+    "appUpdate": "Hay una nueva versión de la app.",
+    "update": "Actualizar",
+    "later": "Más tarde",
+    "installing": "Descargando la actualización… {percent}%",
+    "confirm": "Confirma la instalación en la ventana que se abrió.",
+    "allow": "Permite instalar desde SHELTER en los ajustes que se abrieron y vuelve.",
+    "failed": "No se pudo descargar la actualización. Inténtalo más tarde."
   }
 }

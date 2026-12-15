@@ -7,12 +7,36 @@ offline. Saves use IndexedDB in the app's own storage; the service worker is ski
 already holds every file). The screen stays in landscape, full screen, with the system bars hidden
 (a swipe from the edge shows them; `MainActivity.java`), and stays on while playing.
 
+## Start screen and updates
+
+The app opens on its own start screen (`src/app/native/BootScreen.tsx`): the logo and a loading
+bar while it looks for news (at most a few seconds; offline it just starts). Every push to `main`
+publishes on the **android-latest** release, next to the APK, the game as a web bundle
+(`bundle.zip`) and `update.json` (its id, its SHA-256, and the fingerprint of the native app). At
+start the app compares them with its own (`src/app/native/plan.ts`):
+
+- **New content, same native app** (the game's code, data and pictures: everything the Studio
+  commits): the bundle downloads behind the loading bar and the game starts on it, with no
+  question asked. It is applied with Capgo's updater (`@capgo/capacitor-updater`), self-hosted:
+  it reads only our release, sends no statistics, rolls back a bundle that fails to start, and
+  goes back to the game built into the APK when a new APK is installed.
+- **New native app** (anything in `android/`, `capacitor.config.ts`, or the version of a native
+  plugin: the `NATIVE_HASH` fingerprint): an **Update** button appears on the start screen. It
+  downloads the new APK in the app and opens Android's installer (`AppInstallerPlugin.java`); the
+  player confirms "Install". The first time, Android asks to allow installs from SHELTER, and the
+  download carries on when the player is back. **Later** starts the game; the home screen then
+  offers **Update the app**.
+
+The new APK only installs over the old one with the same signing key: keep the
+`ANDROID_DEBUG_KEYSTORE` secret set. A pull request's APK, and a local build, never update
+themselves.
+
 ## Getting the APK
 
 The **Android app** workflow (`.github/workflows/android.yml`) builds a tester APK:
 
-- on every push to `main` (each change to the game needs a new APK), it replaces
-  `shelter-debug.apk` on the **android-latest** release (GitHub → Releases; reachable while the
+- on every push to `main`, it replaces `shelter-debug.apk` (with `bundle.zip` and `update.json`,
+  above) on the **android-latest** release (GitHub → Releases; reachable while the
   repository is public). On the phone: open that page, download the APK, open it and allow installs
   from that source;
 - on pull requests that touch the app, and on demand (Actions → Android app → Run workflow), the
