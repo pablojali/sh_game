@@ -30,6 +30,13 @@ function renderGame() {
 }
 
 if (nativeApp) {
+  // The keyboard takes the bottom of the screen: keep the field being typed in visible.
+  document.addEventListener('focusin', (e) => {
+    const field = e.target;
+    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+      setTimeout(() => field.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+    }
+  });
   void locale
     .then(() => import('@/app/native/BootScreen'))
     .then(({ BootScreen }) => root.render(<BootScreen onDone={renderGame} />));

@@ -23,6 +23,12 @@
   padding: clamp(var(--space-2), 1.6vh, var(--space-4)) clamp(var(--space-2), 1.4vw, var(--space-4));
 }
 
+.main[data-scroll='true'] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 .footer {
   display: flex;
   flex-wrap: wrap;
