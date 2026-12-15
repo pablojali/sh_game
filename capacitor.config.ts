@@ -8,7 +8,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  */
 const config: CapacitorConfig = {
   appId: 'com.sheltersurvival.game',
-  appName: 'SHELTER',
+  appName: 'Shelter Survival',
   webDir: 'dist',
   backgroundColor: '#111214',
   plugins: {

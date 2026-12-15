@@ -23,7 +23,7 @@ start the app compares them with its own (`src/app/native/plan.ts`):
 - **New native app** (anything in `android/`, `capacitor.config.ts`, or the version of a native
   plugin: the `NATIVE_HASH` fingerprint): an **Update** button appears on the start screen. It
   downloads the new APK in the app and opens Android's installer (`AppInstallerPlugin.java`); the
-  player confirms "Install". The first time, Android asks to allow installs from SHELTER, and the
+  player confirms "Install". The first time, Android asks to allow installs from Shelter Survival, and the
   download carries on when the player is back. **Later** starts the game; the home screen then
   offers **Update the app**.
 
