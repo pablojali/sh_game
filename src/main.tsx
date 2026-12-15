@@ -25,7 +25,7 @@ void setLocale(initialLocale())
 
 // The public game works offline as an installable app (see the offlineShell plugin in
 // vite.config.ts). Not on the dev server, nor on the private studio site, nor in the Android app
-// (Capacitor), which opens the published game afresh each time so it always runs the latest.
+// (Capacitor), which already holds every file of the game on the phone.
 const nativeApp = 'Capacitor' in window;
 if (import.meta.env.PROD && !__STUDIO__ && !nativeApp && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
