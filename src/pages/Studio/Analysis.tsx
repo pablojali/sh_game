@@ -6,7 +6,15 @@ import { Players } from './Players';
 import { Choices, LatestGames, Trips } from './GameDetails';
 import styles from './StudioPage.module.css';
 
-function Tile({ label, value, note }: { label: string; value: number | string; note?: string }) {
+export function Tile({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: number | string;
+  note?: string;
+}) {
   return (
     <div className={styles.tile}>
       <span className={styles.tileLabel}>{label}</span>

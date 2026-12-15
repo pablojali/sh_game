@@ -6,7 +6,12 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import pkg from './package.json' with { type: 'json' };
 import { readFiles } from './functions/api/studio/[[route]]';
-import { excludePlayer, readAnalytics, type AnalyticsEnv } from './studio-server/analytics';
+import {
+  excludePlayer,
+  readAnalytics,
+  readMarketing,
+  type AnalyticsEnv,
+} from './studio-server/analytics';
 import {
   INBOX_DIR,
   INBOX_FILE,
@@ -36,6 +41,10 @@ function studioSave(env: AnalyticsEnv): Plugin {
         const inbox = fileURLToPath(new URL(`./${INBOX_DIR}/`, import.meta.url));
         if (req.method === 'GET' && req.url === '/analytics') {
           void readAnalytics(env).then(({ status, body }) => reply(status, body));
+          return;
+        }
+        if (req.method === 'GET' && req.url === '/marketing') {
+          void readMarketing(env).then(({ status, body }) => reply(status, body));
           return;
         }
         if (req.method === 'GET' && req.url === '/info') {

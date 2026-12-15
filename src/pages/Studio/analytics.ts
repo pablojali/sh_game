@@ -172,3 +172,6 @@ export async function setPlayerExcluded(email: string, excluded: boolean): Promi
     return 'Could not reach the studio server.';
   }
 }
+
+/** Chart series colors (checked for colour-blind separation and contrast on the dark surface). */
+export const SERIES_COLORS = ['#d4852a', '#5b9bd5', '#6fb98f'] as const;

@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import type { DailyStats } from './analytics';
+import { useState, type ReactNode } from 'react';
+import { SERIES_COLORS, type DailyStats } from './analytics';
 import styles from './StudioPage.module.css';
 
-/** Series colors (checked for colour-blind separation and contrast on the dark surface). */
-const SERIES = [
-  { key: 'visits', label: 'Visits', color: '#d4852a' },
-  { key: 'games', label: 'Games started', color: '#5b9bd5' },
-] as const;
+export interface Series<K extends string> {
+  key: K;
+  label: string;
+  color: string;
+}
 
 const W = 480;
 const H = 230;
@@ -29,13 +29,51 @@ function scale(max: number): { top: number; step: number } {
 
 /** Visits and games started per day, as grouped bars with a tooltip per day. */
 export function DailyChart({ daily }: { daily: DailyStats[] }) {
+  const series = [
+    { key: 'visits', label: 'Visits', color: SERIES_COLORS[0] },
+    { key: 'games', label: 'Games started', color: SERIES_COLORS[1] },
+  ] as const;
+  return (
+    <DayBars
+      rows={daily}
+      series={series}
+      label="Visits and games started per day, last 14 days"
+      tip={(d) => [
+        <>
+          {d.visits} visits
+          {d.newVisitors !== undefined && (
+            <>
+              {' '}
+              ({d.newVisitors} new, {d.returning ?? 0} back)
+            </>
+          )}
+        </>,
+        <>{d.games} games started</>,
+      ]}
+    />
+  );
+}
+
+/** Numbers per day as grouped bars (one per series) with a tooltip per day. */
+export function DayBars<K extends string, T extends { day: string } & Record<K, number>>({
+  rows: daily,
+  series,
+  label,
+  tip,
+}: {
+  rows: T[];
+  series: readonly Series<K>[];
+  label: string;
+  /** One line per series, in order, for the hovered day. */
+  tip: (row: T) => ReactNode[];
+}) {
   const [hover, setHover] = useState<number | null>(null);
-  const max = Math.max(0, ...daily.flatMap((d) => [d.visits, d.games]));
+  const max = Math.max(0, ...daily.flatMap((d) => series.map((s) => d[s.key])));
   const { top, step } = scale(max);
   const plotW = W - PAD.left - PAD.right;
   const plotH = H - PAD.top - PAD.bottom;
   const slot = plotW / Math.max(1, daily.length);
-  const barW = Math.min(18, (slot - 8) / 2);
+  const barW = Math.min(18, (slot - 8) / series.length);
   const y = (v: number) => PAD.top + plotH - (v / top) * plotH;
   const ticks: number[] = [];
   for (let v = 0; v <= top; v += step) ticks.push(v);
@@ -44,7 +82,7 @@ export function DailyChart({ daily }: { daily: DailyStats[] }) {
   return (
     <div className={styles.chart}>
       <div className={styles.legend}>
-        {SERIES.map((s) => (
+        {series.map((s) => (
           <span key={s.key}>
             <i style={{ background: s.color }} />
             {s.label}
@@ -55,7 +93,7 @@ export function DailyChart({ daily }: { daily: DailyStats[] }) {
         <svg
           viewBox={`0 0 ${String(W)} ${String(H)}`}
           role="img"
-          aria-label="Visits and games started per day, last 14 days"
+          aria-label={label}
           onMouseLeave={() => setHover(null)}
         >
           {ticks.map((v) => (
@@ -80,7 +118,7 @@ export function DailyChart({ daily }: { daily: DailyStats[] }) {
             </g>
           ))}
           {daily.map((d, i) => {
-            const x0 = PAD.left + i * slot + slot / 2 - barW - 1;
+            const x0 = PAD.left + i * slot + slot / 2 - (series.length * (barW + 2) - 2) / 2;
             return (
               <g key={d.day}>
                 {hover === i && (
@@ -92,7 +130,7 @@ export function DailyChart({ daily }: { daily: DailyStats[] }) {
                     fill="var(--color-surface-raised)"
                   />
                 )}
-                {SERIES.map((s, k) => {
+                {series.map((s, k) => {
                   const v = d[s.key];
                   if (v <= 0) return null;
                   const h = plotH - (y(v) - PAD.top);
@@ -140,20 +178,12 @@ export function DailyChart({ daily }: { daily: DailyStats[] }) {
             }}
           >
             <strong>{shortDay(shown.day)}</strong>
-            <span>
-              <i style={{ background: SERIES[0].color }} />
-              {shown.visits} visits
-              {shown.newVisitors !== undefined && (
-                <>
-                  {' '}
-                  ({shown.newVisitors} new, {shown.returning ?? 0} back)
-                </>
-              )}
-            </span>
-            <span>
-              <i style={{ background: SERIES[1].color }} />
-              {shown.games} games started
-            </span>
+            {tip(shown).map((line, k) => (
+              <span key={series[k]?.key ?? k}>
+                <i style={{ background: series[k]?.color }} />
+                {line}
+              </span>
+            ))}
           </div>
         )}
       </div>

@@ -1,4 +1,9 @@
-import { excludePlayer, readAnalytics, type AnalyticsEnv } from '../../../studio-server/analytics';
+import {
+  excludePlayer,
+  readAnalytics,
+  readMarketing,
+  type AnalyticsEnv,
+} from '../../../studio-server/analytics';
 import { signedIn } from '../../../studio-server/auth';
 import { checkUpload } from '../../../studio-server/media';
 import {
@@ -24,9 +29,9 @@ import {
  *   GITHUB_TOKEN   fine-grained token, Contents: read and write, this repository only (secret)
  *   GITHUB_REPO    owner/name, e.g. pablojali/sh_game
  *   GITHUB_BRANCH  branch to commit to, e.g. main
- *   SUPABASE_URL, SUPABASE_SECRET_KEY  for `GET /api/studio/analytics` and
- *                  `POST /api/studio/analytics/exclude` (see studio-server/analytics.ts; the key
- *                  is a secret)
+ *   SUPABASE_URL, SUPABASE_SECRET_KEY  for `GET /api/studio/analytics`,
+ *                  `POST /api/studio/analytics/exclude` and `GET /api/studio/marketing` (see
+ *                  studio-server/analytics.ts; the key is a secret)
  */
 
 interface Env extends AnalyticsEnv {
@@ -83,6 +88,10 @@ export async function onRequest({ request, env, params }: Context): Promise<Resp
 
   if (route === 'analytics' && request.method === 'GET') {
     const { status, body } = await readAnalytics(env);
+    return json(status, body);
+  }
+  if (route === 'marketing' && request.method === 'GET') {
+    const { status, body } = await readMarketing(env);
     return json(status, body);
   }
   if (route === 'analytics/exclude' && request.method === 'POST') {
