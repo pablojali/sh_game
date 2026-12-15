@@ -15,6 +15,7 @@ import ventilationImg from '@/assets/shelter/ventilation.webp';
 import water_1Img from '@/assets/shelter/water-1.webp';
 import water_2Img from '@/assets/shelter/water-2.webp';
 import water_3Img from '@/assets/shelter/water-3.webp';
+import armyImg from '@/assets/surface/army.webp';
 import helicopterImg from '@/assets/surface/helicopter.webp';
 import sleeperFemaleImg from '@/assets/survivor/sleep-female.webp';
 import sleeperImg from '@/assets/survivor/sleep.webp';
@@ -29,7 +30,7 @@ import walkImg from '@/assets/survivor/walk.webp';
 import type { OccupantSpot } from './shelterViewModel';
 import type { ItemStatus, ShelterViewModel } from './shelterViewModel';
 import type { Gender } from '@/types/simulation.types';
-import { personTris, RESCUER, rnd, SOLDIER, TRUCK, type Outfit, type Pose } from './lowpoly';
+import { personTris, RESCUER, rnd, type Outfit, type Pose } from './lowpoly';
 import { Tris } from './Tris';
 import styles from './ShelterView.module.css';
 
@@ -37,7 +38,7 @@ import styles from './ShelterView.module.css';
  * Cross-section of the shelter, driven entirely by a ShelterViewModel: a painted picture in
  * layers (src/assets/shelter, cut from the studio uploads), each placed where it sits in the
  * whole {W}×{H} picture and shown, faded or animated by the model. The visitors on the surface
- * are still drawn in low poly (see lowpoly.ts).
+ * are pictures too, except the rescuer at the hatch, still drawn in low poly (see lowpoly.ts).
  */
 
 const W = 1376;
@@ -117,6 +118,9 @@ function Layer({
     />
   );
 }
+
+/** The army's picture (src/assets/surface/army.webp), cut from a painting of this whole picture. */
+const ARMY = { x: 191, y: 27, w: 1010, h: 148 };
 
 /** The old low-poly drawing's surface (960 wide, ground at 110) placed on this picture's ground. */
 const LOWPOLY_SURFACE = `translate(0 ${String(GROUND_Y - 110 * (W / 960))}) scale(${String(W / 960)})`;
@@ -455,16 +459,6 @@ export function ShelterView({
               </g>
             </g>
           )}
-          {m.arrival === 'army' && (
-            <g>
-              <title>{t('view.armyAtHatch')}</title>
-              <g transform="translate(256 108)">
-                <Tris tris={TRUCK} />
-              </g>
-              <Figure outfit={SOLDIER} x={234} y={108} scale={0.34} seed={11} />
-              <Figure outfit={SOLDIER} x={90} y={108} scale={0.34} seed={12} />
-            </g>
-          )}
           {m.arrival === 'helicopter' && (
             <g>
               <title>{t('view.rescuerAtHatch')}</title>
@@ -474,7 +468,8 @@ export function ShelterView({
         </g>
 
         <Layer id="rim" />
-        {hatchOpen && (
+        {/* (The army's picture brings its own open hatch.) */}
+        {hatchOpen && m.arrival !== 'army' && (
           <g>
             <title>{t('view.hatchOpen')}</title>
             <Layer id="hatch-open" />
@@ -608,6 +603,15 @@ export function ShelterView({
             </g>
           )}
         </g>
+
+        {/* The army at the hatch (painted over this picture's surface: soldiers, the open door
+            and their truck), in front of the surface kit, like the landed helicopter. */}
+        {m.arrival === 'army' && (
+          <g style={dimmed}>
+            <title>{t('view.armyAtHatch')}</title>
+            <image href={armyImg} x={ARMY.x} y={ARMY.y} width={ARMY.w} height={ARMY.h} />
+          </g>
+        )}
 
         {/* Landed: in front of the surface kit, nearer than it (there is no room beside it). */}
         {m.arrival === 'helicopter' && (

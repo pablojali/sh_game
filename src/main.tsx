@@ -10,7 +10,7 @@ if (!rootElement) {
   throw new Error('Root element #root not found in index.html');
 }
 
-// The Android app (Capacitor) starts on its own screen: the logo, a loading bar, and any update.
+// The Android app (Capacitor).
 const nativeApp = 'Capacitor' in window;
 
 // The language's texts first (a small download), so the first screen is already translated. The
@@ -29,6 +29,8 @@ function renderGame() {
   });
 }
 
+// The start screen (logo and loading bar over the ruined city) shows while the game loads. In the
+// Android app it also checks for updates first (src/app/native).
 if (nativeApp) {
   // The keyboard takes the bottom of the screen: keep the field being typed in visible.
   document.addEventListener('focusin', (e) => {
@@ -37,12 +39,13 @@ if (nativeApp) {
       setTimeout(() => field.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
     }
   });
-  void locale
-    .then(() => import('@/app/native/BootScreen'))
-    .then(({ BootScreen }) => root.render(<BootScreen onDone={renderGame} />));
-} else {
-  renderGame();
 }
+void locale
+  .then(() => import('@/app/native/BootScreen'))
+  .then(({ BootScreen }) =>
+    root.render(<BootScreen onDone={renderGame} ready={app} checkUpdates={nativeApp} />),
+  )
+  .catch(renderGame);
 
 // The public game works offline as an installable app (see the offlineShell plugin in
 // vite.config.ts). Not on the dev server, nor on the private studio site, nor in the Android app

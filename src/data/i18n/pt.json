@@ -904,6 +904,7 @@
     "close": "Fechar"
   },
   "boot": {
+    "loading": "Carregando…",
     "checking": "Procurando novidades…",
     "downloading": "Baixando o conteúdo novo… {percent}%",
     "applying": "Iniciando a nova versão…",

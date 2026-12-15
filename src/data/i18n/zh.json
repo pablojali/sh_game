@@ -904,6 +904,7 @@
     "close": "关闭"
   },
   "boot": {
+    "loading": "加载中…",
     "checking": "正在检查更新…",
     "downloading": "正在下载新内容… {percent}%",
     "applying": "正在启动新版本…",
