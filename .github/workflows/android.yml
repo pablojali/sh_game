@@ -1,21 +1,16 @@
 name: Android app
 
-# Builds the Android app (a Capacitor shell that opens the published game) as a tester APK, signed
-# with the fixed key in the ANDROID_DEBUG_KEYSTORE secret. Only when the shell changes: the game
-# itself reaches the app through the web. On main it replaces the APK on the "android-latest"
-# release, to install on a phone.
+# Builds the Android app (Capacitor: the whole game packaged inside the APK, played offline) as a
+# tester APK, signed with the fixed key in the ANDROID_DEBUG_KEYSTORE secret so each one installs
+# over the last. On every push to main it replaces the APK on the "android-latest" release.
+# Optional repository variables VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY turn on
+# accounts, cloud saves and play statistics in the app, as on the website.
 on:
   push:
     branches: [main]
-    paths:
-      - 'android/**'
-      - 'android-shell/**'
-      - 'capacitor.config.ts'
-      - '.github/workflows/android.yml'
   pull_request:
     paths:
       - 'android/**'
-      - 'android-shell/**'
       - 'capacitor.config.ts'
       - '.github/workflows/android.yml'
   workflow_dispatch:
@@ -46,7 +41,11 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null
           "$SDKM" --list_installed | grep -E 'platforms;|build-tools;' || true
       - run: npm ci
-      - run: npm run android:sync
+      - name: Build the game and copy it into the app
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run android:sync
       - name: Tester signing key
         env:
           KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
@@ -59,6 +58,8 @@ jobs:
           fi
       - name: Build the debug APK
         working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew assembleDebug --no-daemon --stacktrace
       - name: Name the APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk shelter-debug.apk
@@ -71,7 +72,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="Debug build of $(git rev-parse --short HEAD). Install on Android: download shelter-debug.apk on the phone and open it (allow installs from this source). The app opens the published game, so game updates need no new APK."
+          NOTES="Debug build of $(git rev-parse --short HEAD). Install on Android: download shelter-debug.apk on the phone and open it (allow installs from this source). The whole game is inside the app and plays offline."
           gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "Android app (latest)" --notes "$NOTES" --prerelease
           gh release edit android-latest --notes "$NOTES"
           gh release upload android-latest shelter-debug.apk --clobber
