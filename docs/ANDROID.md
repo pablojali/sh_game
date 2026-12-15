@@ -41,7 +41,7 @@ The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`; `ANDROID_KEYS
 the tester keystore signs it with the same key as CI. `npm run android:sync` only rebuilds the game
 and copies it into `android/` (then open the folder in Android Studio).
 
-## Not yet
+## Limits
 
 - A signed release build for Google Play (needs a real upload key).
 - AdMob (the ad ids are reserved in `components/ads`, not wired).

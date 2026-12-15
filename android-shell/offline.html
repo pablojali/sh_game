@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>SHELTER</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 24px;
+        box-sizing: border-box;
+        text-align: center;
+        font-family: system-ui, sans-serif;
+        color: #f2ede4;
+        background: #111214;
+      }
+      img {
+        width: 72px;
+        height: 72px;
+        border-radius: 16px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      p {
+        max-width: 34ch;
+        margin: 0;
+        font-size: 14px;
+        color: #a3a6aa;
+      }
+      button {
+        margin-top: 6px;
+        padding: 10px 22px;
+        font:
+          600 14px system-ui,
+          sans-serif;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #141517;
+        background: #d98a2b;
+        border: 0;
+        border-radius: 10px;
+      }
+      button:disabled {
+        opacity: 0.6;
+      }
+    </style>
+  </head>
+  <body>
+    <img src="icon.png" alt="" />
+    <h1 id="title">No connection</h1>
+    <p id="text">SHELTER needs the internet to start. Check your connection.</p>
+    <button id="retry" type="button">Retry</button>
+    <script>
+      // Shown by the Android app (capacitor.config.ts, server.errorPath) when the game cannot load.
+      var GAME_URL = 'https://sh-game.pages.dev/';
+      var TEXTS = {
+        en: [
+          'No connection',
+          'SHELTER needs the internet to start. Check your connection.',
+          'Retry',
+        ],
+        es: [
+          'Sin conexión',
+          'SHELTER necesita internet para empezar. Revisá tu conexión.',
+          'Reintentar',
+        ],
+        pt: [
+          'Sem conexão',
+          'O SHELTER precisa de internet para começar. Verifique sua conexão.',
+          'Tentar de novo',
+        ],
+        fr: [
+          'Pas de connexion',
+          'SHELTER a besoin d’internet pour démarrer. Vérifiez votre connexion.',
+          'Réessayer',
+        ],
+        de: [
+          'Keine Verbindung',
+          'SHELTER braucht Internet zum Starten. Prüfe deine Verbindung.',
+          'Erneut versuchen',
+        ],
+        ja: [
+          '接続がありません',
+          'SHELTER の起動にはインターネットが必要です。接続を確認してください。',
+          '再試行',
+        ],
+        zh: ['无网络连接', 'SHELTER 需要联网才能启动。请检查网络连接。', '重试'],
+      };
+      var lang = (navigator.language || 'en').slice(0, 2);
+      var t = TEXTS[lang] || TEXTS.en;
+      document.documentElement.lang = TEXTS[lang] ? lang : 'en';
+      document.getElementById('title').textContent = t[0];
+      document.getElementById('text').textContent = t[1];
+      var button = document.getElementById('retry');
+      button.textContent = t[2];
+      var retry = function () {
+        button.disabled = true;
+        location.replace(GAME_URL);
+      };
+      button.addEventListener('click', retry);
+      // Back by itself as soon as the phone is online again.
+      window.addEventListener('online', retry);
+    </script>
+  </body>
+</html>

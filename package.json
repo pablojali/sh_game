@@ -21,8 +21,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "simulate": "node scripts/simulate.ts",
-    "android:sync": "npm run build && cap sync android",
-    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug"
+    "android:sync": "cap sync android",
+    "android:apk": "cap sync android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

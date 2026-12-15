@@ -8,9 +8,15 @@ name: Android app
 on:
   push:
     branches: [main]
+    paths:
+      - 'android/**'
+      - 'android-shell/**'
+      - 'capacitor.config.ts'
+      - '.github/workflows/android.yml'
   pull_request:
     paths:
       - 'android/**'
+      - 'android-shell/**'
       - 'capacitor.config.ts'
       - '.github/workflows/android.yml'
   workflow_dispatch:
