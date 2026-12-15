@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import city from '@/assets/boot-city.webp';
-import logo from '@/assets/logo.webp';
 import { Button } from '@/components/common/Button';
+import { TitleScreen } from '@/components/layout/TitleScreen';
 import { useT } from '@/i18n/useT';
 import { installMessage } from './installMessage';
 import { setPendingApp } from './pending';
@@ -19,7 +18,8 @@ type Step =
 const MIN_MS = 900;
 
 /**
- * The start screen, over the ruined city: the game logo and a loading bar while the game loads.
+ * The start screen (the title screen, components/layout/TitleScreen) with a loading bar while the
+ * game loads; the home screen then takes its place on the same picture.
  * In the Android app (`checkUpdates`) it also looks for news: new content (the game, its data and
  * pictures) downloads and applies right here, by itself; a new version of the app itself gets an
  * Update button (or "Later": the home screen offers it again).
@@ -103,19 +103,13 @@ export function BootScreen({
   }
 
   return (
-    <div
-      className={styles.screen}
-      style={{ backgroundImage: `url(${city})` }}
-      role="status"
-      aria-live="polite"
-    >
-      <h1 className={styles.brand}>
-        <img className={styles.logo} src={logo} alt={t('app.title')} />
-      </h1>
+    <TitleScreen>
       <div className={styles.bar} data-busy={step.kind === 'checking' || undefined}>
         <div className={styles.fill} style={{ transform: `scaleX(${fill})` }} />
       </div>
-      <p className={styles.status}>{status}</p>
+      <p className={styles.status} role="status" aria-live="polite">
+        {status}
+      </p>
       {step.kind === 'app' && (
         <div className={styles.actions}>
           <Button onClick={() => void install.start()} disabled={install.phase === 'downloading'}>
@@ -126,6 +120,6 @@ export function BootScreen({
           </Button>
         </div>
       )}
-    </div>
+    </TitleScreen>
   );
 }

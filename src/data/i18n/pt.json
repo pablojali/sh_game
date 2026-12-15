@@ -916,5 +916,24 @@
     "confirm": "Confirme a instalação na janela que abriu.",
     "allow": "Permita instalar a partir do SHELTER nas configurações que abriram e volte.",
     "failed": "Não foi possível baixar a atualização. Tente mais tarde."
+  },
+  "feedback": {
+    "button": "Feedback",
+    "title": "Enviar feedback",
+    "lead": "Encontrou um erro ou tem uma ideia para o jogo? Conte para nós.",
+    "kind": "Tipo",
+    "bug": "Erro",
+    "idea": "Ideia",
+    "other": "Outro",
+    "message": "Mensagem",
+    "placeholder": "O que aconteceu, ou o que você gostaria de ver?",
+    "email": "E-mail (opcional, se quiser resposta)",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "close": "Fechar",
+    "thanks": "Obrigado! Sua mensagem foi enviada.",
+    "failed": "Não foi possível enviar. Tente mais tarde.",
+    "offline": "Você precisa de internet para enviar feedback.",
+    "unavailable": "O feedback não está disponível nesta versão."
   }
 }
