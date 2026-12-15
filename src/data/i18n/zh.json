@@ -22,7 +22,8 @@
     "stageHint": "避难所视图将显示在这里。",
     "olderTab": "游戏已在另一个标签页中以旧版本打开。关闭那个标签页即可载入你的存档。",
     "newGame": "新游戏",
-    "continueDay": "继续 · 第 {day} 天"
+    "continueDay": "继续 · 第 {day} 天",
+    "updateApp": "更新应用"
   },
   "newGame": {
     "step1": "新游戏 · 第 1 步，共 3 步",
@@ -900,5 +901,18 @@
   "hud": {
     "options": "选项",
     "close": "关闭"
+  },
+  "boot": {
+    "checking": "正在检查更新…",
+    "downloading": "正在下载新内容… {percent}%",
+    "applying": "正在启动新版本…",
+    "ready": "就绪",
+    "appUpdate": "应用有新版本可用。",
+    "update": "更新",
+    "later": "稍后",
+    "installing": "正在下载更新… {percent}%",
+    "confirm": "请在打开的窗口中确认安装。",
+    "allow": "请在打开的设置中允许 SHELTER 安装应用，然后返回。",
+    "failed": "无法下载更新，请稍后再试。"
   }
 }

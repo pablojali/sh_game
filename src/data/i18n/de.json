@@ -22,7 +22,8 @@
     "stageHint": "Hier erscheint die Ansicht des Bunkers.",
     "olderTab": "Das Spiel ist in einem anderen Tab mit einer älteren Version geöffnet. Schließe diesen Tab, um deine gespeicherten Spiele zu laden.",
     "newGame": "Neues Spiel",
-    "continueDay": "Fortsetzen · Tag {day}"
+    "continueDay": "Fortsetzen · Tag {day}",
+    "updateApp": "App aktualisieren"
   },
   "newGame": {
     "step1": "Neues Spiel · Schritt 1 von 3",
@@ -900,5 +901,18 @@
   "hud": {
     "options": "Optionen",
     "close": "Schließen"
+  },
+  "boot": {
+    "checking": "Suche nach Neuigkeiten…",
+    "downloading": "Neue Inhalte werden geladen… {percent} %",
+    "applying": "Neue Version wird gestartet…",
+    "ready": "Bereit",
+    "appUpdate": "Eine neue Version der App ist verfügbar.",
+    "update": "Aktualisieren",
+    "later": "Später",
+    "installing": "Update wird geladen… {percent} %",
+    "confirm": "Bestätige die Installation im geöffneten Fenster.",
+    "allow": "Erlaube in den geöffneten Einstellungen Installationen aus SHELTER und kehre dann zurück.",
+    "failed": "Das Update konnte nicht geladen werden. Versuche es später erneut."
   }
 }

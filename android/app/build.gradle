@@ -10,12 +10,18 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 android {
     namespace = "com.sheltersurvival.game"
     compileSdk = rootProject.ext.compileSdkVersion
+    buildFeatures {
+        resValues = true
+    }
     defaultConfig {
         applicationId "com.sheltersurvival.game"
         minSdkVersion rootProject.ext.minSdkVersion
         // CI numbers each build, so every new APK is an update of the last.
         versionCode((System.getenv('VERSION_CODE') ?: '1').toInteger())
         versionName "1.0"
+        // Fingerprint of the native code (CI: the NATIVE_HASH env). The app compares it with the
+        // published one to know whether an update needs a new APK or only a new web bundle.
+        resValue 'string', 'native_hash', (System.getenv('NATIVE_HASH') ?: 'dev')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

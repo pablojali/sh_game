@@ -22,7 +22,8 @@
     "stageHint": "The shelter view will appear here.",
     "olderTab": "The game is open in another tab with an older version. Close that tab to load your saved games.",
     "newGame": "New Game",
-    "continueDay": "Continue · Day {day}"
+    "continueDay": "Continue · Day {day}",
+    "updateApp": "Update the app"
   },
   "newGame": {
     "step1": "New game · Step 1 of 3",
@@ -900,5 +901,18 @@
   "hud": {
     "options": "Options",
     "close": "Close"
+  },
+  "boot": {
+    "checking": "Checking for updates…",
+    "downloading": "Downloading the latest content… {percent}%",
+    "applying": "Starting the new version…",
+    "ready": "Ready",
+    "appUpdate": "A new version of the app is available.",
+    "update": "Update",
+    "later": "Later",
+    "installing": "Downloading the update… {percent}%",
+    "confirm": "Confirm the install in the window that opened.",
+    "allow": "Allow installs from SHELTER in the settings that opened, then come back.",
+    "failed": "The update could not be downloaded. Try again later."
   }
 }

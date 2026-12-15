@@ -1,0 +1,95 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  background: radial-gradient(
+    ellipse at center,
+    var(--color-surface-raised) 0%,
+    var(--color-bg) 70%
+  );
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: clamp(var(--space-3), 2vw, var(--space-6));
+}
+
+.badge {
+  display: block;
+  height: clamp(3.5rem, 13vh, 6.5rem);
+  width: auto;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.5));
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.6rem, 7vh, 3.5rem);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+.bar {
+  position: relative;
+  width: min(320px, 70vw);
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-border);
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background: var(--color-accent);
+  transition: transform 300ms ease;
+}
+
+/* Looking for news: the bar breathes until the answer. */
+.bar[data-busy] .fill {
+  animation: busy 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes busy {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.status {
+  margin: 0;
+  min-height: 1.4em;
+  max-width: 32rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+
+  .bar[data-busy] .fill {
+    animation: none;
+  }
+}

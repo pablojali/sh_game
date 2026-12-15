@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useGame } from '@/app/game/gameContext';
+import { AppUpdateButton } from '@/app/native/AppUpdateButton';
 import { ROUTES } from '@/app/routes/paths';
 import badge from '@/assets/badge.webp';
 import { Button } from '@/components/common/Button';
@@ -61,6 +62,7 @@ export function HomePage() {
             {t('home.continueDay', { day: Math.floor(game.tick / 24) + 1 })}
           </Button>
         )}
+        <AppUpdateButton />
       </div>
 
       {ready && <PastJournals />}

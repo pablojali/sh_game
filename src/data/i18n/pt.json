@@ -22,7 +22,8 @@
     "stageHint": "A vista do abrigo aparecerá aqui.",
     "olderTab": "O jogo está aberto em outra aba com uma versão mais antiga. Feche essa aba para carregar seus jogos salvos.",
     "newGame": "Novo jogo",
-    "continueDay": "Continuar · Dia {day}"
+    "continueDay": "Continuar · Dia {day}",
+    "updateApp": "Atualizar o app"
   },
   "newGame": {
     "step1": "Novo jogo · Etapa 1 de 3",
@@ -900,5 +901,18 @@
   "hud": {
     "options": "Opções",
     "close": "Fechar"
+  },
+  "boot": {
+    "checking": "Procurando novidades…",
+    "downloading": "Baixando o conteúdo novo… {percent}%",
+    "applying": "Iniciando a nova versão…",
+    "ready": "Pronto",
+    "appUpdate": "Há uma nova versão do app.",
+    "update": "Atualizar",
+    "later": "Mais tarde",
+    "installing": "Baixando a atualização… {percent}%",
+    "confirm": "Confirme a instalação na janela que abriu.",
+    "allow": "Permita instalar a partir do SHELTER nas configurações que abriram e volte.",
+    "failed": "Não foi possível baixar a atualização. Tente mais tarde."
   }
 }
