@@ -6,17 +6,12 @@ name: Android app
 # Optional repository variables VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY turn on
 # accounts, cloud saves and play statistics in the app, as on the website.
 on:
+  # Every push to main: the game inside the APK changes with each merge.
   push:
     branches: [main]
-    paths:
-      - 'android/**'
-      - 'android-shell/**'
-      - 'capacitor.config.ts'
-      - '.github/workflows/android.yml'
   pull_request:
     paths:
       - 'android/**'
-      - 'android-shell/**'
       - 'capacitor.config.ts'
       - '.github/workflows/android.yml'
   workflow_dispatch:
