@@ -916,5 +916,24 @@
     "confirm": "Confirmez l'installation dans la fenêtre qui s'est ouverte.",
     "allow": "Autorisez les installations depuis SHELTER dans les réglages ouverts, puis revenez.",
     "failed": "Impossible de télécharger la mise à jour. Réessayez plus tard."
+  },
+  "feedback": {
+    "button": "Avis",
+    "title": "Envoyer un avis",
+    "lead": "Un bug, ou une idée pour le jeu ? Dites-le-nous.",
+    "kind": "Type",
+    "bug": "Bug",
+    "idea": "Idée",
+    "other": "Autre",
+    "message": "Message",
+    "placeholder": "Que s'est-il passé, ou qu'aimeriez-vous voir ?",
+    "email": "E-mail (facultatif, pour une réponse)",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "close": "Fermer",
+    "thanks": "Merci ! Votre message a été envoyé.",
+    "failed": "L'envoi a échoué. Réessayez plus tard.",
+    "offline": "Une connexion internet est nécessaire pour envoyer un avis.",
+    "unavailable": "Les avis ne sont pas disponibles dans cette version."
   }
 }

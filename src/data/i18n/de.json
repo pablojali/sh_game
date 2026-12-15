@@ -916,5 +916,24 @@
     "confirm": "Bestätige die Installation im geöffneten Fenster.",
     "allow": "Erlaube in den geöffneten Einstellungen Installationen aus SHELTER und kehre dann zurück.",
     "failed": "Das Update konnte nicht geladen werden. Versuche es später erneut."
+  },
+  "feedback": {
+    "button": "Feedback",
+    "title": "Feedback senden",
+    "lead": "Einen Fehler gefunden oder eine Idee für das Spiel? Schreib uns.",
+    "kind": "Art",
+    "bug": "Fehler",
+    "idea": "Idee",
+    "other": "Sonstiges",
+    "message": "Nachricht",
+    "placeholder": "Was ist passiert, oder was würdest du gern sehen?",
+    "email": "E-Mail (optional, für eine Antwort)",
+    "send": "Senden",
+    "sending": "Wird gesendet…",
+    "close": "Schließen",
+    "thanks": "Danke! Deine Nachricht wurde gesendet.",
+    "failed": "Senden fehlgeschlagen. Versuche es später erneut.",
+    "offline": "Zum Senden brauchst du eine Internetverbindung.",
+    "unavailable": "Feedback ist in dieser Version nicht verfügbar."
   }
 }
