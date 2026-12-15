@@ -5,8 +5,9 @@ name: Android app
 # over the last. On every push to main it replaces, on the "android-latest" release, the APK, the
 # game as a web bundle (bundle.zip) and update.json, which the installed apps read at start: a new
 # bundle applies by itself; a change to the native app (NATIVE_HASH) offers the new APK instead.
-# Optional repository variables VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY turn on
-# accounts, cloud saves and play statistics in the app, as on the website.
+# Accounts, cloud saves and play statistics use the game's Supabase project, as on the website:
+# its URL and publishable key (public by design, the same the website ships), which the
+# repository variables VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY can replace.
 on:
   # Every push to main: the game inside the APK changes with each merge.
   push:
@@ -57,8 +58,8 @@ jobs:
           fi
       - name: Build the game and copy it into the app
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://xqjfevawgdmpfgdjptwc.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_2VvSXFYWD_WmI51022DgAg_0J9FHtv_' }}
         run: npm run android:sync
       - name: Tester signing key
         env:

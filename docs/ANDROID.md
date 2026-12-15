@@ -48,10 +48,10 @@ run (`versionCode`), so a new one installs over the last and keeps the saved gam
 secret the build still works but is signed with the runner's own key, and the phone must
 uninstall the old app first.
 
-Accounts, cloud saves and play statistics are on only when the repository variables
-`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set (Settings → Secrets and variables
-→ Actions → Variables; the same public values as the website's). Without them the app is local
-only.
+Accounts, cloud saves and play statistics work as on the website: the build uses the game's
+Supabase project (its URL and publishable key, public by design, in the workflow). The repository
+variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` replace them if set. A local
+build without them in `.env.local` is local only.
 
 ## Building locally
 
