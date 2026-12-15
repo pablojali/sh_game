@@ -132,11 +132,11 @@
   },
   "privacy": {
     "title": "Privacidade",
-    "text": "Jogar não exige dados pessoais. Para entender como o jogo é jogado, ele conta visitas e partidas: o cenário de cada partida, o resultado, o dia alcançado, os minutos jogados e como foi jogado (sobrevivente, equipamentos comprados, saídas ao exterior), e em cada visita há quantos dias você veio pela primeira vez. Sem entrar na conta, é anônimo: sem conta, nome, endereço ou identificador do dispositivo. Com a conta conectada, fica associado a ela. Anúncios nunca aparecem offline e nunca mudam o jogo.",
-    "shareStats": "Compartilhar estatísticas de jogo",
+    "text": "Nenhuma informação pessoal é necessária para jogar.\n\nColetamos estatísticas básicas de jogo para entender como o jogo é jogado: visitas, tempo de jogo, resultados de cada cenário, dias sobrevividos, equipamento e atividade de exploração.\n\nSem conta, os dados de jogo são anônimos. Com a sessão iniciada, eles ficam associados à sua conta.\n\nOs anúncios só aparecem online e nunca afetam o jogo.",
+    "shareStats": "Compartilhar estatísticas de jogo anônimas",
     "personalisedAds": "Permitir anúncios personalizados",
     "erase": "Apagar os dados deste dispositivo",
-    "eraseHelp": "Apaga todos os jogos e estatísticas salvos neste dispositivo. Jogos com backup em uma conta podem ser baixados de novo ao entrar.",
+    "eraseHelp": "Apaga todos os jogos salvos e estatísticas guardados neste dispositivo. Os jogos salvos em uma conta podem ser recuperados entrando novamente.",
     "eraseConfirm": "Apagar todos os jogos deste dispositivo?",
     "erased": "Apagado."
   },

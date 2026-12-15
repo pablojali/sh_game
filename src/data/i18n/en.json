@@ -132,11 +132,11 @@
   },
   "privacy": {
     "title": "Privacy",
-    "text": "Playing needs no personal data. To see how the game is played, it counts visits and games: each game’s scenario, outcome, day reached, minutes played and how it was played (survivor, equipment bought, trips outside), and on each visit how many days ago you first came. Signed out, this is anonymous: no account, name, address or device id. Signed in, it is linked to your account. Ads are never shown offline and never change the game.",
-    "shareStats": "Share play statistics",
-    "personalisedAds": "Allow personalised ads",
-    "erase": "Erase this device’s data",
-    "eraseHelp": "Deletes every game and statistic stored on this device. Games backed up to an account can be downloaded again by signing in.",
+    "text": "No personal information is required to play.\n\nWe collect basic gameplay statistics to understand how the game is played, including visits, playtime, scenario results, survival days, equipment, and exploration activity.\n\nWithout an account, gameplay data is anonymous. When logged in, it is linked to your account.\n\nAds are only shown online and never affect gameplay.",
+    "shareStats": "Share anonymous gameplay statistics",
+    "personalisedAds": "Allow personalized ads",
+    "erase": "Delete data from this device",
+    "eraseHelp": "Deletes all locally stored saves and statistics. Account-backed saves can be restored by signing in again.",
     "eraseConfirm": "Erase every game on this device?",
     "erased": "Erased."
   },

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import badge from '@/assets/badge.webp';
+import logo from '@/assets/logo.webp';
 import { Button } from '@/components/common/Button';
 import { useT } from '@/i18n/useT';
 import { installMessage } from './installMessage';
@@ -18,7 +18,7 @@ type Step =
 const MIN_MS = 900;
 
 /**
- * The Android app's start screen: the logo and a loading bar while the app looks for news. New
+ * The Android app's start screen: the game logo (badge and name) and a loading bar while the app looks for news. New
  * content (the game, its data and pictures) downloads and applies right here, by itself; a new
  * version of the app itself gets an Update button (or "Later": the home screen offers it again).
  */
@@ -87,10 +87,9 @@ export function BootScreen({ onDone }: { onDone: () => void }) {
 
   return (
     <div className={styles.screen} role="status" aria-live="polite">
-      <div className={styles.brand}>
-        <img className={styles.badge} src={badge} alt="" />
-        <h1 className={styles.title}>{t('app.title')}</h1>
-      </div>
+      <h1 className={styles.brand}>
+        <img className={styles.logo} src={logo} alt={t('app.title')} />
+      </h1>
       <div className={styles.bar} data-busy={step.kind === 'checking' || undefined}>
         <div className={styles.fill} style={{ transform: `scaleX(${fill})` }} />
       </div>
