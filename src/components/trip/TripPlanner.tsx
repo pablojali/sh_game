@@ -61,13 +61,10 @@ export function TripPlanner({
               onClick={() => onChange({ ...plan, objective: id })}
             >
               <strong>{objectiveText(id).label}</strong>
-              <span>{objectiveText(id).text}</span>
             </button>
           ))}
         </div>
       </fieldset>
-
-      <p className={styles.note}>{t('trip.takeNothing')}</p>
     </div>
   );
 }
