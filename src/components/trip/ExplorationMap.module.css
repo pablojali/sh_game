@@ -347,6 +347,10 @@
 
 .warning {
   margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
   font-size: var(--text-xs);
   line-height: 1.45;
   color: var(--color-text-muted);

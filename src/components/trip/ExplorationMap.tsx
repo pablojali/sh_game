@@ -1,31 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   defaultPlan,
-  dropOnDay,
   inLockdown,
   knownDropIn,
   lateDeparture,
   lockdownDays,
   recentVisits,
-  searchHours,
   sectorConfig,
   sectorRichness,
   searchedSpots,
   sectors,
-  sweepOnDay,
   unstable,
 } from '@/engine';
 import type { SectorId } from '@/types/config.types';
-import type {
-  DayWindow,
-  SimulationContent,
-  SimulationState,
-  TripPlan,
-} from '@/types/simulation.types';
+import type { SimulationContent, SimulationState, TripPlan } from '@/types/simulation.types';
 import { useGameStore } from '@/app/game/gameContext';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/icons/Icon';
-import { getLocale, t as translate } from '@/i18n/i18n';
+import { t as translate } from '@/i18n/i18n';
 import { useT } from '@/i18n/useT';
 import mapImage from '@/assets/map/exploration-map.webp';
 import { TripPlanner } from './TripPlanner';
@@ -91,31 +83,14 @@ const ZOOM_MS = 480;
 const spotName = (kind: SpotKind) =>
   translate(`map.spot${kind.charAt(0).toUpperCase()}${kind.slice(1)}`);
 
-const hoursLabel = (h: number) =>
-  (Math.round(h * 10) / 10).toLocaleString(getLocale(), { maximumFractionDigits: 1 });
-
-/** What the survivor knows before opening the hatch: the risks of going now, for this long. */
-function tripWarning(game: SimulationState, content: SimulationContent, plan: TripPlan): string {
-  const day = Math.floor(game.tick / 24);
-  const known = (list: DayWindow[]) => list.some((w) => day >= w.fromDay && day <= w.toDay);
-  const hints: string[] = [];
-  if (sweepOnDay(game.seed, day, content) && known(game.radio.knownSweeps))
-    hints.push(translate('radio.sweepToday'));
-  if (dropOnDay(game.seed, day, content) && known(game.radio.knownDrops))
-    hints.push(translate('radio.dropNearby'));
-  const late = lateDeparture(game.tick, content, plan.hours)
-    ? translate('radio.late', { hour: content.config.expedition.returnByHour })
-    : null;
-  const sealed = inLockdown(game.tick, content)
-    ? translate('radio.sealed', { day: lockdownDays(content) + 1 })
-    : null;
+/** Two plain tips before opening the hatch: wait for the lockdown to end, go out by day. */
+function tripAdvice(game: SimulationState, content: SimulationContent): string[] {
   return [
-    ...(sealed ? [sealed] : []),
-    ...(late ? [late] : []),
-    translate('radio.fullHours', { hours: plan.hours }),
-    ...hints,
-    translate('radio.risks'),
-  ].join(' ');
+    ...(inLockdown(game.tick, content)
+      ? [translate('trip.adviceDay', { day: lockdownDays(content) + 1 })]
+      : []),
+    translate('trip.adviceDaylight'),
+  ];
 }
 
 /** What the survivor knows of a sector right now (for its tags on the map). */
@@ -348,12 +323,6 @@ export function ExplorationMap({
                     )}
                   </p>
                 )}
-                <p className={styles.time}>
-                  {t('map.time', {
-                    travel: hoursLabel(facts.travel),
-                    search: hoursLabel(searchHours(content, sector, plan.hours)),
-                  })}
-                </p>
               </section>
             ) : (
               <p className={styles.pick}>{t('map.pick')}</p>
@@ -361,7 +330,11 @@ export function ExplorationMap({
 
             <TripPlanner game={game} content={content} plan={plan} onChange={setPlan} />
 
-            <p className={styles.warning}>{tripWarning(game, content, plan)}</p>
+            <ul className={styles.warning}>
+              {tripAdvice(game, content).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
 
             <div className={styles.actions}>
               <Button variant="ghost" onClick={onClose}>
