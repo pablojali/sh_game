@@ -852,7 +852,7 @@ function Sprite({
   strip: Strip;
   px?: number;
   /** Plays the cycle this many times faster (hurrying to the ladder). */
-  pace?: number;
+  pace?: number | undefined;
 }) {
   const px = (scale * (strip.scale ?? 1)) / (strip.hd ?? 1);
   const w = strip.fw * px;
