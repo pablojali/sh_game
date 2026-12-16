@@ -843,7 +843,17 @@
     "commsSilenceTitle": "Appeler dans le vide",
     "commsSilence": "J’ai appelé à la radio encore et encore. Personne n’a répondu.",
     "endRescuedRadio1": "On m’a trouvé grâce à la radio. Des coups sur la trappe, des voix qui m’appelaient d’en haut. Je suis remonté à la lumière du jour.",
-    "endRescuedRadio2": "La position donnée à la radio est arrivée aux bonnes personnes. L’équipe est venue droit à la trappe. Je suis dehors."
+    "endRescuedRadio2": "La position donnée à la radio est arrivée aux bonnes personnes. L’équipe est venue droit à la trappe. Je suis dehors.",
+    "suppliesTitle": "Provisions",
+    "suppliesOpen": "Avant toute chose, j'ai compté tout ce que j'ai. Mieux vaut l'écrire maintenant que deviner plus tard.",
+    "suppliesFood": "Nourriture : {kcal} kcal. De quoi tenir environ {little} jours en mangeant peu, ou {well} jours en mangeant bien.",
+    "suppliesWater": "Eau potable : {liters} litres. Environ {little} jours à {littleL} litres par jour, ou {well} jours à {wellL} litres.",
+    "suppliesBattery": "La batterie stocke {kwh} kWh.",
+    "suppliesInstalled": "Installé : {list}.",
+    "suppliesBasics": "Rien d'autre d'installé, juste l'essentiel.",
+    "suppliesFuel": "{liters} litres de carburant pour le générateur.",
+    "suppliesMedical": "Du matériel médical pour {count} soins.",
+    "suppliesClose": "Il faut que ça tienne {days} jours. Il faudra que ça suffise."
   },
   "comms": {
     "transmit": "Émettre",

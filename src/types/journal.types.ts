@@ -54,6 +54,8 @@ export interface JournalEntry {
   reflection: string;
   /** Real time of the player's last edit (ISO), supplied by the caller. */
   editedAt: string | null;
+  /** The stocktaking written when the shelter is sealed (absent on the three-day pages). */
+  kind?: 'supplies';
   /** Set on the last page, written when the story ends (absent on regular pages). */
   ending?: JournalEnding;
   /** Which line about the survivor's state of mind the page has, if any (not repeated next). */

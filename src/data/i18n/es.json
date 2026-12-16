@@ -843,7 +843,17 @@
     "commsSilenceTitle": "Llamando a la estática",
     "commsSilence": "Llamé por radio una y otra vez. Nadie respondió.",
     "endRescuedRadio1": "Me encontraron gracias a la radio. Golpes en la escotilla, voces que me llamaban desde arriba. Salí a la luz del día.",
-    "endRescuedRadio2": "La posición que di por radio llegó a quien tenía que llegar. El equipo vino directo a la escotilla. Estoy afuera."
+    "endRescuedRadio2": "La posición que di por radio llegó a quien tenía que llegar. El equipo vino directo a la escotilla. Estoy afuera.",
+    "suppliesTitle": "Suministros",
+    "suppliesOpen": "Antes que nada, conté todo lo que tengo. Mejor anotarlo ahora que adivinar después.",
+    "suppliesFood": "Comida: {kcal} kcal. Alcanza para unos {little} días comiendo poco, o {well} días comiendo bien.",
+    "suppliesWater": "Agua potable: {liters} litros. Unos {little} días tomando {littleL} litros por día, o {well} días tomando {wellL} litros.",
+    "suppliesBattery": "La batería guarda {kwh} kWh.",
+    "suppliesInstalled": "Instalado: {list}.",
+    "suppliesBasics": "Nada más instalado, solo lo básico.",
+    "suppliesFuel": "{liters} litros de combustible para el generador.",
+    "suppliesMedical": "Material médico para {count} tratamientos.",
+    "suppliesClose": "Tiene que durar {days} días. Va a tener que alcanzar."
   },
   "comms": {
     "transmit": "Transmitir",

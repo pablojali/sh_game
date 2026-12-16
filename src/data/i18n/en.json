@@ -843,7 +843,17 @@
     "commsSilenceTitle": "Calling into the static",
     "commsSilence": "I called on the radio again and again. Nobody answered.",
     "endRescuedRadio1": "They found me because of the radio. A knock on the hatch, voices calling down to me. I climbed out into daylight.",
-    "endRescuedRadio2": "The position I gave on the radio reached the right people. The team came straight to the hatch. I am out."
+    "endRescuedRadio2": "The position I gave on the radio reached the right people. The team came straight to the hatch. I am out.",
+    "suppliesTitle": "Supplies",
+    "suppliesOpen": "Before anything else, I counted everything I have. Better to write it down now than to guess later.",
+    "suppliesFood": "Food: {kcal} kcal. Enough for about {little} days eating little, or {well} days eating well.",
+    "suppliesWater": "Drinking water: {liters} liters. About {little} days drinking {littleL} liters a day, or {well} days drinking {wellL} liters.",
+    "suppliesBattery": "The battery holds {kwh} kWh.",
+    "suppliesInstalled": "Installed: {list}.",
+    "suppliesBasics": "Nothing else installed, only the basics.",
+    "suppliesFuel": "{liters} liters of fuel for the generator.",
+    "suppliesMedical": "Medical supplies for {count} treatments.",
+    "suppliesClose": "It has to last {days} days. It will have to be enough."
   },
   "comms": {
     "transmit": "Transmit",

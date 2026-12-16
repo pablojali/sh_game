@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import type { ExpeditionOutcome } from '../../types/config.types.ts';
 import type { SimulationContent, SimulationState } from '../../types/simulation.types.ts';
-import { abandonJournal, journalEntries, journalOf, writeReflection } from '../journal.ts';
+import {
+  abandonJournal,
+  journalEntries as allEntries,
+  journalOf,
+  SUPPLIES_PAGE_ID,
+  writeReflection,
+} from '../journal.ts';
 import { deserializeGame, serializeGame } from '../SaveSerializer.ts';
 import { advance, createGame, goOutside, replay } from '../SimulationEngine.ts';
 import { getTimeInfo } from '../TimeEngine.ts';
 import { defaultContent, newGame, quietContent, run } from './helpers.ts';
 
+/** The three-day pages (and last pages): the stocktaking page of a new game left out. */
+const journalEntries = (s: SimulationState) => allEntries(s).filter((e) => !e.kind);
 const pages = (s: SimulationState) => journalEntries(s).length;
 
 /** Advances hour by hour until a page is written (or `limit` hours pass). */
@@ -28,6 +36,26 @@ const tripsFind = quietContent((c) => {
 describe('Personal journal', () => {
   const content = quietContent();
   const bedtime = content.config.schedule.bedtimeHour;
+
+  it('starts with a stocktaking page: food and water days eating and drinking little or well', () => {
+    const s = newGame(['foodMedium', 'waterMedium', 'radio'], {}, content);
+    const [page, ...rest] = allEntries(s);
+    expect(rest).toEqual([]);
+    expect(page).toMatchObject({ id: SUPPLIES_PAGE_ID, kind: 'supplies', fromDay: 1, toDay: 1 });
+    const text = page?.paragraphs.join(' ') ?? '';
+    const { config } = content;
+    const kcal = s.resources.foodKcal;
+    const perDay = config.human.nutrition.fullRationKcalPerDay;
+    expect(text).toContain(`${String(Math.floor(kcal / (perDay * 0.5)))} days eating little`);
+    expect(text).toContain(`${String(Math.floor(kcal / perDay))} days eating well`);
+    const water = s.resources.potableWaterL;
+    expect(text).toContain(`${String(Math.floor(water / 1.5))} days drinking 1.5 liters`);
+    expect(text).toContain(`${String(Math.floor(water / 2.5))} days drinking 2.5 liters`);
+    expect(text).toMatch(/Installed: .*radio/i);
+    // The three-day pages keep their own numbering.
+    const later = untilPage(s, content);
+    expect(journalEntries(later)[0]).toMatchObject({ id: 'journal-0', period: 0, fromDay: 1 });
+  });
 
   it('writes the first page as the survivor lies down on day 3, about days 1–3', () => {
     const start = newGame(undefined, {}, content);

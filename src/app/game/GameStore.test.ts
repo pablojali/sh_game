@@ -244,6 +244,9 @@ describe('GameStore journal', () => {
     await store.init();
     store.startNewGame(5, ['foodLittle', 'waterLittle']);
     store.finishIntro();
+    // First thing after the intro: the survivor counts the supplies, on the journal's first page.
+    expect(store.getSnapshot().journal).toEqual({ entryId: 'journal-supplies' });
+    store.closeJournal();
     store.setSpeed('normal');
     // Play until something stops the clock; dismiss anything but the journal.
     for (let i = 0; i < 2000 && !store.getSnapshot().journal; i++) {
@@ -305,9 +308,9 @@ describe('GameStore journal', () => {
     const reloaded = open();
     await reloaded.init();
     const entries = reloaded.getSnapshot().game?.journal?.entries ?? [];
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ mood: 'tired', reflection: 'Long night.' });
-    expect(entries[0]?.editedAt).toMatch(/^\d{4}-/);
+    expect(entries.map((e) => e.id)).toEqual(['journal-supplies', 'journal-0']);
+    expect(entries[1]).toMatchObject({ mood: 'tired', reflection: 'Long night.' });
+    expect(entries[1]?.editedAt).toMatch(/^\d{4}-/);
     expect(reloaded.getSnapshot().journal).toBeNull();
   });
 });
