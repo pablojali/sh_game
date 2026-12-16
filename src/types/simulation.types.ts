@@ -174,6 +174,11 @@ export interface TripPlan {
   objective: ExpeditionObjective;
   /** The sector picked on the map (absent: no particular place, as forced trips and old saves). */
   sector?: SectorId;
+  /**
+   * The building or plot picked in the sector's close-up (an id of the map's own, e.g.
+   * `commercial-market`). It changes nothing in the trip: it is remembered as searched.
+   */
+  spot?: string;
 }
 
 /** Water and food carried in the pack (the trip's supplies). */
@@ -298,6 +303,8 @@ export interface SimulationState {
     last?: TripReport;
     /** When each sector was last searched (departure ticks, the latest few). Older saves: none. */
     visits?: Partial<Record<SectorId, number[]>>;
+    /** The buildings and plots already searched in each sector (the map marks them). */
+    searched?: Partial<Record<SectorId, string[]>>;
   };
   disaster: {
     aftershocks: number;

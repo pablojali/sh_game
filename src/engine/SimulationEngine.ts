@@ -276,6 +276,7 @@ export function goOutside(
         hours: plan.hours,
         objective: plan.objective,
         ...(plan.sector ? { sector: plan.sector } : {}),
+        ...(plan.spot ? { spot: plan.spot } : {}),
       },
     },
   ];

@@ -90,6 +90,7 @@
   min-height: 0;
   background: #0b0c0d;
   container-type: size;
+  overflow: hidden;
 }
 
 .map {
@@ -369,6 +370,229 @@
 }
 
 /* Narrow screens held upright: the map on top, the planner under it. */
+/* ------------------------------------------------------------------ zoom into a sector */
+
+.map {
+  transition:
+    transform 480ms cubic-bezier(0.55, 0, 0.7, 0.4),
+    opacity 480ms ease-in,
+    filter 480ms ease-in;
+}
+
+.map[data-zooming='yes'] {
+  transform: scale(2.6);
+  opacity: 0;
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+.closeUp {
+  animation: closeUpIn 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes closeUpIn {
+  from {
+    transform: scale(1.35);
+    opacity: 0;
+    filter: blur(6px);
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map,
+  .closeUp {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Up close the painted captions are fully covered. */
+.closeUp .titleBox {
+  background: rgb(22, 24, 26);
+}
+
+/* The caption painted over the medical centre, covered by the translated one. */
+.sectorTag {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.3cqw;
+  color: #eceae6;
+  text-align: center;
+  background: rgb(22, 24, 26);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.5cqw;
+}
+
+.sectorTag strong {
+  font-size: max(11px, 1.6cqw);
+  text-transform: uppercase;
+}
+
+.sectorTag span {
+  font-size: max(9px, 1.15cqw);
+  color: #c9c6c0;
+}
+
+.spots {
+  position: absolute;
+  inset: 0;
+}
+
+/* A building or plot: a ring on the picture. */
+.spot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: max(26px, 3.6cqw);
+  aspect-ratio: 1;
+  padding: 0;
+  translate: -50% -50%;
+  background: rgba(10, 11, 12, 0.35);
+  border: max(2px, 0.25cqw) solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 max(1px, 0.12cqw) rgba(0, 0, 0, 0.6),
+    0 0 1.2cqw rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  transition:
+    transform 140ms ease-out,
+    background-color 140ms ease-out,
+    border-color 140ms ease-out;
+}
+
+.spot::after {
+  content: '';
+  width: 26%;
+  aspect-ratio: 1;
+  background: currentColor;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.spot:hover,
+.spot:focus-visible {
+  transform: scale(1.15);
+  border-color: var(--color-accent-strong);
+  outline: none;
+}
+
+.spot[aria-checked='true'] {
+  background: rgba(217, 138, 43, 0.45);
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 max(2px, 0.3cqw) rgba(217, 138, 43, 0.45),
+    0 0 1.6cqw rgba(217, 138, 43, 0.6);
+  animation: spotPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes spotPulse {
+  50% {
+    box-shadow:
+      0 0 0 max(4px, 0.7cqw) rgba(217, 138, 43, 0.15),
+      0 0 1.6cqw rgba(217, 138, 43, 0.6);
+  }
+}
+
+/* Already searched: a grey cross over a dimmer ring. */
+.spot[data-searched='yes'] {
+  background: rgba(40, 42, 44, 0.75);
+  border-color: rgba(170, 172, 175, 0.75);
+}
+
+.spot[data-searched='yes']::after {
+  display: none;
+}
+
+.spot svg {
+  width: 70%;
+  height: 70%;
+  fill: none;
+  stroke: #b4b6b9;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+.spot[data-searched='yes'][aria-checked='true'] {
+  border-color: var(--color-accent);
+}
+
+.spotName {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  translate: -50% calc(max(15px, 2.1cqw));
+  padding: 2px 8px;
+  font-size: max(11px, 1.15cqw);
+  font-weight: 600;
+  white-space: nowrap;
+  color: #eceae6;
+  background: rgba(22, 24, 26, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.spotName em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: max(9px, 0.85cqw);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #a9abae;
+}
+
+.backToTown {
+  position: absolute;
+  left: 1.4cqw;
+  bottom: 1.4cqw;
+  padding: max(6px, 0.6cqw) max(10px, 1.1cqw);
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: max(11px, 1.05cqw);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #eceae6;
+  background: rgba(22, 24, 26, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.backToTown:hover,
+.backToTown:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.building {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.building[data-picked='yes'] {
+  color: var(--color-text);
+  border-style: solid;
+  border-color: var(--color-accent-muted);
+}
+
+.building span {
+  color: var(--color-text-muted);
+}
+
 @media (max-width: 760px) and (orientation: portrait) {
   .body {
     grid-template-columns: 1fr;

@@ -10,6 +10,7 @@ import {
   searchHours,
   sectorConfig,
   sectorRichness,
+  searchedSpots,
   sectors,
   sweepOnDay,
   unstable,
@@ -29,6 +30,7 @@ import { useT } from '@/i18n/useT';
 import mapImage from '@/assets/map/exploration-map.webp';
 import { TripPlanner } from './TripPlanner';
 import { sectorText } from './tripText';
+import { SECTOR_VIEWS, spotLabel, type SectorView, type Spot, type SpotKind } from './sectorSpots';
 import styles from './ExplorationMap.module.css';
 
 /** The picture's own size: the areas and labels below are drawn in its pixels. */
@@ -66,9 +68,28 @@ const AREAS: Record<SectorId, Area> = {
 
 const pct = (x: number, of: number) => `${String((x / of) * 100)}%`;
 
-function box([x, y, w, h]: [number, number, number, number]) {
-  return { left: pct(x, W), top: pct(y, H), minWidth: pct(w, W), minHeight: pct(h, H) };
+function box([x, y, w, h]: [number, number, number, number], width = W, height = H) {
+  return {
+    left: pct(x, width),
+    top: pct(y, height),
+    minWidth: pct(w, width),
+    minHeight: pct(h, height),
+  };
 }
+
+/** Where a sector sits on the town map (the middle of its outline): the zoom heads there. */
+function centre(id: SectorId) {
+  const xy = AREAS[id].points.split(' ').map((p) => p.split(',').map(Number) as [number, number]);
+  const x = xy.reduce((sum, p) => sum + p[0], 0) / xy.length;
+  const y = xy.reduce((sum, p) => sum + p[1], 0) / xy.length;
+  return `${pct(x, W)} ${pct(y, H)}`;
+}
+
+/** How long the zoom into a sector takes (the close-up then comes in). */
+const ZOOM_MS = 480;
+
+const spotName = (kind: SpotKind) =>
+  translate(`map.spot${kind.charAt(0).toUpperCase()}${kind.slice(1)}`);
 
 const hoursLabel = (h: number) =>
   (Math.round(h * 10) / 10).toLocaleString(getLocale(), { maximumFractionDigits: 1 });
@@ -151,7 +172,30 @@ export function ExplorationMap({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const choose = (id: SectorId) => setPlan((p) => ({ ...p, sector: id }));
+  /** The sector seen up close (its buildings), and the one being zoomed into. */
+  const [closeUp, setCloseUp] = useState<SectorId | null>(null);
+  const [zooming, setZooming] = useState<SectorId | null>(null);
+  useEffect(() => {
+    if (!zooming) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const id = setTimeout(
+      () => {
+        setCloseUp(zooming);
+        setZooming(null);
+      },
+      still ? 0 : ZOOM_MS,
+    );
+    return () => clearTimeout(id);
+  }, [zooming]);
+
+  const choose = (id: SectorId) => {
+    // Another sector: the building picked in the last one no longer applies.
+    setPlan((p) => (p.sector === id ? p : { hours: p.hours, objective: p.objective, sector: id }));
+    if (SECTOR_VIEWS[id]) setZooming(id);
+  };
+  const view = closeUp ? SECTOR_VIEWS[closeUp] : null;
+  const pickedSpot = view?.spots.find((x) => x.id === plan.spot) ?? null;
+  const searched = sector ? searchedSpots(game, sector) : [];
   const late = lateDeparture(game.tick, content, plan.hours);
   const facts = sector ? sectorFacts(game, content, sector) : null;
   const text = sector ? sectorText(sector) : null;
@@ -186,69 +230,85 @@ export function ExplorationMap({
 
         <div className={styles.body}>
           <div className={styles.mapCell}>
-            <div className={styles.map}>
-              <img src={mapImage} alt="" className={styles.image} draggable={false} />
-              <svg
-                className={styles.areas}
-                viewBox={`0 0 ${String(W)} ${String(H)}`}
-                preserveAspectRatio="none"
-                aria-hidden="true"
+            {closeUp && view ? (
+              <CloseUp
+                key={closeUp}
+                id={closeUp}
+                view={view}
+                picked={plan.spot ?? null}
+                searched={searched}
+                onPick={(spot) => setPlan((p) => ({ ...p, spot }))}
+                onBack={() => setCloseUp(null)}
+              />
+            ) : (
+              <div
+                className={styles.map}
+                data-zooming={zooming ? 'yes' : undefined}
+                style={zooming ? { transformOrigin: centre(zooming) } : undefined}
               >
-                {ids.map((id) => (
-                  <polygon
-                    key={id}
-                    points={AREAS[id].points}
-                    className={styles.area}
-                    data-sector={id}
-                    data-selected={sector === id ? 'yes' : undefined}
-                    data-hover={hover === id ? 'yes' : undefined}
-                    onClick={() => choose(id)}
-                    onMouseEnter={() => setHover(id)}
-                    onMouseLeave={() => setHover(null)}
-                  />
-                ))}
-              </svg>
-
-              {/* The picture's English captions, covered by translated ones. */}
-              <div className={styles.titleBox} style={box([22, 17, 480, 88])}>
-                <strong>{t('map.title')}</strong>
-                <span>{t('map.hint')}</span>
-              </div>
-              <div className={styles.shelterBox} style={box([150, 322, 112, 46])}>
-                {t('map.shelter')}
-              </div>
-              <div className={styles.infoBox} style={box([20, 906, 483, 84])}>
-                {t('map.info')}
-              </div>
-
-              <div className={styles.labels} role="radiogroup" aria-label={t('map.hint')}>
-                {ids.map((id) => {
-                  const f = sectorFacts(game, content, id);
-                  return (
-                    <button
+                <img src={mapImage} alt="" className={styles.image} draggable={false} />
+                <svg
+                  className={styles.areas}
+                  viewBox={`0 0 ${String(W)} ${String(H)}`}
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  {ids.map((id) => (
+                    <polygon
                       key={id}
-                      type="button"
-                      role="radio"
-                      aria-checked={sector === id}
-                      className={styles.label}
+                      points={AREAS[id].points}
+                      className={styles.area}
                       data-sector={id}
-                      style={box(AREAS[id].label)}
+                      data-selected={sector === id ? 'yes' : undefined}
+                      data-hover={hover === id ? 'yes' : undefined}
                       onClick={() => choose(id)}
                       onMouseEnter={() => setHover(id)}
                       onMouseLeave={() => setHover(null)}
-                    >
-                      <strong>{sectorText(id).name}</strong>
-                      <span>{sectorText(id).sub}</span>
-                      {(f.drop || f.unstable) && (
-                        <em data-tone={f.drop ? 'good' : 'danger'}>
-                          {f.drop ? t('map.drop') : t('map.unstable')}
-                        </em>
-                      )}
-                    </button>
-                  );
-                })}
+                    />
+                  ))}
+                </svg>
+
+                {/* The picture's English captions, covered by translated ones. */}
+                <div className={styles.titleBox} style={box([22, 17, 480, 88])}>
+                  <strong>{t('map.title')}</strong>
+                  <span>{t('map.hint')}</span>
+                </div>
+                <div className={styles.shelterBox} style={box([150, 322, 112, 46])}>
+                  {t('map.shelter')}
+                </div>
+                <div className={styles.infoBox} style={box([20, 906, 483, 84])}>
+                  {t('map.info')}
+                </div>
+
+                <div className={styles.labels} role="radiogroup" aria-label={t('map.hint')}>
+                  {ids.map((id) => {
+                    const f = sectorFacts(game, content, id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        role="radio"
+                        aria-checked={sector === id}
+                        className={styles.label}
+                        data-sector={id}
+                        style={box(AREAS[id].label)}
+                        onClick={() => choose(id)}
+                        onMouseEnter={() => setHover(id)}
+                        onMouseLeave={() => setHover(null)}
+                      >
+                        <strong>{sectorText(id).name}</strong>
+                        <span>{sectorText(id).sub}</span>
+                        {(f.drop || f.unstable) && (
+                          <em data-tone={f.drop ? 'good' : 'danger'}>
+                            {f.drop ? t('map.drop') : t('map.unstable')}
+                          </em>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <aside className={styles.side}>
@@ -278,6 +338,16 @@ export function ExplorationMap({
                   )}
                 </div>
                 <p className={styles.text}>{text.text}</p>
+                {view && closeUp === sector && (
+                  <p className={styles.building} data-picked={pickedSpot ? 'yes' : undefined}>
+                    {pickedSpot
+                      ? t('map.building', { name: spotLabel(view, pickedSpot, spotName) })
+                      : t('map.pickBuilding')}
+                    {pickedSpot && searched.includes(pickedSpot.id) && (
+                      <span> {t('map.searchedBefore')}</span>
+                    )}
+                  </p>
+                )}
                 <p className={styles.time}>
                   {t('map.time', {
                     travel: hoursLabel(facts.travel),
@@ -298,7 +368,10 @@ export function ExplorationMap({
                 {t('radio.stayInside')}
               </Button>
               <Button
-                disabled={ids.length > 0 && !sector}
+                disabled={
+                  (ids.length > 0 && !sector) ||
+                  (sector !== null && !!SECTOR_VIEWS[sector] && !plan.spot)
+                }
                 onClick={() => {
                   store.goOutside(plan);
                   onClose();
@@ -310,6 +383,94 @@ export function ExplorationMap({
           </aside>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * A sector up close: its picture and the buildings and plots the survivor can head for. Those
+ * already searched carry a grey cross (they can be picked again; nothing differs between them).
+ */
+function CloseUp({
+  id,
+  view,
+  picked,
+  searched,
+  onPick,
+  onBack,
+}: {
+  id: SectorId;
+  view: SectorView;
+  picked: string | null;
+  searched: readonly string[];
+  onPick: (spot: string) => void;
+  onBack: () => void;
+}) {
+  const t = useT();
+  const [hover, setHover] = useState<Spot | null>(null);
+  const shown = hover ?? view.spots.find((x) => x.id === picked) ?? null;
+  return (
+    <div
+      className={`${styles.map} ${styles.closeUp}`}
+      style={{
+        aspectRatio: `${String(view.w)} / ${String(view.h)}`,
+        width: `min(100cqw, ${String((view.w / view.h) * 100)}cqh)`,
+      }}
+    >
+      <img src={view.image} alt="" className={styles.image} draggable={false} />
+      <div className={styles.titleBox} style={box(view.title, view.w, view.h)}>
+        <strong>{sectorText(id).name}</strong>
+        <span>{t('map.pickBuilding')}</span>
+      </div>
+      {view.label && (
+        <div className={styles.sectorTag} style={box(view.label, view.w, view.h)}>
+          <strong>{sectorText(id).name}</strong>
+          <span>{sectorText(id).sub}</span>
+        </div>
+      )}
+      <div className={styles.spots} role="radiogroup" aria-label={t('map.pickBuilding')}>
+        {view.spots.map((s) => {
+          const name = spotLabel(view, s, spotName);
+          const done = searched.includes(s.id);
+          return (
+            <button
+              key={s.id}
+              type="button"
+              role="radio"
+              aria-checked={picked === s.id}
+              aria-label={done ? `${name} · ${t('map.spotSearched')}` : name}
+              title={name}
+              className={styles.spot}
+              data-searched={done ? 'yes' : undefined}
+              style={{ left: pct(s.x, view.w), top: pct(s.y, view.h) }}
+              onClick={() => onPick(s.id)}
+              onMouseEnter={() => setHover(s)}
+              onMouseLeave={() => setHover(null)}
+              onFocus={() => setHover(s)}
+              onBlur={() => setHover(null)}
+            >
+              {done && (
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {shown && (
+        <div
+          className={styles.spotName}
+          style={{ left: pct(shown.x, view.w), top: pct(shown.y, view.h) }}
+          aria-hidden="true"
+        >
+          {spotLabel(view, shown, spotName)}
+          {searched.includes(shown.id) && <em>{t('map.spotSearched')}</em>}
+        </div>
+      )}
+      <button type="button" className={styles.backToTown} onClick={onBack}>
+        ← {t('map.back')}
+      </button>
     </div>
   );
 }

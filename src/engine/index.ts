@@ -53,6 +53,7 @@ export {
   knownDropIn,
   recentVisits,
   searchHours,
+  searchedSpots,
   sectorConfig,
   sectorRichness,
   sectors,
