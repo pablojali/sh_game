@@ -22,6 +22,9 @@ import type { Gender } from '@/types/simulation.types';
 import { useT } from '@/i18n/useT';
 import styles from './PreparePage.module.css';
 
+/** Must match the compact media query in PreparePage.module.css. */
+const COMPACT = '(max-height: 520px)';
+
 export function PreparePage() {
   const [params] = useSearchParams();
   const scenarioId = params.get('scenario') ?? '';
@@ -50,6 +53,8 @@ function Preparation({
   const [focused, setFocused] = useState<EquipmentId>(content.catalog[0]?.id ?? 'solarPanels');
   const [seedText, setSeedText] = useState(() => String(randomSeed()));
   const [confirming, setConfirming] = useState(false);
+  /** Short screens (a phone sideways) pick the items first, then review the shelter. */
+  const [step, setStep] = useState<'items' | 'review'>('items');
 
   const summary = useMemo(() => summarizeSelection(selection, content), [selection, content]);
   const projection = useMemo(() => projectShelter(selection, content), [selection, content]);
@@ -146,16 +151,21 @@ function Preparation({
   };
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-step={step}>
       <header className={styles.header}>
         <button
           type="button"
           className={styles.back}
-          onClick={() =>
+          onClick={() => {
+            if (step === 'review' && window.matchMedia(COMPACT).matches) {
+              setStep('items');
+              setConfirming(false);
+              return;
+            }
             void navigate(
               `${ROUTES.newGame}?scenario=${scenarioId}&step=survivor&survivor=${gender}`,
-            )
-          }
+            );
+          }}
           aria-label={t('common.back')}
         >
           <Icon name="back" size={22} />
@@ -181,6 +191,9 @@ function Preparation({
             <div style={{ width: `${Math.min(100, spentPct)}%` }} />
           </div>
         </div>
+        <Button className={styles.next} onClick={() => setStep('review')}>
+          {t('common.continue')}
+        </Button>
       </header>
 
       <div className={styles.layout}>
