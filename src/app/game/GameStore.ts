@@ -8,6 +8,7 @@ import {
   goOutside,
   INITIAL_PLAYBACK,
   serializeGame,
+  SUPPLIES_PAGE_ID,
   setDecisions,
   takeMedicalUnit,
   crankLantern,
@@ -231,8 +232,12 @@ export class GameStore {
     await this.#saving;
   }
 
+  /** The intro ended: the survivor's first act is to count the supplies, in the journal. */
   finishIntro(): void {
     this.#set({ introPending: false });
+    const entries = this.#snapshot.game?.journal?.entries ?? [];
+    if (entries.length === 1 && entries[0]?.id === SUPPLIES_PAGE_ID)
+      this.openJournal(SUPPLIES_PAGE_ID);
   }
 
   /** A story popup opened: pause, remembering the speed to resume at. */

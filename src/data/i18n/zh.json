@@ -843,7 +843,17 @@
     "commsSilenceTitle": "对着杂音呼叫",
     "commsSilence": "我一遍又一遍地在无线电里呼叫。没有人回答。",
     "endRescuedRadio1": "他们是因为无线电找到我的。舱口被敲响，上面有人在喊我。我爬了出去，走进日光里。",
-    "endRescuedRadio2": "我在无线电里报的位置传到了对的人那里。救援队直接来到舱口。我出来了。"
+    "endRescuedRadio2": "我在无线电里报的位置传到了对的人那里。救援队直接来到舱口。我出来了。",
+    "suppliesTitle": "物资",
+    "suppliesOpen": "我首先清点了手头所有的东西。现在记下来，总比以后靠猜好。",
+    "suppliesFood": "食物：{kcal} 千卡。省着吃大约够{little}天，吃饱的话够{well}天。",
+    "suppliesWater": "饮用水：{liters}升。每天喝{littleL}升大约够{little}天，喝{wellL}升够{well}天。",
+    "suppliesBattery": "电池容量为{kwh} kWh。",
+    "suppliesInstalled": "已安装：{list}。",
+    "suppliesBasics": "没有安装别的，只有基本的东西。",
+    "suppliesFuel": "发电机有{liters}升燃料。",
+    "suppliesMedical": "医疗用品够{count}次治疗。",
+    "suppliesClose": "必须撑过{days}天。只能让它够用。"
   },
   "comms": {
     "transmit": "发送",

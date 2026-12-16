@@ -39,7 +39,7 @@ import {
   resolveIllness,
   stepHuman,
 } from './HumanEngine.ts';
-import { maybeWriteJournal, newJournal } from './journal.ts';
+import { maybeWriteJournal, newJournal, suppliesPage } from './journal.ts';
 import { lockdownDays } from './lockdown.ts';
 import { appendLog, type LogDraft } from './log.ts';
 import { crank, crankBlocker, drainLantern } from './salvage.ts';
@@ -173,6 +173,7 @@ export function createGame(options: NewGameOptions, content: SimulationContent):
   clampResources(draft, content);
   appendLog(draft, logs, config.events.logLimit);
   draft.journal = newJournal(draft);
+  draft.journal.entries.push(suppliesPage(draft, content));
   return draft;
 }
 

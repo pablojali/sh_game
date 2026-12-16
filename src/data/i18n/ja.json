@@ -843,7 +843,17 @@
     "commsSilenceTitle": "雑音への呼びかけ",
     "commsSilence": "何度も何度も無線で呼びかけた。誰も答えなかった。",
     "endRescuedRadio1": "無線のおかげで見つけてもらえた。ハッチを叩く音、上から呼ぶ声。私は日の光の中へ這い出た。",
-    "endRescuedRadio2": "無線で伝えた位置が、届くべき人に届いた。隊はまっすぐハッチに来た。外に出られた。"
+    "endRescuedRadio2": "無線で伝えた位置が、届くべき人に届いた。隊はまっすぐハッチに来た。外に出られた。",
+    "suppliesTitle": "物資",
+    "suppliesOpen": "何よりも先に、手元にあるものをすべて数えた。あとで当て推量するより、今書き留めておくほうがいい。",
+    "suppliesFood": "食料：{kcal} kcal。少なく食べれば約{little}日、しっかり食べれば{well}日もつ。",
+    "suppliesWater": "飲み水：{liters}リットル。1日{littleL}リットルなら約{little}日、{wellL}リットルなら{well}日。",
+    "suppliesBattery": "バッテリーの容量は{kwh} kWh。",
+    "suppliesInstalled": "設置済み：{list}。",
+    "suppliesBasics": "ほかに設置したものはない。最低限のものだけ。",
+    "suppliesFuel": "発電機の燃料が{liters}リットル。",
+    "suppliesMedical": "医療品は{count}回分の治療ができる。",
+    "suppliesClose": "{days}日もたせなければならない。足りるようにするしかない。"
   },
   "comms": {
     "transmit": "送信",

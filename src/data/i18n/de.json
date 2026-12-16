@@ -843,7 +843,17 @@
     "commsSilenceTitle": "Rufe ins Rauschen",
     "commsSilence": "Ich habe wieder und wieder über Funk gerufen. Niemand hat geantwortet.",
     "endRescuedRadio1": "Sie haben mich wegen des Funkgeräts gefunden. Klopfen an der Luke, Stimmen, die von oben nach mir riefen. Ich bin hinaus ins Tageslicht geklettert.",
-    "endRescuedRadio2": "Die Position, die ich über Funk durchgegeben habe, ist bei den Richtigen angekommen. Das Team kam direkt zur Luke. Ich bin draußen."
+    "endRescuedRadio2": "Die Position, die ich über Funk durchgegeben habe, ist bei den Richtigen angekommen. Das Team kam direkt zur Luke. Ich bin draußen.",
+    "suppliesTitle": "Vorräte",
+    "suppliesOpen": "Als Erstes habe ich alles gezählt, was ich habe. Besser jetzt aufschreiben als später raten.",
+    "suppliesFood": "Essen: {kcal} kcal. Reicht etwa {little} Tage, wenn ich wenig esse, oder {well} Tage, wenn ich gut esse.",
+    "suppliesWater": "Trinkwasser: {liters} Liter. Etwa {little} Tage bei {littleL} Litern am Tag, oder {well} Tage bei {wellL} Litern.",
+    "suppliesBattery": "Die Batterie speichert {kwh} kWh.",
+    "suppliesInstalled": "Eingebaut: {list}.",
+    "suppliesBasics": "Sonst nichts eingebaut, nur das Nötigste.",
+    "suppliesFuel": "{liters} Liter Treibstoff für den Generator.",
+    "suppliesMedical": "Medizinisches Material für {count} Behandlungen.",
+    "suppliesClose": "Es muss {days} Tage reichen. Es wird reichen müssen."
   },
   "comms": {
     "transmit": "Senden",

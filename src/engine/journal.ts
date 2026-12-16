@@ -61,6 +61,78 @@ export function newJournal(state: SimulationState): JournalState {
   return startJournal(state, 0, 0);
 }
 
+/** Id of the first page of a new game: the stocktaking. */
+export const SUPPLIES_PAGE_ID = 'journal-supplies';
+
+/**
+ * The first page, written as the shelter is sealed: the survivor counts what there is, how long
+ * the food and water last eating little or well, and what is installed. Not one of the regular
+ * three-day pages (their numbering and wording leave it out).
+ */
+export function suppliesPage(state: SimulationState, content: SimulationContent): JournalEntry {
+  story = content.story;
+  const { config } = content;
+  const res = state.resources;
+  const values = (k: 'foodRation' | 'waterRationL') =>
+    config.decisionOptions[k].map((o) => Number(o.value));
+  const perDay = config.human.nutrition.fullRationKcalPerDay;
+  const eatLittle = Math.min(...values('foodRation'));
+  const eatWell = Math.max(...values('foodRation'));
+  const drinkLittle = Math.min(...values('waterRationL'));
+  const drinkWell = config.defaultDecisions.waterRationL;
+  const days = (stock: number, daily: number) => count(Math.floor(stock / daily));
+  const liters = (l: number) => num(l, Number.isInteger(l) ? 0 : 1);
+
+  // Medical supplies have their own line; provisions are in the food and water.
+  const installed = state.setup.purchased
+    .map((id) => content.catalog.find((d) => d.id === id))
+    .filter((d) => d && !d.group && d.id !== 'medicalSupplies')
+    .map((d) => midSentence(d?.name ?? ''));
+  const kit = [
+    n('suppliesBattery', { kwh: num(res.batteryWh / 1000, 1) }),
+    installed.length > 0 ? n('suppliesInstalled', { list: list(installed) }) : n('suppliesBasics'),
+    state.setup.purchased.includes('backupGenerator')
+      ? n('suppliesFuel', { liters: liters(res.fuelL) })
+      : '',
+    res.medicalUnits > 0 ? n('suppliesMedical', { count: count(res.medicalUnits) }) : '',
+  ];
+  const time = getTimeInfo(state.tick, content.scenario);
+  return {
+    id: SUPPLIES_PAGE_ID,
+    kind: 'supplies',
+    period: 0,
+    fromDay: 1,
+    toDay: 1,
+    date: `${String(time.year)}-${pad(time.month)}-${pad(time.day)}`,
+    fromTick: state.tick,
+    toTick: state.tick,
+    createdTick: state.tick,
+    title: n('suppliesTitle'),
+    paragraphs: [
+      n('suppliesOpen'),
+      n('suppliesFood', {
+        kcal: num(Math.round(res.foodKcal / 100) * 100),
+        little: days(res.foodKcal, perDay * eatLittle),
+        well: days(res.foodKcal, perDay * eatWell),
+      }),
+      n('suppliesWater', {
+        liters: num(Math.round(res.potableWaterL)),
+        little: days(res.potableWaterL, drinkLittle),
+        littleL: liters(drinkLittle),
+        well: days(res.potableWaterL, drinkWell),
+        wellL: liters(drinkWell),
+      }),
+      join(kit),
+      n('suppliesClose', { days: count(content.scenario.durationDays) }),
+    ],
+    moments: [],
+    condition: 'steady',
+    mood: null,
+    reflection: '',
+    editedAt: null,
+  };
+}
+
 /** The journal of a game; saves from before the journal have none yet (an empty one). */
 export function journalOf(state: SimulationState): JournalState {
   return state.journal ?? startJournal(state, state.tick, Math.floor(state.tick / 24));
@@ -784,7 +856,8 @@ function composeEntry(
   ending?: JournalEnding,
 ): JournalEntry {
   story = content.story;
-  const period = journal.entries.length;
+  // The stocktaking page is not one of the three-day pages.
+  const period = journal.entries.filter((e) => !e.kind).length;
   const pick: Chooser = (key, variants) =>
     Math.floor(hashRandom(draft.seed, 'journal', period, key) * variants);
   const logged = draft.events.filter((e) => e.tick >= journal.sinceTick && isStory(e));

@@ -62,6 +62,7 @@ export {
   JOURNAL_DAYS,
   REFLECTION_MAX,
   journalDateLabel,
+  SUPPLIES_PAGE_ID,
   journalEntries,
   journalOf,
   abandonJournal,
