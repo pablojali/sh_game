@@ -740,6 +740,40 @@ const SPOTS: Record<OccupantSpot, { x: number; y: number }> = {
 const HATCH_TOP = { x: 226, y: GROUND_Y };
 const OFF_SCREEN = { x: -80, y: GROUND_Y };
 
+/** One stretch of the way out or back in: where to, how long, and how. */
+interface Leg {
+  to: { x: number; y: number };
+  ms: number;
+  /** Up or down the ladder: a straight vertical move, no walking. */
+  climb?: boolean;
+  /** Up on the surface. */
+  surface?: boolean;
+  /** Walk cycle speed (hurrying). */
+  pace?: number;
+}
+const CLIMB_MS = 1300;
+const SURFACE_MS = 1300;
+/** Hurrying across the floor to or from the ladder: view units per second. */
+const HURRY = 900;
+const hurry = (from: { x: number }, to: { x: number }) =>
+  Math.max(350, Math.round((Math.abs(to.x - from.x) / HURRY) * 1000));
+
+function legsOut(from: { x: number; y: number }): Leg[] {
+  return [
+    { to: SPOTS.hatch, ms: hurry(from, SPOTS.hatch), pace: 1.6 },
+    { to: HATCH_TOP, ms: CLIMB_MS, climb: true },
+    { to: OFF_SCREEN, ms: SURFACE_MS, surface: true },
+  ];
+}
+
+function legsIn(to: { x: number; y: number }): Leg[] {
+  return [
+    { to: HATCH_TOP, ms: SURFACE_MS, surface: true },
+    { to: SPOTS.hatch, ms: CLIMB_MS, climb: true },
+    { to, ms: hurry(SPOTS.hatch, to), pace: 1.6 },
+  ];
+}
+
 /**
  * The survivor's sprites (cut out of a rendered walk cycle): a strip of WALK_FRAMES frames,
  * facing left, feet on the bottom edge; a still standing frame; and the sleeper on their side,
@@ -763,20 +797,40 @@ interface Strip {
   alternate?: boolean;
   /** Drawn at this many times the usual resolution (a standing figure 320 × hd pixels high). */
   hd?: number;
+  /** Extra scale, for clips rendered closer than the walk cycle (the kneeling repair). */
+  scale?: number;
 }
+/** The kneeling clip was rendered closer: its head is about a quarter bigger than when walking. */
+const REPAIR_SCALE = 0.8;
 type SpritePose = 'walk' | 'stand' | 'sit' | 'repair';
 const SPRITES: Record<Gender, Record<SpritePose, Strip | null> & { walk: Strip; stand: Strip }> = {
   male: {
     walk: { href: walkImg, fw: 157, fh: 320, frames: 20, seconds: 1.6 },
     stand: { href: standImg, fw: 314, fh: 640, frames: 1, seconds: 0, hd: 2 },
     sit: { href: sitMaleImg, fw: 163, fh: 285, frames: 16, seconds: 3.1, alternate: true },
-    repair: { href: repairMaleImg, fw: 169, fh: 262, frames: 20, seconds: 5, alternate: true },
+    repair: {
+      href: repairMaleImg,
+      fw: 169,
+      fh: 262,
+      frames: 20,
+      seconds: 5,
+      alternate: true,
+      scale: REPAIR_SCALE,
+    },
   },
   female: {
     walk: { href: walkFemaleImg, fw: 157, fh: 320, frames: 20, seconds: 1.3 },
     stand: { href: standFemaleImg, fw: 314, fh: 640, frames: 1, seconds: 0, hd: 2 },
     sit: { href: sitFemaleImg, fw: 163, fh: 285, frames: 16, seconds: 3.2, alternate: true },
-    repair: { href: repairFemaleImg, fw: 169, fh: 262, frames: 20, seconds: 5, alternate: true },
+    repair: {
+      href: repairFemaleImg,
+      fw: 169,
+      fh: 262,
+      frames: 20,
+      seconds: 5,
+      alternate: true,
+      scale: REPAIR_SCALE,
+    },
   },
 };
 /** The rescue helicopter, facing right, rotors turning (a strip like the survivor's). */
@@ -790,8 +844,17 @@ const HELI_FLYING = { width: 210, drop: 38 };
 const PX = FIGURE_H / 320;
 
 /** One sprite strip, its feet at (0, 0), animated through its frames. */
-function Sprite({ strip, px: scale = PX }: { strip: Strip; px?: number }) {
-  const px = scale / (strip.hd ?? 1);
+function Sprite({
+  strip,
+  px: scale = PX,
+  pace = 1,
+}: {
+  strip: Strip;
+  px?: number;
+  /** Plays the cycle this many times faster (hurrying to the ladder). */
+  pace?: number;
+}) {
+  const px = (scale * (strip.scale ?? 1)) / (strip.hd ?? 1);
   const w = strip.fw * px;
   const h = strip.fh * px;
   if (strip.frames === 1) return <image href={strip.href} x={-w / 2} y={-h} width={w} height={h} />;
@@ -800,7 +863,7 @@ function Sprite({ strip, px: scale = PX }: { strip: Strip; px?: number }) {
   const n = String(strip.frames);
   const style = {
     '--walk-end': `${String(-w * (strip.alternate ? strip.frames - 1 : strip.frames))}px`,
-    animationDuration: `${String(strip.seconds)}s`,
+    animationDuration: `${String(strip.seconds / pace)}s`,
     animationTimingFunction: strip.alternate ? `steps(${n}, jump-none)` : `steps(${n})`,
     animationDirection: strip.alternate ? 'alternate' : 'normal',
   } as CSSProperties;
@@ -836,20 +899,33 @@ function Occupant({ model }: { model: ShelterViewModel }) {
     return () => clearTimeout(id);
   }, [target]);
 
-  const settled = !occ.away && arrived === target;
-  const seated = settled && occ.eating;
-
   // The standing figure stays mounted while lying down, parked by the bed and hidden: on waking it
   // gets up and walks from there (a fresh element would slide in from the corner of the view).
-  // Going out: up the ladder to the hatch, then off the left edge of the view (searching, so
-  // out of sight). Coming back: in from the edge to the hatch, then down to the spot.
-  const atHatch = occ.away !== (arrived === 'away');
-  const outside = occ.away || atHatch;
-  const spot = atHatch ? HATCH_TOP : occ.away ? OFF_SCREEN : lying ? SPOTS.bed : SPOTS[occ.spot];
+  const home = lying ? SPOTS.bed : SPOTS[occ.spot];
+  // Going out: a brisk walk to the foot of the ladder, straight up the shaft to the hatch, then
+  // off the left edge of the view (searching, so out of sight). Coming back: the same in reverse.
+  const [trip, setTrip] = useState<{ away: boolean; legs: Leg[]; i: number }>({
+    away: occ.away,
+    legs: [],
+    i: 0,
+  });
+  if (trip.away !== occ.away)
+    setTrip({ away: occ.away, legs: occ.away ? legsOut(home) : legsIn(home), i: 0 });
+  const leg = trip.legs[trip.i] as Leg | undefined;
+  useEffect(() => {
+    if (!leg) return;
+    const id = setTimeout(() => setTrip((r) => ({ ...r, i: r.i + 1 })), leg.ms);
+    return () => clearTimeout(id);
+  }, [leg]);
+
+  const settled = !occ.away && !leg && arrived === target;
+  const seated = settled && occ.eating;
+  const outside = occ.away || (leg !== undefined && leg.surface);
+  const spot = leg ? leg.to : occ.away ? OFF_SCREEN : home;
   // Faces the way they last walked (the sprites face left).
   const [heading, setHeading] = useState({ x: spot.x, left: true });
   if (heading.x !== spot.x) setHeading({ x: spot.x, left: spot.x < heading.x });
-  const walking = !settled && !lying;
+  const walking = (!settled && !lying && !leg?.climb) || (leg !== undefined && !leg.climb);
   const set = SPRITES[occ.gender];
   const repairing = settled && occ.repairing;
   const sprite =
@@ -885,7 +961,15 @@ function Occupant({ model }: { model: ShelterViewModel }) {
       <g
         className={styles.person}
         visibility={lying ? 'hidden' : 'visible'}
-        style={{ transform: `translate(${spot.x}px, ${spot.y}px) scale(${PERSON_SCALE})` }}
+        style={{
+          transform: `translate(${spot.x}px, ${spot.y}px) scale(${PERSON_SCALE})`,
+          ...(leg
+            ? {
+                transitionDuration: `${String(leg.ms)}ms`,
+                transitionTimingFunction: leg.climb ? 'linear' : 'ease-in-out',
+              }
+            : {}),
+        }}
       >
         <title>
           {outside
@@ -913,7 +997,7 @@ function Occupant({ model }: { model: ShelterViewModel }) {
             className={styles.figure}
             transform={heading.left || (seated && set.sit) ? undefined : 'scale(-1 1)'}
           >
-            <Sprite strip={sprite} />
+            <Sprite strip={sprite} pace={leg?.pace} />
           </g>
           {marker && (
             <polygon

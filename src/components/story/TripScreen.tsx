@@ -10,6 +10,7 @@ import type { SimulationContent, SimulationState } from '@/types/simulation.type
 import { logTimestamp } from '@/engine';
 import { objectiveText, shortageText } from '@/components/trip/tripText';
 import { t as translate } from '@/i18n/i18n';
+import { sceneryMedia, visual } from '@/components/illustrations/media';
 import { Scene } from './Scene';
 import styles from './TripScreen.module.css';
 
@@ -34,6 +35,8 @@ export function TripScreen({
   const [video, setVideo] = useState(false);
   const released = useRef(false);
   const trip = game.expedition;
+  // The scenario's own picture of this moment (Visuals: "outside"), else the drawn scene.
+  const shown = visual(sceneryMedia(content, 'outside'));
   const claimed = Boolean(trip?.bonus);
   const waiting = elapsed < ADS.waitMs;
 
@@ -74,8 +77,20 @@ export function TripScreen({
         aria-modal="true"
         aria-label={translate('trip.searching')}
       >
-        <div className={styles.scene}>
-          <Scene id="outside" />
+        <div className={styles.scene} data-photo={shown ? 'yes' : undefined}>
+          {shown ? (
+            // Shown whole (the survivor head to boots), over a blurred copy filling the strip.
+            shown.video ? (
+              <video className={styles.photo} src={shown.url} autoPlay muted loop playsInline />
+            ) : (
+              <>
+                <img className={styles.photoBack} src={shown.url} alt="" />
+                <img className={styles.photo} src={shown.url} alt="" />
+              </>
+            )
+          ) : (
+            <Scene id="outside" />
+          )}
         </div>
         <div className={styles.body}>
           <p className={styles.kicker}>
