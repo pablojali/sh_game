@@ -562,3 +562,44 @@
   width: 14px;
   height: 14px;
 }
+
+/* The two steps only exist on short screens (a phone sideways); elsewhere all shows at once. */
+.next {
+  display: none;
+}
+
+@media (max-height: 520px) {
+  .next {
+    flex: none;
+    display: inline-flex;
+  }
+
+  .page[data-step='items'] .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page[data-step='items'] .center,
+  .page[data-step='items'] .sidebar,
+  .page[data-step='review'] .catalog,
+  .page[data-step='review'] .next {
+    display: none;
+  }
+
+  .page[data-step='items'] .equipGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .page[data-step='items'] .tileIcon {
+    display: block;
+    width: clamp(18px, 7vh, 30px);
+    height: clamp(18px, 7vh, 30px);
+  }
+
+  .page[data-step='items'] .tile .tileName {
+    font-size: var(--text-sm);
+  }
+
+  .page[data-step='review'] .layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(200px, 0.8fr);
+  }
+}
