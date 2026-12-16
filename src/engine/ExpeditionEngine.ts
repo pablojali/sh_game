@@ -20,6 +20,7 @@ import { deposit, getCapacities } from './ResourceEngine.ts';
 import { findSalvage, openReliefCrate } from './salvage.ts';
 import {
   dropFindMultiplier,
+  recordSpot,
   recordVisit,
   searchHours,
   sectorConfig,
@@ -67,6 +68,9 @@ export function isAway(draft: SimulationState): boolean {
 }
 
 /** The plan of a trip nobody chose (a forced one, or an old save): the usual length, for food. */
+/** What a building id may look like (they are the map's own: the engine only remembers them). */
+const SPOT_ID = /^[a-z0-9-]{1,40}$/;
+
 export function defaultPlan(content: SimulationContent): TripPlan {
   return { hours: content.config.expedition.durationHours, objective: 'supplies' };
 }
@@ -75,6 +79,8 @@ export function defaultPlan(content: SimulationContent): TripPlan {
 export function validPlan(plan: TripPlan, content: SimulationContent): boolean {
   const cfg = content.config.expedition;
   if (plan.sector !== undefined && !sectorConfig(content, plan.sector)) return false;
+  if (plan.spot !== undefined && (plan.sector === undefined || !SPOT_ID.test(plan.spot)))
+    return false;
   return cfg.durations.includes(plan.hours) && plan.objective in cfg.objectives;
 }
 
@@ -163,7 +169,10 @@ function depart(
     ...(inLockdown(draft.tick, content) ? { sealed: true } : {}),
   };
   draft.trips.count += 1;
-  if (draft.expedition.sector) recordVisit(draft, draft.expedition.sector);
+  if (draft.expedition.sector) {
+    recordVisit(draft, draft.expedition.sector);
+    if (plan.spot) recordSpot(draft, draft.expedition.sector, plan.spot);
+  }
 }
 
 const SECTOR_LOG: Record<SectorId, string> = {

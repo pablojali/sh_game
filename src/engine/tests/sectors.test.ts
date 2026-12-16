@@ -12,6 +12,7 @@ import {
   recentVisits,
   searchHours,
   sectorRichness,
+  searchedSpots,
   sectors,
   unstable,
 } from '../sectors.ts';
@@ -267,5 +268,20 @@ describe('Sectors of the exploration map', () => {
     expect(sectorRichness(old, plain, 'residential')).toBe(1);
     const out = goOutside(old, plain, { hours: 4, objective: 'supplies', sector: 'residential' });
     expect(out.trips.visits).toEqual({ residential: [s0.tick] });
+  });
+  it('remembers the building searched in each sector; it changes nothing else', () => {
+    const s0 = morning(plain);
+    const spot = { hours: 4, objective: 'supplies' as const, sector: 'commercial' as const };
+    const a = goOutside(s0, plain, { ...spot, spot: 'market' });
+    expect(searchedSpots(a, 'commercial')).toEqual(['market']);
+    expect(searchedSpots(a, 'medical')).toEqual([]);
+    expect(outcomeWeights(a, plain)).toEqual(outcomeWeights(goOutside(s0, plain, spot), plain));
+    const back = run(a, 30, plain);
+    const again = goOutside(back, plain, { ...spot, spot: 'market' });
+    expect(searchedSpots(again, 'commercial')).toEqual(['market']);
+    const options = { seed: 3, purchased: [...KIT] };
+    expect(replay(options, back.decisionHistory, back.tick, plain)).toEqual(back);
+    expect(validPlan({ hours: 4, objective: 'supplies', spot: 'market' }, plain)).toBe(false);
+    expect(validPlan({ ...spot, spot: 'Bad Spot!' }, plain)).toBe(false);
   });
 });

@@ -124,6 +124,19 @@ export function recordVisit(draft: SimulationState, id: SectorId): void {
   draft.trips.visits = visits;
 }
 
+/** Notes a building or plot searched in a sector (at departure). Mutates the draft. */
+export function recordSpot(draft: SimulationState, id: SectorId, spot: string): void {
+  const searched = { ...(draft.trips.searched ?? {}) };
+  const list = searched[id] ?? [];
+  if (!list.includes(spot)) searched[id] = [...list, spot];
+  draft.trips.searched = searched;
+}
+
+/** The buildings and plots of a sector searched so far. */
+export function searchedSpots(state: SimulationState, id: SectorId): readonly string[] {
+  return state.trips.searched?.[id] ?? [];
+}
+
 /** Every supply drop and its sector (for tests and the docs). */
 export function dropSectors(seed: number, content: SimulationContent) {
   return supplyDrops(seed, content).map((w) => ({ ...w, sector: dropSector(seed, w, content) }));
