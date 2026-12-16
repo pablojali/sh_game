@@ -345,7 +345,7 @@
     "logLimit": 600
   },
   "expedition": {
-    "lockdownFraction": 0.3333,
+    "lockdownFraction": 0.2,
     "foodTriggerKcal": 300,
     "waterTriggerL": 0.3,
     "durationHours": 6,

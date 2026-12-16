@@ -15,9 +15,9 @@ const content = quietContent((c) => {
 });
 
 describe('Lockdown', () => {
-  it('lasts the first third of the scenario', () => {
-    expect(lockdownDays(earthquake)).toBe(20);
-    expect(lockdownDays(content)).toBe(20);
+  it('lasts the first fifth of the scenario (12 of 60 days)', () => {
+    expect(lockdownDays(earthquake)).toBe(12);
+    expect(lockdownDays(content)).toBe(12);
   });
 
   it('keeps the hatch shut even when food and water run out', () => {
@@ -60,7 +60,7 @@ describe('Lockdown', () => {
   it('allows going out after the lockdown with the usual odds', () => {
     const later = run(
       newGame(['radio', 'foodLittle', 'waterLittle'], {}, content, 4),
-      20 * 24 + 4,
+      12 * 24 + 4,
       content,
     );
     expect(goOutsideBlocker(later, content)).toBeNull();
@@ -70,7 +70,7 @@ describe('Lockdown', () => {
 
   it('rests after a bad trip, unless water or food is gone', () => {
     const hour = (t: number) => getTimeInfo(t, content.scenario).hourOfDay;
-    let s = run(newGame(['radio', 'foodLittle', 'waterLittle'], {}, content, 4), 21 * 24, content);
+    let s = run(newGame(['radio', 'foodLittle', 'waterLittle'], {}, content, 4), 13 * 24, content);
     while (hour(s.tick) !== 12) s = run(s, 1, content);
     expect(content.config.expedition.retryAfterHours).toBe(10);
     s.trips.nextAllowedTick = s.tick + 10;
@@ -81,7 +81,7 @@ describe('Lockdown', () => {
 
   it('warns when the trip would end after dark, and a late trip is more dangerous', () => {
     const hour = (t: number) => getTimeInfo(t, content.scenario).hourOfDay;
-    let s = run(newGame(['radio', 'foodLittle', 'waterLittle'], {}, content, 4), 21 * 24, content);
+    let s = run(newGame(['radio', 'foodLittle', 'waterLittle'], {}, content, 4), 13 * 24, content);
     while (hour(s.tick) !== 14) s = run(s, 1, content);
     // Back by 20:00 from a 6-hour trip, but not from a longer one.
     expect(lateDeparture(s.tick, content, 6)).toBe(false);
@@ -105,7 +105,7 @@ describe('Lockdown', () => {
 
   it('forces a trip as soon as the lockdown ends if supplies are gone', () => {
     let s = newGame([], {}, content, 4);
-    s = run(s, 19 * 24, content);
+    s = run(s, 11 * 24, content);
     s.resources.foodKcal = 0;
     s = run(s, 24 + 6, content);
     expect(s.trips.count).toBe(1);
@@ -113,10 +113,10 @@ describe('Lockdown', () => {
 
   it('schedules rescues and drops only after the lockdown, and the general announces its end', () => {
     for (const w of [...rescueSweeps(4, content), ...supplyDrops(4, content)])
-      expect(w.fromDay).toBeGreaterThanOrEqual(20);
+      expect(w.fromDay).toBeGreaterThanOrEqual(12);
     const s = run(
       newGame(['radio', 'foodLittle', 'waterLittle'], {}, content, 4),
-      19 * 24 + 15,
+      11 * 24 + 15,
       content,
     );
     const lifted = s.events.find((e) => e.title === 'Radio: lockdown lifted');
@@ -135,7 +135,7 @@ describe('Lockdown', () => {
     };
     const s = run(
       newGame(['radio', 'foodLittle', 'waterLittle'], {}, custom, 4),
-      19 * 24 + 15,
+      11 * 24 + 15,
       custom,
     );
     const lifted = s.events.find((e) => e.title === 'Radio: lockdown lifted');

@@ -18,7 +18,7 @@ fallout 365 / 20,000, asteroid impact 365 / 26,000. The first playable scenario 
    collector, ventilation, generator, medical supplies, radio) and on food and water (little, medium or
    lots). Each has limits and upkeep; nothing guarantees survival.
 3. **Survive** — a news anchor tells what happened in a short narrated intro (click to advance),
-   then the earthquake hits. The first third of the time (20 days) the hatch stays sealed: nobody
+   then the earthquake hits. The first fifth of the time (12 days) the hatch stays sealed: nobody
    goes out, whatever runs out. Set standing orders (rations, activity, sleep, heating,
    ventilation, maintenance target) and advance time by the hour, the day, or with play /
    fast-forward. Playback pauses itself on critical events.
