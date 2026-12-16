@@ -129,7 +129,7 @@ shortages reduce intake instead of going negative.
 
 ## Lockdown (`lockdown.ts`)
 
-The first third of every scenario (`expedition.lockdownFraction`; 20 of the earthquake's 60 days)
+The first fifth of every scenario (`expedition.lockdownFraction`; 12 of the earthquake's 60 days)
 is spent in lockdown: outside is not survivable yet. No trip is forced, and when food or water
 runs out the survivor goes hungry or thirsty. The player may still open the hatch, but such a trip
 (`sealed`) never goes well: the survivor is killed (`expedition.lockdownTrip.deathChance`, 30%) or
