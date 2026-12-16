@@ -36,7 +36,11 @@ export function TripScreen({
   const released = useRef(false);
   const trip = game.expedition;
   // The scenario's own picture of this moment (Visuals: "outside"), else the drawn scene.
-  const shown = visual(sceneryMedia(content, 'outside'));
+  // A woman survivor gets the "-female" version of the picture when the library has one.
+  const media = sceneryMedia(content, 'outside');
+  const shown =
+    (media && game.character?.gender === 'female' ? visual(`${media}-female`) : null) ??
+    visual(media);
   const claimed = Boolean(trip?.bonus);
   const waiting = elapsed < ADS.waitMs;
 
