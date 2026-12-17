@@ -6,6 +6,7 @@ import { usePlayer, useOnline, useSync } from '@/app/player/playerContext';
 import { ACHIEVEMENTS } from '@/app/persistence/statistics';
 import type { PlayerProfile, PlayerStatistics, SessionRecord } from '@/app/persistence/types';
 import { readConsent, writeConsent } from '@/app/privacy/consent';
+import { admobBannerAvailable, admobRewardedAvailable, loadAdMob } from '@/components/ads/useAdMob';
 import { setStatisticsOff, statisticsOff } from '@/app/analytics/telemetry';
 import { passwordResetRedirect } from '@/app/player/services';
 import { ROUTES } from '@/app/routes/paths';
@@ -484,6 +485,8 @@ function PrivacyPanel({ onErase }: { onErase: () => Promise<void> }) {
   const [consent, setConsent] = useState(readConsent);
   const [erased, setErased] = useState(false);
   const [shareStats, setShareStats] = useState(() => !statisticsOff());
+  // In the Android app: Google's consent form for AdMob, opened again on demand.
+  const adChoices = admobBannerAvailable() || admobRewardedAvailable();
   const t = useT();
   return (
     <Panel label={t('privacy.title')} className={`${styles.panel} ${styles.privacy}`}>
@@ -514,6 +517,16 @@ function PrivacyPanel({ onErase }: { onErase: () => Promise<void> }) {
         />
         {t('privacy.personalisedAds')}
       </label>
+      {adChoices && (
+        <Button
+          variant="ghost"
+          onClick={() => {
+            void loadAdMob().then(({ openAdPrivacyForm }) => openAdPrivacyForm());
+          }}
+        >
+          {t('privacy.adChoices')}
+        </Button>
+      )}
       <details className={styles.danger}>
         <summary>{t('privacy.erase')}</summary>
         <p className={styles.small}>{t('privacy.eraseHelp')}</p>

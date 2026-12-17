@@ -9,7 +9,8 @@ import { gameValues } from '@/data/files';
  *   before the reward, until an ad network is set up), a video file (`video`: the reward comes
  *   when it has played to the end), or an HTML/JS snippet (`html`) that grants the reward only
  *   by posting `{ type: 'shelter:reward' }` to its parent.
- * - AdMob ids are kept for the native app (Capacitor), not used on the web.
+ * - AdMob (`admob`): only in the Android app (Capacitor), for the banner and the rewarded video;
+ *   the web keeps the house ads. `live: false` asks Google for test ads (see ./admob.ts).
  *
  * Ads are independent of the engine: nothing is shown offline, a reward is never granted
  * before the clip has played through, and an ad that fails never holds up a trip.
@@ -43,7 +44,13 @@ export interface AdsConfig {
     html: string;
     claimLabel: string;
   };
-  admob: { appId: string; bannerUnitId: string; rewardedUnitId: string };
+  admob: {
+    /** Real ads. Off while the app is only for testers: their clicks on real ads count as invalid. */
+    live: boolean;
+    appId: string;
+    bannerUnitId: string;
+    rewardedUnitId: string;
+  };
 }
 
 export const ADS: AdsConfig = gameValues().ads;

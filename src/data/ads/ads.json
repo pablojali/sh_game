@@ -43,8 +43,9 @@
     "claimLabel": "Claim the relief crate"
   },
   "admob": {
-    "appId": "",
-    "bannerUnitId": "",
-    "rewardedUnitId": ""
+    "live": false,
+    "appId": "ca-app-pub-2549809014980372~8782727045",
+    "bannerUnitId": "ca-app-pub-2549809014980372/6195082991",
+    "rewardedUnitId": "ca-app-pub-2549809014980372/2008425978"
   }
 }

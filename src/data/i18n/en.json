@@ -144,6 +144,7 @@
     "text": "No personal information is required to play.\n\nWe collect basic gameplay statistics to understand how the game is played, including visits, playtime, scenario results, survival days, equipment, and exploration activity.\n\nWithout an account, gameplay data is anonymous. When logged in, it is linked to your account.\n\nAds are only shown online and never affect gameplay.",
     "shareStats": "Share anonymous gameplay statistics",
     "personalisedAds": "Allow personalized ads",
+    "adChoices": "Ad privacy choices",
     "erase": "Delete data from this device",
     "eraseHelp": "Deletes all locally stored saves and statistics. Account-backed saves can be restored by signing in again.",
     "eraseConfirm": "Erase every game on this device?",
@@ -444,7 +445,8 @@
     "sponsoredVideo": "Sponsored video",
     "rewardIn": "Reward in {seconds} s",
     "close": "Close",
-    "closeNoReward": "Close (no reward)"
+    "closeNoReward": "Close (no reward)",
+    "loadingVideo": "Loading the video…"
   },
   "view": {
     "crossSection": "Cross-section of the shelter",

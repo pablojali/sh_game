@@ -144,6 +144,7 @@
     "text": "游玩无需任何个人信息。\n\n我们会收集基本的游戏统计，以了解游戏的游玩方式，包括访问、游戏时长、各场景结果、生存天数、装备和探索活动。\n\n没有账号时，游戏数据是匿名的。登录后，数据会与你的账号关联。\n\n广告仅在联网时显示，且绝不影响游戏。",
     "shareStats": "分享匿名游戏统计",
     "personalisedAds": "允许个性化广告",
+    "adChoices": "广告隐私选项",
     "erase": "删除此设备上的数据",
     "eraseHelp": "删除此设备上保存的所有存档和统计。账号中备份的存档可在重新登录后恢复。",
     "eraseConfirm": "要清除此设备上的所有游戏吗？",
@@ -444,7 +445,8 @@
     "sponsoredVideo": "赞助视频",
     "rewardIn": "{seconds} 秒后获得奖励",
     "close": "关闭",
-    "closeNoReward": "关闭（不领取奖励）"
+    "closeNoReward": "关闭（不领取奖励）",
+    "loadingVideo": "正在加载视频…"
   },
   "view": {
     "crossSection": "避难所剖面图",

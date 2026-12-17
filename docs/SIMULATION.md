@@ -263,9 +263,8 @@ the decision history so replays match). On return — unless the trip ended in r
 crate holds one sure find on top of the pack, picked by hash (the game's random stream is not
 touched) among the salvage that would help right now (lantern, crank radio, tools, folding solar
 panel, power station, fuel, first-aid kit) or a box of field rations and water
-(`expedition.reliefCrate`). Ads are house stand-ins for now (`ADS.provider = 'house'`): a real
-network (AdMob in the Capacitor app, H5 games ads or a portal SDK on the web) plugs in behind the
-same banner and rewarded-video components.
+(`expedition.reliefCrate`). On the web the ads are our own (house); in the Android app the banner
+and the rewarded video come from Google AdMob, with the house ones as fallback (docs/ANDROID.md).
 
 ## Radio (`RadioEngine.ts`, `data/radio/earthquake-radio.json`)
 

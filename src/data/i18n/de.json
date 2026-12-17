@@ -144,6 +144,7 @@
     "text": "Zum Spielen sind keine persönlichen Daten nötig.\n\nWir erfassen grundlegende Spielstatistiken, um zu verstehen, wie gespielt wird: Besuche, Spielzeit, Ergebnisse der Szenarien, überlebte Tage, Ausrüstung und Erkundung.\n\nOhne Konto sind die Spieldaten anonym. Wenn du angemeldet bist, werden sie mit deinem Konto verknüpft.\n\nWerbung wird nur online gezeigt und beeinflusst das Spiel nie.",
     "shareStats": "Anonyme Spielstatistiken teilen",
     "personalisedAds": "Personalisierte Werbung erlauben",
+    "adChoices": "Datenschutzoptionen für Werbung",
     "erase": "Daten auf diesem Gerät löschen",
     "eraseHelp": "Löscht alle auf diesem Gerät gespeicherten Spielstände und Statistiken. Im Konto gesicherte Spielstände lassen sich nach erneuter Anmeldung wiederherstellen.",
     "eraseConfirm": "Alle Spiele auf diesem Gerät löschen?",
@@ -444,7 +445,8 @@
     "sponsoredVideo": "Gesponsertes Video",
     "rewardIn": "Belohnung in {seconds} s",
     "close": "Schließen",
-    "closeNoReward": "Schließen (keine Belohnung)"
+    "closeNoReward": "Schließen (keine Belohnung)",
+    "loadingVideo": "Video wird geladen…"
   },
   "view": {
     "crossSection": "Querschnitt des Bunkers",
