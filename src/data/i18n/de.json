@@ -120,7 +120,16 @@
     "localOne": "Das Spiel auf diesem Gerät wird im Konto gesichert und bleibt hier spielbar.",
     "localMany": "Die {count} Spiele auf diesem Gerät werden im Konto gesichert und bleiben hier spielbar.",
     "createFree": "Kostenloses Konto erstellen",
-    "needInternet": "Verbinde dich mit dem Internet, um ein Konto zu nutzen."
+    "needInternet": "Verbinde dich mit dem Internet, um ein Konto zu nutzen.",
+    "forgotPassword": "Passwort vergessen?",
+    "forgotHelp": "Wir senden dir per E-Mail einen Link, um ein neues Passwort festzulegen.",
+    "sendResetLink": "Link senden",
+    "backToSignIn": "Zurück zur Anmeldung",
+    "resetSent": "Falls ein Konto diese Adresse nutzt, haben wir einen Link für ein neues Passwort gesendet. Sieh in deinen E-Mails nach (auch im Spam-Ordner).",
+    "choosePassword": "Lege ein neues Passwort für dein Konto fest.",
+    "newPassword": "Neues Passwort",
+    "savePassword": "Passwort speichern",
+    "passwordChanged": "Passwort geändert. Du bist angemeldet."
   },
   "sync": {
     "offline": "Offline",

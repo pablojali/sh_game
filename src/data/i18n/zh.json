@@ -120,7 +120,16 @@
     "localOne": "此设备上的 1 局游戏将备份到账户，并可继续在此游玩。",
     "localMany": "此设备上的 {count} 局游戏将备份到账户，并可继续在此游玩。",
     "createFree": "创建免费账户",
-    "needInternet": "请连接互联网以使用账户。"
+    "needInternet": "请连接互联网以使用账户。",
+    "forgotPassword": "忘记密码？",
+    "forgotHelp": "我们会通过邮件发送一个链接，用于设置新密码。",
+    "sendResetLink": "发送链接",
+    "backToSignIn": "返回登录",
+    "resetSent": "如果该邮箱有账户，我们已发送设置新密码的链接。请查看邮箱（包括垃圾邮件文件夹）。",
+    "choosePassword": "为你的账户设置新密码。",
+    "newPassword": "新密码",
+    "savePassword": "保存密码",
+    "passwordChanged": "密码已更改，你已登录。"
   },
   "sync": {
     "offline": "离线",

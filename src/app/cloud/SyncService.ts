@@ -347,6 +347,17 @@ export class SyncService {
     return user;
   }
 
+  /** Emails a link to choose a new password; it brings the player back to `redirectTo`. */
+  async requestPasswordReset(email: string, redirectTo: string): Promise<void> {
+    await (await this.#backendNow()).requestPasswordReset(email, redirectTo);
+  }
+
+  /** Sets a new password for the signed-in account (after a password-reset link). */
+  async updatePassword(password: string): Promise<void> {
+    if (!this.#snapshot.user) throw new Error('Not signed in');
+    await (await this.#backendNow()).updatePassword(password);
+  }
+
   /**
    * The player opened a link from an account email (sign-up confirmation) on this device. The
    * cloud client picks the session up from the address; the player confirmed the account, so

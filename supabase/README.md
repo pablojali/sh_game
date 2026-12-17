@@ -7,7 +7,10 @@ The game works without it. These steps turn on accounts and cloud backup; see
 2. Apply the migrations in `migrations/` (SQL editor, or `supabase db push` with the CLI).
 3. Authentication → Providers: keep **Email** on. With **Confirm email** on, players confirm their
    address, then sign in; their games join the account at that first sign-in.
-4. Authentication → URL configuration: set the site URL to the game's address.
+4. Authentication → URL configuration: set the site URL to the game's address, and add
+   `https://play-sheltersurvival.deuxdrapeaux.eu/**` to the **Redirect URLs** (password-reset
+   links come back to `/account?reset=1`; the Android app sends them to that web address too).
+   Authentication → Emails → SMTP: a sender (Resend) so the reset emails are not rate-limited.
 5. In the Cloudflare Pages project of the **public game** (`sh-game`), add two build variables
    (Production, and Preview if wanted), then redeploy:
    - `VITE_SUPABASE_URL`: the project URL (`https://<ref>.supabase.co`);

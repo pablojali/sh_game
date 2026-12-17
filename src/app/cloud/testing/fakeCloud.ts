@@ -9,6 +9,8 @@ export class FakeCloud {
   saves = new Map<string, CloudSave & { userId: string }>();
   stats = new Map<string, PlayerStatistics>();
   users = new Map<string, { password: string; user: CloudUser }>();
+  /** Password-reset emails asked for, newest last. */
+  resetRequests: { email: string; redirectTo: string }[] = [];
   /** When set, every call fails as if the network or server were down. */
   down = false;
   #nextId = 1;
@@ -59,6 +61,15 @@ export class FakeCloud {
         api.signedIn = u.user;
         for (const l of listeners) l(api.signedIn);
         return u.user;
+      },
+      async requestPasswordReset(email, redirectTo) {
+        check();
+        cloud.resetRequests.push({ email, redirectTo });
+      },
+      async updatePassword(password) {
+        const user = me();
+        const entry = [...cloud.users.values()].find((u) => u.user.id === user.id);
+        if (entry) entry.password = password;
       },
       async signOut() {
         api.signedIn = null;

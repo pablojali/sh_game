@@ -7,6 +7,7 @@ import { ACHIEVEMENTS } from '@/app/persistence/statistics';
 import type { PlayerProfile, PlayerStatistics, SessionRecord } from '@/app/persistence/types';
 import { readConsent, writeConsent } from '@/app/privacy/consent';
 import { setStatisticsOff, statisticsOff } from '@/app/analytics/telemetry';
+import { passwordResetRedirect } from '@/app/player/services';
 import { ROUTES } from '@/app/routes/paths';
 import { Button } from '@/components/common/Button';
 import { Panel } from '@/components/common/Panel';
@@ -229,12 +230,19 @@ function CloudPanel({
   const t = useT();
   const syncState = useSync();
   const online = useOnline();
-  const [mode, setMode] = useState<'signup' | 'signin'>('signup');
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Back from an expired reset link (not signed in): straight to asking for a new one.
+  const [mode, setMode] = useState<'signup' | 'signin' | 'forgot'>(() =>
+    new URLSearchParams(location.search).has('reset') ? 'forgot' : 'signup',
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const resetting = new URLSearchParams(location.search).has('reset');
 
   if (!sync.enabled)
     return (
@@ -273,6 +281,39 @@ function CloudPanel({
             </span>
           )}
         </p>
+        {resetting && (
+          <form
+            className={styles.form}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(async () => {
+                await sync.updatePassword(newPassword);
+                setNewPassword('');
+                void navigate(ROUTES.account, { replace: true });
+                return t('cloud.passwordChanged');
+              });
+            }}
+          >
+            <p>{t('cloud.choosePassword')}</p>
+            <div className={styles.fields}>
+              <label>
+                {t('cloud.newPassword')}
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  autoFocus
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+              </label>
+            </div>
+            <Button type="submit" disabled={busy || !online}>
+              {t('cloud.savePassword')}
+            </Button>
+          </form>
+        )}
         {syncState.state === 'error' && syncState.error && (
           <p className={styles.small}>{t('cloud.errorRetry', { error: syncState.error })}</p>
         )}
@@ -340,6 +381,11 @@ function CloudPanel({
     )
       return;
     void run(async () => {
+      if (mode === 'forgot') {
+        await sync.requestPasswordReset(email.trim(), passwordResetRedirect());
+        setMode('signin');
+        return t('cloud.resetSent');
+      }
       if (mode === 'signin') {
         await sync.signIn(email.trim(), password);
         return t('cloud.signedIn');
@@ -369,7 +415,7 @@ function CloudPanel({
           <button
             type="button"
             role="tab"
-            aria-selected={mode === 'signin'}
+            aria-selected={mode !== 'signup'}
             onClick={() => setMode('signin')}
           >
             {t('cloud.signIn')}
@@ -386,26 +432,43 @@ function CloudPanel({
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
-          <label>
-            {t('cloud.password')}
-            <input
-              type="password"
-              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
+          {mode !== 'forgot' && (
+            <label>
+              {t('cloud.password')}
+              <input
+                type="password"
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+          )}
         </div>
-        {localGames > 0 && (
+        {mode === 'signin' && (
+          <button type="button" className={styles.linkButton} onClick={() => setMode('forgot')}>
+            {t('cloud.forgotPassword')}
+          </button>
+        )}
+        {mode === 'forgot' && <p className={styles.small}>{t('cloud.forgotHelp')}</p>}
+        {mode !== 'forgot' && localGames > 0 && (
           <p className={styles.small}>
             {localGames === 1 ? t('cloud.localOne') : t('cloud.localMany', { count: localGames })}
           </p>
         )}
         <Button type="submit" disabled={busy || !online}>
-          {mode === 'signup' ? t('cloud.createFree') : t('cloud.signIn')}
+          {mode === 'signup'
+            ? t('cloud.createFree')
+            : mode === 'forgot'
+              ? t('cloud.sendResetLink')
+              : t('cloud.signIn')}
         </Button>
+        {mode === 'forgot' && (
+          <button type="button" className={styles.linkButton} onClick={() => setMode('signin')}>
+            {t('cloud.backToSignIn')}
+          </button>
+        )}
         {!online && <p className={styles.small}>{t('cloud.needInternet')}</p>}
       </form>
       {note && (

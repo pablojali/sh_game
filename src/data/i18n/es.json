@@ -120,7 +120,16 @@
     "localOne": "La partida de este dispositivo se respaldará en la cuenta y se podrá seguir jugando aquí.",
     "localMany": "Las {count} partidas de este dispositivo se respaldarán en la cuenta y se podrán seguir jugando aquí.",
     "createFree": "Crear cuenta gratuita",
-    "needInternet": "Conéctate a internet para usar una cuenta."
+    "needInternet": "Conéctate a internet para usar una cuenta.",
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "forgotHelp": "Te enviaremos un enlace por correo para elegir una contraseña nueva.",
+    "sendResetLink": "Enviar enlace",
+    "backToSignIn": "Volver a iniciar sesión",
+    "resetSent": "Si hay una cuenta con ese correo, le hemos enviado un enlace para elegir una contraseña nueva. Revisa tu correo (y la carpeta de spam).",
+    "choosePassword": "Elige una contraseña nueva para tu cuenta.",
+    "newPassword": "Contraseña nueva",
+    "savePassword": "Guardar contraseña",
+    "passwordChanged": "Contraseña cambiada. Tu sesión está iniciada."
   },
   "sync": {
     "offline": "Sin conexión",

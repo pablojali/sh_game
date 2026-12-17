@@ -120,7 +120,16 @@
     "localOne": "O jogo deste dispositivo terá backup na conta e continuará jogável aqui.",
     "localMany": "Os {count} jogos deste dispositivo terão backup na conta e continuarão jogáveis aqui.",
     "createFree": "Criar conta gratuita",
-    "needInternet": "Conecte-se à internet para usar uma conta."
+    "needInternet": "Conecte-se à internet para usar uma conta.",
+    "forgotPassword": "Esqueceu a senha?",
+    "forgotHelp": "Enviaremos por e-mail um link para escolher uma nova senha.",
+    "sendResetLink": "Enviar link",
+    "backToSignIn": "Voltar para entrar",
+    "resetSent": "Se houver uma conta com esse e-mail, enviamos um link para escolher uma nova senha. Verifique seu e-mail (e a pasta de spam).",
+    "choosePassword": "Escolha uma nova senha para sua conta.",
+    "newPassword": "Nova senha",
+    "savePassword": "Salvar senha",
+    "passwordChanged": "Senha alterada. Você está conectado."
   },
   "sync": {
     "offline": "Offline",

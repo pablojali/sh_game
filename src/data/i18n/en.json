@@ -120,7 +120,16 @@
     "localOne": "The 1 game on this device will be backed up to the account and stay playable here.",
     "localMany": "The {count} games on this device will be backed up to the account and stay playable here.",
     "createFree": "Create free account",
-    "needInternet": "Connect to the internet to use an account."
+    "needInternet": "Connect to the internet to use an account.",
+    "forgotPassword": "Forgot your password?",
+    "forgotHelp": "We'll email you a link to choose a new password.",
+    "sendResetLink": "Send link",
+    "backToSignIn": "Back to sign in",
+    "resetSent": "If an account uses that address, we've sent it a link to choose a new password. Check your email (and the spam folder).",
+    "choosePassword": "Choose a new password for your account.",
+    "newPassword": "New password",
+    "savePassword": "Save password",
+    "passwordChanged": "Password changed. You're signed in."
   },
   "sync": {
     "offline": "Offline",

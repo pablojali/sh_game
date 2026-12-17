@@ -39,9 +39,25 @@ export function isAuthCallback(location: { hash: string; search: string }): bool
   );
 }
 
+/** The link of a password-reset email (it asks for a new password once signed in). */
+export function isPasswordRecovery(location: { hash: string; search: string }): boolean {
+  return /(^|[#&?])type=recovery\b/.test(location.hash) || /[?&]reset=1\b/.test(location.search);
+}
+
+/** The public web game: where email links lead, also from the Android app (no web address). */
+export const WEB_GAME_URL = 'https://play-sheltersurvival.deuxdrapeaux.eu';
+
+/** Where a password-reset email brings the player back: the account page of this web game. */
+export function passwordResetRedirect(): string {
+  const native = 'Capacitor' in window || !/^https?:$/.test(window.location.protocol);
+  const local = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+  const origin = native || (local && !import.meta.env.DEV) ? WEB_GAME_URL : window.location.origin;
+  return `${origin}/account?reset=1`;
+}
+
 /** Opens the account page without reloading (the router follows history changes). */
-function showAccountPage(): void {
-  window.history.replaceState(null, '', '/account?confirmed=1');
+function showAccountPage(recovery: boolean): void {
+  window.history.replaceState(null, '', recovery ? '/account?reset=1' : '/account?confirmed=1');
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
@@ -149,6 +165,9 @@ export function createPlayerServices(): PlayerServices {
     sync,
     connectivity,
     start() {
+      // Read before anything loads the cloud client, which clears the tokens from the address.
+      const callback = isAuthCallback(window.location);
+      const recovery = callback && isPasswordRecovery(window.location);
       started ??= (async () => {
         await repo.getPlayer();
         await absorbFallback(repo, store.kind);
@@ -165,9 +184,9 @@ export function createPlayerServices(): PlayerServices {
         await sync.start();
         if (telemetry) void telemetry.checkAccount();
         // Back from an account email (confirmation link): finish signing in on this device.
-        if (isAuthCallback(window.location)) {
+        if (callback) {
           const user = await sync.completeEmailLink().catch(() => null);
-          if (user) showAccountPage();
+          if (user) showAccountPage(recovery);
         }
       })();
       return started;

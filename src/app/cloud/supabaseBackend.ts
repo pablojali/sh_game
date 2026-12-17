@@ -90,6 +90,16 @@ export async function createSupabaseBackend(config: CloudConfig): Promise<CloudB
       fail(error);
     },
 
+    async requestPasswordReset(email, redirectTo) {
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+      fail(error);
+    },
+
+    async updatePassword(password) {
+      const { error } = await client.auth.updateUser({ password });
+      fail(error);
+    },
+
     async listSaves() {
       const { data, error } = await client
         .from('player_saves')

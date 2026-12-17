@@ -6,7 +6,7 @@ import { SessionSaves } from '../persistence/gameSaves.ts';
 import { PlayerRepository } from '../persistence/PlayerRepository.ts';
 import { manualConnectivity } from './connectivity.ts';
 import { SyncService } from './SyncService.ts';
-import { followRemoteChanges, isAuthCallback } from '../player/services.ts';
+import { followRemoteChanges, isAuthCallback, isPasswordRecovery } from '../player/services.ts';
 import { FakeCloud } from './testing/fakeCloud.ts';
 
 const services: SyncService[] = [];
@@ -302,6 +302,48 @@ describe('Failures', () => {
     const [s] = await a.repo.listSessions();
     expect(s).toMatchObject({ ownerId: null, syncStatus: 'local' });
     expect(a.sync.getSnapshot().state).toBe('signed-out');
+  });
+});
+
+describe('Forgotten password', () => {
+  it('emails a reset link, then the new password works and the old one does not', async () => {
+    const cloud = new FakeCloud();
+    const pc = device(cloud);
+    await pc.sync.start();
+    await pc.sync.signUp('p@example.com', 'old password 1');
+    await pc.sync.signOut();
+
+    const phone = device(cloud);
+    await phone.sync.start();
+    await phone.sync.requestPasswordReset('p@example.com', 'https://game.test/account?reset=1');
+    expect(cloud.resetRequests).toEqual([
+      { email: 'p@example.com', redirectTo: 'https://game.test/account?reset=1' },
+    ]);
+
+    // The link signs the player in; then they choose a new password.
+    await phone.sync.signIn('p@example.com', 'old password 1');
+    await phone.sync.updatePassword('new password 2');
+    await phone.sync.signOut();
+    await expect(phone.sync.signIn('p@example.com', 'old password 1')).rejects.toThrow();
+    await expect(phone.sync.signIn('p@example.com', 'new password 2')).resolves.toMatchObject({
+      email: 'p@example.com',
+    });
+  });
+
+  it('needs a signed-in account to change the password', async () => {
+    const a = device(new FakeCloud());
+    await a.sync.start();
+    await expect(a.sync.updatePassword('whatever 123')).rejects.toThrow('Not signed in');
+  });
+
+  it('recognises the address of a reset link', () => {
+    expect(
+      isPasswordRecovery({ hash: '#access_token=x&refresh_token=y&type=recovery', search: '' }),
+    ).toBe(true);
+    expect(isPasswordRecovery({ hash: '', search: '?reset=1&code=abc' })).toBe(true);
+    expect(
+      isPasswordRecovery({ hash: '#access_token=x&refresh_token=y&type=signup', search: '' }),
+    ).toBe(false);
   });
 });
 

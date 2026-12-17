@@ -33,6 +33,13 @@ export interface CloudBackend {
   signUp(email: string, password: string): Promise<SignUpResult>;
   signIn(email: string, password: string): Promise<CloudUser>;
   signOut(): Promise<void>;
+  /**
+   * Emails a link to choose a new password. It leads to `redirectTo`, signed in. Says nothing
+   * about whether the address has an account.
+   */
+  requestPasswordReset(email: string, redirectTo: string): Promise<void>;
+  /** Sets a new password for the signed-in account. */
+  updatePassword(password: string): Promise<void>;
   listSaves(): Promise<CloudSaveMeta[]>;
   getSave(sessionId: string): Promise<CloudSave | null>;
   /**

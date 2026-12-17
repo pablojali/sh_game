@@ -120,7 +120,16 @@
     "localOne": "La partie de cet appareil sera sauvegardée sur le compte et restera jouable ici.",
     "localMany": "Les {count} parties de cet appareil seront sauvegardées sur le compte et resteront jouables ici.",
     "createFree": "Créer un compte gratuit",
-    "needInternet": "Connectez-vous à Internet pour utiliser un compte."
+    "needInternet": "Connectez-vous à Internet pour utiliser un compte.",
+    "forgotPassword": "Mot de passe oublié ?",
+    "forgotHelp": "Nous t'enverrons un lien par e-mail pour choisir un nouveau mot de passe.",
+    "sendResetLink": "Envoyer le lien",
+    "backToSignIn": "Retour à la connexion",
+    "resetSent": "Si un compte utilise cette adresse, nous lui avons envoyé un lien pour choisir un nouveau mot de passe. Vérifie tes e-mails (et les spams).",
+    "choosePassword": "Choisis un nouveau mot de passe pour ton compte.",
+    "newPassword": "Nouveau mot de passe",
+    "savePassword": "Enregistrer le mot de passe",
+    "passwordChanged": "Mot de passe modifié. Tu es connecté."
   },
   "sync": {
     "offline": "Hors ligne",
