@@ -282,10 +282,12 @@ them all together: kept as they are in `inbox/` at the root of the repository (w
 the dev server, one commit on `main` on the studio site); nothing there ships, since the builds
 only take `src` and `public`. PNG, JPG, WebP, GIF, WebM, MP4 or MOV, up to 15 MB each (12 files,
 60 MB per save); saving again under a name replaces the file. Uploads show their preview
-(read back through `/api/studio/inbox/raw`), and the **shelter layers** (transparent PNGs the size
-of the whole shelter picture, 1376×768, checked before uploading) are stacked in a preview, with a
+(read back through `/api/studio/inbox/raw`), and the **shelter layers** (transparent PNGs the shape
+of the whole shelter picture, 1376×768 or larger in its proportions such as 2752×1536, all
+from the same canvas, checked before uploading) are stacked in a preview, with a
 switch per layer, to check that they line up. `scripts/shelter-layers.py` turns them into the trimmed WebPs of
-`src/assets/shelter` and prints each one's position for `LAYER` in `ShelterView.tsx`. `scripts/survivor-sprites.py` turns the survivor videos (WebM with alpha) into the sprite strips of
+`src/assets/shelter`, at the resolution they came in, and prints each one's position, in the
+1376×768 units of the game, for `LAYER` in `ShelterView.tsx`. `scripts/survivor-sprites.py` turns the survivor videos (WebM with alpha) into the sprite strips of
 `src/assets/survivor` (walking, sitting, kneeling to repair) for `SPRITES` in the same file, and
 the rescue helicopter video into `src/assets/surface/helicopter.webp`.
 

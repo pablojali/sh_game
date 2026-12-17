@@ -183,10 +183,11 @@ export function Inbox({ target, onCount }: { target: SaveTarget; onCount: (n: nu
           {group === SHELTER_LAYERS[0]?.group && (
             <>
               <p className={styles.muted}>
-                Every layer is a PNG of exactly {SHELTER_CANVAS.w}×{SHELTER_CANVAS.h} pixels,
-                transparent except for its own part, drawn exactly where it goes in the whole
-                picture (export each one from the same canvas). The preview stacks the uploads
-                waiting for Claude, in the order of the list.
+                Every layer is a PNG of {SHELTER_CANVAS.w}×{SHELTER_CANVAS.h} pixels or larger in
+                the same proportions (2752×1536, 2720×1530…), transparent except for its own part,
+                drawn exactly where it goes in the whole picture (export them all from the same
+                canvas, at the same size). The preview stacks the uploads waiting for Claude, in the
+                order of the list.
               </p>
               {files && <LayerStack files={files} />}
             </>
@@ -247,8 +248,12 @@ async function problemWith(request: InboxRequest, file: File): Promise<string | 
     }
     const size = await imageSize(file).catch(() => null);
     if (!size) return 'This file does not open as a picture.';
-    if (size.w !== w || size.h !== h)
-      return `This picture is ${String(size.w)}×${String(size.h)}; a layer must be exactly ${String(w)}×${String(h)}, the size of the whole picture.`;
+    // Larger is welcome (sharper on big screens): any size from the whole picture's up, with its
+    // proportions. Every layer must still be exported from the same canvas, so they line up.
+    if (size.w < w || size.h < h)
+      return `This picture is ${String(size.w)}×${String(size.h)}; a layer must be at least ${String(w)}×${String(h)}, the size of the whole picture.`;
+    if (Math.abs(size.w / size.h / (w / h) - 1) > 0.02)
+      return `This picture is ${String(size.w)}×${String(size.h)}; a layer must have the shape of the whole picture, ${String(w)}×${String(h)} or larger in the same proportions (2752×1536, 2720×1530…).`;
   }
   return null;
 }

@@ -45,7 +45,7 @@ export interface InboxRequest {
   currentFrames?: number;
   /** Heading the request is listed under. */
   group: string;
-  /** A layer of a picture: exactly this size, transparent around its part. */
+  /** A layer of a picture: this size or larger in its proportions, transparent around its part. */
   canvas?: { w: number; h: number };
 }
 
@@ -55,7 +55,7 @@ export const SHELTER_CANVAS = { w: 1376, h: 768 };
 const SURVIVOR = 'Survivor';
 const SHELTER = 'Shelter layers';
 
-/** A shelter layer request (a transparent PNG the size of the whole picture). */
+/** A shelter layer request (a transparent PNG the shape of the whole picture, at least its size). */
 function layer(
   id: string,
   title: string,
