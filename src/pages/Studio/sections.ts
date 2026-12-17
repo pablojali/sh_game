@@ -139,7 +139,7 @@ export const SECTIONS: Section[] = [
     label: 'Banner & video',
     file: 'ads',
     focus: [['waitMs'], ['banner'], ['rewarded'], ['admob']],
-    help: 'Wait is how long the trip screen holds the game. Banner mode: house (our promos) or html (any code, run in a sandboxed frame). Video mode: off (no video button), house (our own clip: its title and text play for minMs, then the reward), video (a file URL: the reward comes when it has played to the end) or html (code that posts "shelter:reward" to its parent; nothing else grants the reward). No ads are shown offline. AdMob ids are for the mobile app later.',
+    help: 'Wait is how long the trip screen holds the game. Banner mode: house (our promos) or html (any code, run in a sandboxed frame). Video mode: off (no video button), house (our own clip: its title and text play for minMs, then the reward), video (a file URL: the reward comes when it has played to the end) or html (code that posts "shelter:reward" to its parent; nothing else grants the reward). No ads are shown offline. AdMob: the Android app only (the web keeps the house ads); its banner and rewarded video replace the house ones, which come back when AdMob has no ad. live off = Google test ads (keep it off while the app is only for testers: their clicks on real ads count as invalid); turn it on once the app is on Google Play.',
     extra: 'adsPreview',
   },
   {

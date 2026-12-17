@@ -144,6 +144,7 @@
     "text": "Aucune donnée personnelle n'est nécessaire pour jouer.\n\nNous recueillons des statistiques de jeu de base pour comprendre comment le jeu est joué : visites, temps de jeu, résultats des scénarios, jours de survie, équipement et activité d'exploration.\n\nSans compte, les données de jeu sont anonymes. Une fois connecté, elles sont liées à votre compte.\n\nLes publicités ne s'affichent qu'en ligne et n'affectent jamais le jeu.",
     "shareStats": "Partager des statistiques de jeu anonymes",
     "personalisedAds": "Autoriser les publicités personnalisées",
+    "adChoices": "Choix de confidentialité des annonces",
     "erase": "Supprimer les données de cet appareil",
     "eraseHelp": "Supprime toutes les parties et statistiques enregistrées sur cet appareil. Les parties sauvegardées sur un compte peuvent être récupérées en se reconnectant.",
     "eraseConfirm": "Effacer toutes les parties de cet appareil ?",
@@ -444,7 +445,8 @@
     "sponsoredVideo": "Vidéo sponsorisée",
     "rewardIn": "Récompense dans {seconds} s",
     "close": "Fermer",
-    "closeNoReward": "Fermer (sans récompense)"
+    "closeNoReward": "Fermer (sans récompense)",
+    "loadingVideo": "Chargement de la vidéo…"
   },
   "view": {
     "crossSection": "Vue en coupe de l’abri",

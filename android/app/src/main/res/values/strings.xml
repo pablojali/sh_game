@@ -4,4 +4,6 @@
     <string name="title_activity_main">Shelter Survival</string>
     <string name="package_name">com.sheltersurvival.game</string>
     <string name="custom_url_scheme">com.sheltersurvival.game</string>
+    <!-- AdMob application id (public: it ships in every APK). Ad unit ids are in src/data/ads/ads.json. -->
+    <string name="admob_app_id">ca-app-pub-2549809014980372~8782727045</string>
 </resources>

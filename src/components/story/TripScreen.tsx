@@ -5,6 +5,8 @@ import { AdBanner } from '@/components/ads/AdBanner';
 import { ADS, rewardedSource } from '@/components/ads/ads';
 import { useOnline } from '@/app/player/playerContext';
 import { RewardedVideo } from '@/components/ads/RewardedVideo';
+import { AdMobRewarded } from '@/components/ads/AdMobRewarded';
+import { admobRewardedAvailable, useAdMobBanner } from '@/components/ads/useAdMob';
 import { Icon } from '@/components/icons/Icon';
 import type { SimulationContent, SimulationState } from '@/types/simulation.types';
 import { logTimestamp } from '@/engine';
@@ -30,7 +32,10 @@ export function TripScreen({
   const store = useGameStore();
   // Ads only online and only real ones: offline or unconfigured, the trip simply plays out.
   const online = useOnline();
-  const videoOffered = online && rewardedSource(ADS) !== null;
+  // In the Android app the video and the banner come from AdMob, with the house ones as fallback.
+  const admobVideo = admobRewardedAvailable();
+  const videoOffered = online && (admobVideo || rewardedSource(ADS) !== null);
+  const admobBanner = useAdMobBanner(online);
   const [elapsed, setElapsed] = useState(0);
   const [video, setVideo] = useState(false);
   const released = useRef(false);
@@ -74,7 +79,10 @@ export function TripScreen({
     : '';
 
   return (
-    <div className={styles.backdrop}>
+    <div
+      className={styles.backdrop}
+      data-native-banner={admobBanner === 'shown' ? 'yes' : undefined}
+    >
       <section
         className={styles.card}
         role="dialog"
@@ -126,10 +134,21 @@ export function TripScreen({
             </div>
           )}
 
-          {online && <AdBanner seed={game.seed + (trip?.departedTick ?? 0)} />}
+          {online && (admobBanner === 'off' || admobBanner === 'failed') && (
+            <AdBanner seed={game.seed + (trip?.departedTick ?? 0)} />
+          )}
         </div>
       </section>
-      {video && (
+      {video && admobVideo && (
+        <AdMobRewarded
+          onReward={() => {
+            store.claimTripBonus();
+            setVideo(false);
+          }}
+          onClose={() => setVideo(false)}
+        />
+      )}
+      {video && !admobVideo && (
         <RewardedVideo
           onReward={() => {
             store.claimTripBonus();

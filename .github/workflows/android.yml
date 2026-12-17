@@ -50,7 +50,7 @@ jobs:
       # main look for updates (a pull request's APK keeps its own game).
       - name: Version ids
         run: |
-          NATIVE_HASH=$( (git ls-files -s android capacitor.config.ts; node -e "const p=require('./package-lock.json').packages; for (const k of Object.keys(p).filter((k) => /node_modules\/@(capacitor|capgo)\//.test(k)).sort()) console.log(k, p[k].version)") | sha256sum | cut -c1-16)
+          NATIVE_HASH=$( (git ls-files -s android capacitor.config.ts; node -e "const p=require('./package-lock.json').packages; for (const k of Object.keys(p).filter((k) => /node_modules\/@(capacitor|capacitor-community|capgo)\//.test(k)).sort()) console.log(k, p[k].version)") | sha256sum | cut -c1-16)
           echo "NATIVE_HASH=$NATIVE_HASH" >> "$GITHUB_ENV"
           echo "VITE_APP_BUNDLE=${{ github.run_number }}-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
           if [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_EVENT_NAME" != pull_request ]; then

@@ -167,8 +167,8 @@ device and is not needed to play.
   build.
 - **Android (Capacitor)**: the same web build runs in the WebView, where IndexedDB is the app's
   private, persistent storage, so the repository works unchanged. A native store (e.g. SQLite)
-  can be added as another `DocumentStore` without touching the game. AdMob ids are in
-  `data/ads/ads.json` for the native ad integration.
+  can be added as another `DocumentStore` without touching the game. Its ads come from AdMob
+  (see docs/ANDROID.md).
 
 ## Tests
 

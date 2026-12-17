@@ -21,6 +21,11 @@
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 
+.backdrop[data-native-banner='yes'] {
+  /* The AdMob banner sits along the bottom of the screen, over the page: keep the card above it. */
+  padding-bottom: 64px;
+}
+
 .scene {
   flex: 0 1 auto;
   height: min(200px, 30vh);

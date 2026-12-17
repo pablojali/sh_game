@@ -26,6 +26,11 @@ function renderGame() {
         <App />
       </StrictMode>,
     );
+    // AdMob in the Android app: Google's consent form at start if it is needed, then the SDK.
+    if (nativeApp)
+      void import('@/components/ads/admobNative')
+        .then(({ startAdMob }) => startAdMob())
+        .catch(() => undefined);
   });
 }
 

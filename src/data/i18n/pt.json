@@ -144,6 +144,7 @@
     "text": "Nenhuma informação pessoal é necessária para jogar.\n\nColetamos estatísticas básicas de jogo para entender como o jogo é jogado: visitas, tempo de jogo, resultados de cada cenário, dias sobrevividos, equipamento e atividade de exploração.\n\nSem conta, os dados de jogo são anônimos. Com a sessão iniciada, eles ficam associados à sua conta.\n\nOs anúncios só aparecem online e nunca afetam o jogo.",
     "shareStats": "Compartilhar estatísticas de jogo anônimas",
     "personalisedAds": "Permitir anúncios personalizados",
+    "adChoices": "Opções de privacidade de anúncios",
     "erase": "Apagar os dados deste dispositivo",
     "eraseHelp": "Apaga todos os jogos salvos e estatísticas guardados neste dispositivo. Os jogos salvos em uma conta podem ser recuperados entrando novamente.",
     "eraseConfirm": "Apagar todos os jogos deste dispositivo?",
@@ -444,7 +445,8 @@
     "sponsoredVideo": "Vídeo patrocinado",
     "rewardIn": "Recompensa em {seconds} s",
     "close": "Fechar",
-    "closeNoReward": "Fechar (sem recompensa)"
+    "closeNoReward": "Fechar (sem recompensa)",
+    "loadingVideo": "Carregando o vídeo…"
   },
   "view": {
     "crossSection": "Corte transversal do abrigo",
