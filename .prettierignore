@@ -4,3 +4,5 @@ coverage
 package-lock.json
 drafts/
 android/
+# Email templates are pasted into Supabase as they are.
+supabase/templates/

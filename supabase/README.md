@@ -11,6 +11,8 @@ The game works without it. These steps turn on accounts and cloud backup; see
    `https://play-sheltersurvival.deuxdrapeaux.eu/**` to the **Redirect URLs** (password-reset
    links come back to `/account?reset=1`; the Android app sends them to that web address too).
    Authentication → Emails → SMTP: a sender (Resend) so the reset emails are not rate-limited.
+   Authentication → Emails → **Reset Password**: paste [`templates/reset-password.html`](templates/reset-password.html)
+   (English and Spanish), subject `Shelter Survival: choose a new password / elige una contraseña nueva`.
 5. In the Cloudflare Pages project of the **public game** (`sh-game`), add two build variables
    (Production, and Preview if wanted), then redeploy:
    - `VITE_SUPABASE_URL`: the project URL (`https://<ref>.supabase.co`);
