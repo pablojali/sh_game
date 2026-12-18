@@ -19,11 +19,13 @@ import { t } from '@/i18n/i18n';
 import type {
   CommAction,
   CommResult,
+  Gender,
   SimulationContent,
   SimulationState,
 } from '@/types/simulation.types';
 import { COMM_STATUS, RECEPTION, radioHistory, recordStatus } from './radioHistory';
 import styles from './RadioDialog.module.css';
+import manListening from '@/assets/radio/man-listening.mp4';
 
 const SIGNAL: Record<SignalQuality, string> = {
   clear: 'comms.qualityClear',
@@ -59,6 +61,9 @@ const STATUS_TONE: Record<CommResult, 'good' | 'warn' | 'muted'> = {
   partial: 'warn',
   garbled: 'muted',
 };
+
+/** The survivor listening at the radio, by gender (none yet: no clip). */
+const LISTENER: Record<Gender, string | null> = { male: manListening, female: null };
 
 /**
  * The radio transmitter: predefined calls (SOS, position, survivors, scanning the band) and
@@ -99,6 +104,8 @@ export function RadioDialog({
   const incoming = blocked ? null : replyable(game, content);
   const result = sentFrom === null ? [] : game.events.filter((e) => e.seq >= sentFrom);
   const history = radioHistory(game);
+  // Only the man's clip so far: the woman's comes later.
+  const listener = LISTENER[game.character?.gender ?? 'male'];
 
   const send = (req: TransmitRequest) => {
     setSentFrom(game.nextEventSeq);
@@ -255,6 +262,12 @@ export function RadioDialog({
             )}
           </section>
 
+          {/* The survivor at the radio (a vertical clip, forth and back so it loops smoothly). */}
+          {listener && (
+            <div className={styles.listener}>
+              <video src={listener} autoPlay loop muted playsInline aria-hidden="true" />
+            </div>
+          )}
           <section className={styles.history}>
             <h3>{t('comms.history')}</h3>
             {history.length === 0 ? (
