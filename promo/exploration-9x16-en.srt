@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:02,000
+Supplies won't last forever.
+
+2
+00:00:02,000 --> 00:00:03,300
+Choose where to go…
+
+3
+00:00:03,300 --> 00:00:05,150
+…and which building to search.
+
+4
+00:00:05,150 --> 00:00:07,350
+Every trip outside is a risk.
+
+5
+00:00:07,350 --> 00:00:08,700
+Shelter Survival.
+
+6
+00:00:08,700 --> 00:00:12,000
+Will you make it out?
