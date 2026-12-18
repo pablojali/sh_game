@@ -1,7 +1,7 @@
 """Turns the studio's shelter layers (inbox/) into trimmed WebPs (src/assets/shelter) and prints
 where each one sits in the game's view (1376 wide), for LAYER in ShelterView.tsx.
 
-The layers come at any size of the same picture (the studio asks for 2720x1530): the WebPs keep
+The layers come at any size of the same picture (the studio asks for 2720x1530 or larger): the WebPs keep
 their full definition, and the positions are scaled to the view (ShelterView draws each one at
 its place and size there, so a sharper file just looks sharper).
 
@@ -13,10 +13,13 @@ from PIL import Image, ImageFilter
 
 IN = sys.argv[1]; OUT = sys.argv[2]; MANIFEST = sys.argv[3]
 VIEW_W = 1376
-def rgba(name): return Image.open(f'{IN}/{name}').convert('RGBA')
-lit = np.asarray(Image.open(sorted(glob.glob(f'{IN}/shelter-lights.*'))[0]).convert('RGB'))
-base = rgba('shelter-base.png'); bA = np.asarray(base)[..., 3]
+base = Image.open(f'{IN}/shelter-base.png').convert('RGBA'); bA = np.asarray(base)[..., 3]
 W, H = base.size
+# Every other layer is brought to the base's size (the studio lets them be larger than asked,
+# in the same proportions; they should all come from the same canvas anyway).
+def fit(im): return im if im.size == (W, H) else im.resize((W, H), Image.LANCZOS)
+def rgba(name): return fit(Image.open(f'{IN}/{name}').convert('RGBA'))
+lit = np.asarray(fit(Image.open(sorted(glob.glob(f'{IN}/shelter-lights.*'))[0]).convert('RGB')))
 # Layer pixels per view unit (1 for the old 1376x768 layers, about 1.98 for 2720x1530).
 S = W / VIEW_W
 def px(v): return int(round(v * S))
