@@ -14,6 +14,7 @@ import shelterRainCollector from '@/assets/shelter/rain-collector.webp';
 import shelterSkyDay from '@/assets/shelter/sky-day.webp';
 import shelterSolarPanels from '@/assets/shelter/solar-panels.webp';
 import shelterVentilation from '@/assets/shelter/ventilation.webp';
+import shelterWater0 from '@/assets/shelter/water-0.webp';
 import shelterWater1 from '@/assets/shelter/water-1.webp';
 import shelterWater2 from '@/assets/shelter/water-2.webp';
 import shelterWater3 from '@/assets/shelter/water-3.webp';
@@ -97,7 +98,7 @@ export const SHELTER_LAYERS: InboxRequest[] = [
   inGameLayer(
     'base',
     'Shelter · lights off',
-    'The whole shelter and the ground, as seen with the lights off.',
+    'The whole shelter and the ground, as seen with the lights off. Without the kit that has a layer of its own (radio, barrels, battery…), or it shows before it is installed.',
     shelterBase,
   ),
   inGameLayer(
@@ -118,7 +119,7 @@ export const SHELTER_LAYERS: InboxRequest[] = [
   inGameLayer(
     'rain-collector',
     'Rain collector',
-    'The funnel and pipes: shown once it is installed.',
+    'The funnel, pipes, filters and pump (not the barrels): shown once it is installed.',
     shelterRainCollector,
   ),
   inGameLayer(
@@ -150,6 +151,12 @@ export const SHELTER_LAYERS: InboxRequest[] = [
     'Water · one barrel full',
     'One blue barrel and two grey: shown with a third of the water or less.',
     shelterWater1,
+  ),
+  inGameLayer(
+    'water-0',
+    'Water · barrels empty',
+    'All three barrels grey: shown when the drinking water has run out.',
+    shelterWater0,
   ),
   inGameLayer(
     'water-3',
