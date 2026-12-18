@@ -10,6 +10,8 @@ import {
   INBOX_DIR,
   INBOX_FILE,
   INBOX_TYPES,
+  PROMO_DIR,
+  PROMO_FILE,
   readInboxUploads,
   sameName,
 } from '../../../studio-server/inbox';
@@ -105,12 +107,19 @@ export async function onRequest({ request, env, params }: Context): Promise<Resp
     return 'error' in files ? json(502, files) : json(200, { files });
   }
   if (route === 'inbox' && request.method === 'POST') return toInbox(request, gh, repo, branch);
-  if (route === 'inbox/raw' && request.method === 'GET') {
-    // One uploaded file, for the studio's previews (the inbox is not served by the site).
-    const name = new URL(request.url).searchParams.get('name') ?? '';
-    if (!INBOX_FILE.test(name)) return json(400, { error: 'Not an inbox file' });
+  if (route === 'promo' && request.method === 'GET') {
+    const files = await inboxFiles(gh, repo, branch, PROMO_DIR);
+    return 'error' in files ? json(502, files) : json(200, { files });
+  }
+  if ((route === 'inbox/raw' || route === 'promo/raw') && request.method === 'GET') {
+    // One file, for the studio's previews and downloads (neither folder is served by the site).
+    const promo = route === 'promo/raw';
+    const params = new URL(request.url).searchParams;
+    const name = params.get('name') ?? '';
+    if (!(promo ? PROMO_FILE : INBOX_FILE).test(name))
+      return json(400, { error: 'Not a file there' });
     const res = await gh(
-      `https://api.github.com/repos/${repo}/contents/${INBOX_DIR}/${name}?ref=${encodeURIComponent(branch)}`,
+      `https://api.github.com/repos/${repo}/contents/${promo ? PROMO_DIR : INBOX_DIR}/${name}?ref=${encodeURIComponent(branch)}`,
       { accept: 'application/vnd.github.raw' },
     );
     if (!res.ok) return json(res.status === 404 ? 404 : 502, { error: await describe(res) });
@@ -118,6 +127,9 @@ export async function onRequest({ request, env, params }: Context): Promise<Resp
       headers: {
         'content-type': INBOX_TYPES[name.split('.').pop() ?? ''] ?? 'application/octet-stream',
         'cache-control': 'private, no-store',
+        ...(params.has('download')
+          ? { 'content-disposition': `attachment; filename="${name}"` }
+          : {}),
       },
     });
   }
@@ -257,17 +269,18 @@ async function commitEntries(
   return json(502, { error: `${branch} kept changing; try again in a moment.` });
 }
 
-/** The files in the inbox folder on the branch (none when the folder does not exist yet). */
+/** The files in the inbox (or promo) folder on the branch (none when the folder does not exist yet). */
 async function inboxFiles(
   gh: ReturnType<typeof github>,
   repo: string,
   branch: string,
+  dir: string = INBOX_DIR,
 ): Promise<{ name: string; size: number; sha: string }[] | { error: string }> {
   const res = await gh(
-    `https://api.github.com/repos/${repo}/contents/${INBOX_DIR}?ref=${encodeURIComponent(branch)}`,
+    `https://api.github.com/repos/${repo}/contents/${dir}?ref=${encodeURIComponent(branch)}`,
   );
   if (res.status === 404) return [];
-  if (!res.ok) return { error: `GitHub, reading ${INBOX_DIR}: ${await describe(res)}` };
+  if (!res.ok) return { error: `GitHub, reading ${dir}: ${await describe(res)}` };
   const list = (await res.json()) as { name: string; size: number; sha: string; type: string }[];
   return list
     .filter((f) => f.type === 'file' && f.name !== 'README.md')

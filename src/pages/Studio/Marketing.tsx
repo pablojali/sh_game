@@ -10,6 +10,8 @@ import {
   type MarketingLoad,
   type SignupStatus,
 } from './marketing';
+import { PromoVideos } from './PromoVideos';
+import promo from './PromoVideos.module.css';
 import styles from './StudioPage.module.css';
 
 const REFRESH_MS = 60_000;
@@ -69,8 +71,36 @@ function BarTable({
   );
 }
 
-/** Studio → Marketing: the marketing site's visits and the wishlist. Read-only. */
+/** Studio → Marketing: the site's visits and wishlist, and the promo videos. */
 export function Marketing() {
+  const [tab, setTab] = useState<'site' | 'promo'>('site');
+  return (
+    <>
+      <div className={`${styles.scopes} ${promo.tabs}`} role="tablist" aria-label="Marketing">
+        {(
+          [
+            ['site', 'Visits & wishlist'],
+            ['promo', 'Promo videos'],
+          ] as const
+        ).map(([id, name]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {tab === 'site' ? <MarketingSite /> : <PromoVideos />}
+    </>
+  );
+}
+
+/** The marketing site's visits and the wishlist. Read-only. */
+function MarketingSite() {
   const [load, setLoad] = useState<MarketingLoad>({ kind: 'loading' });
   const [status, setStatus] = useState<SignupStatus | 'all'>('all');
   const refresh = useCallback(() => {

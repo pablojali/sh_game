@@ -19,7 +19,11 @@ export function inboxExtension(head: Uint8Array): string | undefined {
   if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return 'jpg';
   if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'webp';
   if (head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) return 'webm';
-  if (ascii(4, 8) === 'ftyp') return ascii(8, 10) === 'qt' ? 'mov' : 'mp4';
+  if (ascii(4, 8) === 'ftyp')
+    return ascii(8, 10) === 'qt' ? 'mov' : ascii(8, 11) === 'M4A' ? 'm4a' : 'mp4';
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WAVE') return 'wav';
+  if (ascii(0, 4) === 'OggS') return 'ogg';
+  if (ascii(0, 3) === 'ID3' || (head[0] === 0xff && ((head[1] ?? 0) & 0xe0) === 0xe0)) return 'mp3';
   if (ascii(0, 6) === 'GIF87a' || ascii(0, 6) === 'GIF89a') return 'gif';
   return undefined;
 }
@@ -39,7 +43,10 @@ export function readInboxUpload(body: unknown): { name: string; base64: string; 
     throw new Error('The file is not base64');
   }
   const ext = inboxExtension(head);
-  if (!ext) throw new Error('Not a picture (PNG, JPG, WebP, GIF) or video (WebM, MP4, MOV)');
+  if (!ext)
+    throw new Error(
+      'Not a picture (PNG, JPG, WebP, GIF), video (WebM, MP4, MOV) or sound (MP3, WAV, M4A, OGG)',
+    );
   return { name, base64, ext };
 }
 
@@ -72,7 +79,7 @@ export const sameName = (file: string, name: string) =>
   file.slice(0, file.lastIndexOf('.')) === name;
 
 /** A file in the inbox, as listed (name and extension), and the type it is served with. */
-export const INBOX_FILE = /^[a-z0-9-]{1,40}\.(png|jpg|webp|gif|webm|mp4|mov)$/;
+export const INBOX_FILE = /^[a-z0-9-]{1,40}\.(png|jpg|webp|gif|webm|mp4|mov|mp3|wav|m4a|ogg)$/;
 
 export const INBOX_TYPES: Record<string, string> = {
   png: 'image/png',
@@ -82,4 +89,16 @@ export const INBOX_TYPES: Record<string, string> = {
   webm: 'video/webm',
   mp4: 'video/mp4',
   mov: 'video/quicktime',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  m4a: 'audio/mp4',
+  ogg: 'audio/ogg',
+  srt: 'text/plain; charset=utf-8',
 };
+
+/**
+ * Finished promo videos (and their subtitles), made by Claude from the uploads, for the studio's
+ * Marketing → Promo videos to play and download. Like the inbox, outside `src` and `public`.
+ */
+export const PROMO_DIR = 'promo';
+export const PROMO_FILE = /^[a-z0-9-]{1,80}\.(mp4|webm|mov|srt|png)$/;
