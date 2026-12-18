@@ -19,7 +19,8 @@ export function validateContent(content: SimulationContent): void {
   for (const id of EQUIPMENT_IDS) if (!ids.includes(id)) errors.push(`catalog: missing "${id}"`);
   for (const item of content.catalog) {
     if (!EQUIPMENT_IDS.includes(item.id)) errors.push(`catalog: unknown id "${item.id}"`);
-    if (!(item.price > 0)) errors.push(`catalog: "${item.id}" needs a positive price`);
+    if (item.included ? item.price !== 0 : !(item.price > 0))
+      errors.push(`catalog: "${item.id}" needs ${item.included ? 'no' : 'a positive'} price`);
   }
   if (new Set(ids).size !== ids.length) errors.push('catalog: duplicate ids');
 

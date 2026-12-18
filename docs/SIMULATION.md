@@ -276,7 +276,7 @@ The world outside runs on a schedule derived from the seed, whether or not you o
   every 8–12 days.
   During a drop, finding a cache or supplies is 2.5 times as likely (the pack still holds 8 kg).
 
-The radio (900 cr, hand-cranked so it needs no power, wears and can break) only _tells_ you about them. Every evening at
+The radio (in every shelter, not on sale: hand-cranked so it needs no power, wears and can break) only _tells_ you about them. Every evening at
 20:00, if it works and you are inside, it announces a sweep 2 days ahead, the sweep itself, a new
 drop on its first day, or a **situation report** — the anchor's news of the damage (hospitals,
 bridges, schools, fires, water, power), 8 reports per third of the scenario, spread evenly and read

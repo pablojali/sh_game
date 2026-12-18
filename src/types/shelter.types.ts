@@ -43,6 +43,8 @@ export interface EquipmentDefinition {
   degradation: EquipmentDegradation;
   /** Multiplier for earthquake / aftershock damage (0 = immune). */
   quakeVulnerability: number;
+  /** Part of every shelter: not on sale, always installed (the radio). */
+  included?: boolean;
   /** Items sharing a group are mutually exclusive (e.g. food packs: little / medium / lots). */
   group?: string;
   /** Whether it can be targeted by the maintenance decision. */
