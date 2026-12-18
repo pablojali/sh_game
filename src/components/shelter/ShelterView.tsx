@@ -12,6 +12,7 @@ import rimImg from '@/assets/shelter/rim.webp';
 import sky_dayImg from '@/assets/shelter/sky-day.webp';
 import solar_panelsImg from '@/assets/shelter/solar-panels.webp';
 import ventilationImg from '@/assets/shelter/ventilation.webp';
+import water_0Img from '@/assets/shelter/water-0.webp';
 import water_1Img from '@/assets/shelter/water-1.webp';
 import water_2Img from '@/assets/shelter/water-2.webp';
 import water_3Img from '@/assets/shelter/water-3.webp';
@@ -78,19 +79,20 @@ const STARS: [number, number, number][] = Array.from({ length: 70 }, (_, i) => [
 /** Each layer, trimmed to its part, and where that part sits in the whole picture. */
 const LAYER = {
   'sky-day': { src: sky_dayImg, x: 0, y: 0, w: 1376, h: 220 },
-  rim: { src: rimImg, x: 0, y: 131, w: 1376, h: 26 },
-  base: { src: baseImg, x: 0, y: 157, w: 1376, h: 611 },
-  lit: { src: litImg, x: 0, y: 157, w: 1376, h: 611 },
-  'solar-panels': { src: solar_panelsImg, x: 886, y: 50, w: 372, h: 270 },
-  'rain-collector': { src: rain_collectorImg, x: 383, y: 65, w: 205, h: 550 },
+  rim: { src: rimImg, x: 100, y: 131, w: 956, h: 27 },
+  base: { src: baseImg, x: 0, y: 133, w: 1376, h: 641 },
+  lit: { src: litImg, x: 0, y: 134, w: 1376, h: 640 },
+  'solar-panels': { src: solar_panelsImg, x: 885, y: 51, w: 372, h: 114 },
+  'rain-collector': { src: rain_collectorImg, x: 322, y: 65, w: 269, h: 563 },
   ventilation: { src: ventilationImg, x: 786, y: 16, w: 266, h: 313 },
   battery: { src: batteryImg, x: 832, y: 529, w: 81, h: 96 },
-  radio: { src: radioImg, x: 657, y: 499, w: 50, h: 39 },
+  radio: { src: radioImg, x: 654, y: 452, w: 57, h: 90 },
   medical: { src: medicalImg, x: 128, y: 590, w: 74, h: 65 },
-  'water-1': { src: water_1Img, x: 366, y: 516, w: 172, h: 106 },
-  'water-2': { src: water_2Img, x: 366, y: 516, w: 172, h: 106 },
-  'water-3': { src: water_3Img, x: 366, y: 516, w: 172, h: 106 },
-  'hatch-open': { src: hatch_openImg, x: 142, y: 47, w: 167, h: 110 },
+  'water-0': { src: water_0Img, x: 365, y: 462, w: 171, h: 164 },
+  'water-1': { src: water_1Img, x: 366, y: 462, w: 170, h: 164 },
+  'water-2': { src: water_2Img, x: 366, y: 462, w: 174, h: 164 },
+  'water-3': { src: water_3Img, x: 366, y: 453, w: 174, h: 174 },
+  'hatch-open': { src: hatch_openImg, x: 142, y: 68, w: 166, h: 108 },
   lantern: { src: lanternImg, x: 660, y: 404, w: 54, h: 82 },
 } as const;
 type LayerId = keyof typeof LAYER;
@@ -356,7 +358,7 @@ export function ShelterView({
   const lanternLit = m.lantern === 'lit';
   // Barrels: the fullest picture there is for the water left (a third of the store each).
   const barrels = Math.ceil(m.levels.water * 3);
-  const waterLayer = (['water-3', 'water-2', 'water-1'] as const).find(
+  const waterLayer = (['water-3', 'water-2', 'water-1', 'water-0'] as const).find(
     (id) => id in LAYER && Number(id.slice(-1)) <= barrels,
   ) as LayerId | undefined;
   const battery = m.levels.battery;
@@ -549,8 +551,8 @@ export function ShelterView({
             <Layer id="radio" />
             {m.radio !== 'off' && (
               <circle
-                cx={LAYER.radio.x + 13}
-                cy={LAYER.radio.y + 22}
+                cx={LAYER.radio.x + 16}
+                cy={LAYER.radio.y + 69}
                 r="3"
                 fill={m.radio === 'live' ? '#c8d98a' : '#5f7a4f'}
               />

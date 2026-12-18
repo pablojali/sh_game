@@ -49,7 +49,7 @@ save('base', base)
 # Lights on: the lit picture over the shelter.
 save('lit', from_lit(bA >= 128), quality=84)
 for key in ['solar-panels', 'rain-collector', 'ventilation', 'battery', 'radio', 'medical',
-            'water-1', 'water-2', 'water-3', 'generator', 'food-1', 'food-2', 'food-3',
+            'water-0', 'water-1', 'water-2', 'water-3', 'generator', 'food-1', 'food-2', 'food-3',
             'cracks-1', 'cracks-2', 'lantern-glow']:
     try:
         save(key, rgba(f'shelter-{key}.png'))
@@ -58,19 +58,20 @@ for key in ['solar-panels', 'rain-collector', 'ventilation', 'battery', 'radio',
 import os
 save('hatch-open', rgba('shelter-hatch-open.png' if os.path.exists(f'{IN}/shelter-hatch-open.png') else 'door-opened.png'))
 
-# Lantern: the object on the shelf, cut by its outline from the dark lantern picture.
-L = np.asarray(rgba('shelter-lantern.png')).astype(float); B = np.asarray(base).astype(float)
-k = 0.7
-diff = np.abs(L[..., :3] - k * B[..., :3]).sum(-1)
-x0, y0, x1, y1 = px(662), px(404), px(712), px(484)
-mask = np.zeros((H, W), bool)
-for y in range(y0, y1):
-    xs = np.where(diff[y, x0:x1] > 45)[0]
-    if len(xs) >= 2 * S: mask[y, x0 + xs.min(): x0 + xs.max() + 1] = True
-m = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(2 * int(S) + 1)).filter(ImageFilter.GaussianBlur(0.8 * S))
-rgb = np.clip(L[..., :3] / k, 0, 255).astype(np.uint8)
-lan = Image.fromarray(np.dstack([rgb, np.asarray(m)]), 'RGBA')
-save('lantern', lan)
+# Lantern (when uploaded): the object on the shelf, cut by its outline from the dark lantern picture.
+if os.path.exists(f'{IN}/shelter-lantern.png'):
+  L = np.asarray(rgba('shelter-lantern.png')).astype(float); B = np.asarray(base).astype(float)
+  k = 0.7
+  diff = np.abs(L[..., :3] - k * B[..., :3]).sum(-1)
+  x0, y0, x1, y1 = px(662), px(404), px(712), px(484)
+  mask = np.zeros((H, W), bool)
+  for y in range(y0, y1):
+      xs = np.where(diff[y, x0:x1] > 45)[0]
+      if len(xs) >= 2 * S: mask[y, x0 + xs.min(): x0 + xs.max() + 1] = True
+  m = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(2 * int(S) + 1)).filter(ImageFilter.GaussianBlur(0.8 * S))
+  rgb = np.clip(L[..., :3] / k, 0, 255).astype(np.uint8)
+  lan = Image.fromarray(np.dstack([rgb, np.asarray(m)]), 'RGBA')
+  save('lantern', lan)
 
 open(MANIFEST, 'w').write(json.dumps(manifest, indent=2))
 print(json.dumps(manifest))
