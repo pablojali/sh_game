@@ -1,4 +1,5 @@
 import type { EventLogEntry, RadioKind, RescueSign } from '../types/event.types.ts';
+import { withIncluded } from './PreparationEngine.ts';
 import {
   JOURNAL_MOODS,
   type JournalBaseline,
@@ -84,7 +85,7 @@ export function suppliesPage(state: SimulationState, content: SimulationContent)
   const liters = (l: number) => num(l, Number.isInteger(l) ? 0 : 1);
 
   // Medical supplies have their own line; provisions are in the food and water.
-  const installed = state.setup.purchased
+  const installed = withIncluded(state.setup.purchased, content)
     .map((id) => content.catalog.find((d) => d.id === id))
     .filter((d) => d && !d.group && d.id !== 'medicalSupplies')
     .map((d) => midSentence(d?.name ?? ''));

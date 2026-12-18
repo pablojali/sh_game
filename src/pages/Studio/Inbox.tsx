@@ -184,7 +184,7 @@ export function Inbox({ target, onCount }: { target: SaveTarget; onCount: (n: nu
             <>
               <p className={styles.muted}>
                 Every layer is a PNG of {SHELTER_CANVAS.w}×{SHELTER_CANVAS.h} pixels or larger in
-                the same proportions (2752×1536, 2720×1530…), transparent except for its own part,
+                the same proportions (3840×2160, 5440×3060…), transparent except for its own part,
                 drawn exactly where it goes in the whole picture (export them all from the same
                 canvas, at the same size). The preview stacks the uploads waiting for Claude, in the
                 order of the list.
@@ -253,7 +253,7 @@ async function problemWith(request: InboxRequest, file: File): Promise<string | 
     if (size.w < w || size.h < h)
       return `This picture is ${String(size.w)}×${String(size.h)}; a layer must be at least ${String(w)}×${String(h)}, the size of the whole picture.`;
     if (Math.abs(size.w / size.h / (w / h) - 1) > 0.02)
-      return `This picture is ${String(size.w)}×${String(size.h)}; a layer must have the shape of the whole picture, ${String(w)}×${String(h)} or larger in the same proportions (2752×1536, 2720×1530…).`;
+      return `This picture is ${String(size.w)}×${String(size.h)}; a layer must have the shape of the whole picture, ${String(w)}×${String(h)} or larger in the same proportions (3840×2160, 5440×3060…).`;
   }
   return null;
 }

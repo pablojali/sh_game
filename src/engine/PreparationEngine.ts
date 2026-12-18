@@ -43,6 +43,17 @@ export function summarizeSelection(
   return { budget, spent, remaining: budget - spent, items, valid: errors.length === 0, errors };
 }
 
+/** The selection plus what every shelter has (the catalogue items marked included). */
+export function withIncluded(
+  purchased: readonly EquipmentId[],
+  content: SimulationContent,
+): EquipmentId[] {
+  const missing = content.catalog
+    .filter((d) => d.included && !purchased.includes(d.id))
+    .map((d) => d.id);
+  return [...purchased, ...missing];
+}
+
 /** The selection without the items that `id` would replace (same exclusive group). */
 function withoutRivals(
   id: EquipmentId,
@@ -77,6 +88,8 @@ export function toggleItem(
   content: SimulationContent,
   budget = content.scenario.defaultBudget,
 ): EquipmentId[] {
+  // Not on sale: every shelter has it.
+  if (equipmentDefinition(id, content).included) return [...purchased];
   if (purchased.includes(id)) return purchased.filter((item) => item !== id);
   if (!canAfford(id, purchased, content, budget)) return [...purchased];
   const kept = withoutRivals(id, purchased, content);

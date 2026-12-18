@@ -7,6 +7,7 @@ import shelterBase from '@/assets/shelter/base.webp';
 import shelterBattery from '@/assets/shelter/battery.webp';
 import shelterHatchOpen from '@/assets/shelter/hatch-open.webp';
 import shelterLantern from '@/assets/shelter/lantern.webp';
+import shelterLanternOff from '@/assets/shelter/lantern-off.webp';
 import shelterLit from '@/assets/shelter/lit.webp';
 import shelterMedical from '@/assets/shelter/medical.webp';
 import shelterRadio from '@/assets/shelter/radio.webp';
@@ -14,6 +15,7 @@ import shelterRainCollector from '@/assets/shelter/rain-collector.webp';
 import shelterSkyDay from '@/assets/shelter/sky-day.webp';
 import shelterSolarPanels from '@/assets/shelter/solar-panels.webp';
 import shelterVentilation from '@/assets/shelter/ventilation.webp';
+import shelterWater0 from '@/assets/shelter/water-0.webp';
 import shelterWater1 from '@/assets/shelter/water-1.webp';
 import shelterWater2 from '@/assets/shelter/water-2.webp';
 import shelterWater3 from '@/assets/shelter/water-3.webp';
@@ -49,8 +51,11 @@ export interface InboxRequest {
   canvas?: { w: number; h: number };
 }
 
-/** The new shelter picture, in layers. Every layer is the whole picture's size. */
-export const SHELTER_CANVAS = { w: 1376, h: 768 };
+/**
+ * The shelter picture, in layers. Every layer is the whole picture's size, in high definition
+ * (16:9); the game draws them in its own 1376-wide view, so they stay sharp on large screens.
+ */
+export const SHELTER_CANVAS = { w: 2720, h: 1530 };
 
 const SURVIVOR = 'Survivor';
 const SHELTER = 'Shelter layers';
@@ -94,7 +99,7 @@ export const SHELTER_LAYERS: InboxRequest[] = [
   inGameLayer(
     'base',
     'Shelter · lights off',
-    'The whole shelter and the ground, as seen with the lights off.',
+    'The whole shelter and the ground, as seen with the lights off. Without the kit that has a layer of its own (radio, barrels, battery…), or it shows before it is installed.',
     shelterBase,
   ),
   inGameLayer(
@@ -115,7 +120,7 @@ export const SHELTER_LAYERS: InboxRequest[] = [
   inGameLayer(
     'rain-collector',
     'Rain collector',
-    'The funnel and pipes: shown once it is installed.',
+    'The funnel, pipes, filters and pump (not the barrels): shown once it is installed.',
     shelterRainCollector,
   ),
   inGameLayer(
@@ -138,15 +143,27 @@ export const SHELTER_LAYERS: InboxRequest[] = [
   ),
   inGameLayer(
     'lantern',
-    'Lantern',
-    'The crank lantern found outside: lit on the shelf when the lights are off.',
+    'Lantern · lit',
+    'The whole room lit only by the crank lantern hanging from the ceiling: the game cuts the lit lantern out of it.',
     shelterLantern,
+  ),
+  inGameLayer(
+    'lantern-off',
+    'Lantern · off',
+    'The crank lantern alone, unlit, hanging in its place: shown once found, when it is not lit.',
+    shelterLanternOff,
   ),
   inGameLayer(
     'water-1',
     'Water · one barrel full',
     'One blue barrel and two grey: shown with a third of the water or less.',
     shelterWater1,
+  ),
+  inGameLayer(
+    'water-0',
+    'Water · barrels empty',
+    'All three barrels grey: shown when the drinking water has run out.',
+    shelterWater0,
   ),
   inGameLayer(
     'water-3',
@@ -296,6 +313,36 @@ export const INBOX_REQUESTS: InboxRequest[] = [
     inGame: true,
     optional: true,
     title: 'Man · kneeling, repairing',
+    group: SURVIVOR,
+    kind: 'video',
+    details: 'The man, the same as the woman above.',
+  },
+  {
+    id: 'woman-journal',
+    title: 'Woman · writing the journal',
+    group: SURVIVOR,
+    kind: 'video',
+    details:
+      'Vertical (9:16, e.g. 1080×1920): the woman writing in her journal, by lamplight or the shelter lights. A few seconds that loop, the camera still or barely moving, MP4 or WebM. Shown beside the journal when a new page opens.',
+  },
+  {
+    id: 'man-journal',
+    title: 'Man · writing the journal',
+    group: SURVIVOR,
+    kind: 'video',
+    details: 'The man, the same as the woman above.',
+  },
+  {
+    id: 'woman-radio',
+    title: 'Woman · listening to the radio',
+    group: SURVIVOR,
+    kind: 'video',
+    details:
+      'Vertical (9:16, e.g. 1080×1920): the woman by the radio, listening to a broadcast, by lamplight or the shelter lights. A few seconds that loop, the camera still or barely moving, MP4 or WebM. Shown beside the radio when a broadcast comes in.',
+  },
+  {
+    id: 'man-radio',
+    title: 'Man · listening to the radio',
     group: SURVIVOR,
     kind: 'video',
     details: 'The man, the same as the woman above.',

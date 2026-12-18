@@ -157,7 +157,8 @@
     "id": "radio",
     "name": "Radio",
     "description": "Hand-crank shortwave receiver with an antenna run up the access shaft.",
-    "price": 900,
+    "price": 0,
+    "included": true,
     "kind": "installation",
     "category": "comms",
     "effects": [
