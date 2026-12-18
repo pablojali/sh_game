@@ -4,6 +4,7 @@ import baseImg from '@/assets/shelter/base.webp';
 import batteryImg from '@/assets/shelter/battery.webp';
 import hatch_openImg from '@/assets/shelter/hatch-open.webp';
 import lanternImg from '@/assets/shelter/lantern.webp';
+import lantern_offImg from '@/assets/shelter/lantern-off.webp';
 import litImg from '@/assets/shelter/lit.webp';
 import medicalImg from '@/assets/shelter/medical.webp';
 import radioImg from '@/assets/shelter/radio.webp';
@@ -86,15 +87,16 @@ const LAYER = {
   'solar-panels': { src: solar_panelsImg, x: 885, y: 51, w: 372, h: 114 },
   'rain-collector': { src: rain_collectorImg, x: 322, y: 65, w: 269, h: 563 },
   ventilation: { src: ventilationImg, x: 786, y: 16, w: 266, h: 313 },
-  battery: { src: batteryImg, x: 832, y: 529, w: 81, h: 96 },
+  battery: { src: batteryImg, x: 115, y: 553, w: 115, h: 105 },
   radio: { src: radioImg, x: 654, y: 452, w: 57, h: 90 },
-  medical: { src: medicalImg, x: 128, y: 590, w: 74, h: 65 },
+  medical: { src: medicalImg, x: 1030, y: 507, w: 56, h: 50 },
   'water-0': { src: water_0Img, x: 365, y: 462, w: 171, h: 164 },
   'water-1': { src: water_1Img, x: 366, y: 462, w: 170, h: 164 },
   'water-2': { src: water_2Img, x: 366, y: 462, w: 174, h: 164 },
   'water-3': { src: water_3Img, x: 366, y: 453, w: 174, h: 174 },
   'hatch-open': { src: hatch_openImg, x: 142, y: 68, w: 166, h: 108 },
-  lantern: { src: lanternImg, x: 660, y: 404, w: 54, h: 82 },
+  lantern: { src: lanternImg, x: 511, y: 279, w: 80, h: 157 },
+  'lantern-off': { src: lantern_offImg, x: 511, y: 280, w: 79, h: 156 },
   'wardrobe-open': { src: wardrobe_openImg, x: 845, y: 370, w: 165, h: 263 },
 } as const;
 type LayerId = keyof typeof LAYER;
@@ -149,15 +151,15 @@ const CRACKS = [
   'M0.94 0.95l-0.009-0.07 0.007-0.04',
 ];
 
-/** Fixed spots on the picture: failure marks of each item and the lantern on its shelf. */
+/** Fixed spots on the picture: failure marks of each item and the lantern hanging from the ceiling. */
 const MARK = {
   solar: { x: 1240, y: 60 },
   rain: { x: 600, y: 80 },
   vent: { x: 880, y: 300 },
-  battery: { x: 905, y: 528 },
+  battery: { x: 225, y: 553 },
   radio: { x: 716, y: 496 },
-  medical: { x: 206, y: 588 },
-  lantern: { x: 687, y: 448 },
+  medical: { x: 1086, y: 507 },
+  lantern: { x: 540, y: 400 },
   ventGrill: { x: 846, y: 322 },
   filter: { x: 452, y: 446 },
   smoke: { x: 848, y: 12 },
@@ -266,7 +268,7 @@ const HOTSPOT: Record<HotspotId, { x: number; y: number }> = {
   hatch: { x: 232, y: 420 },
   radio: { x: 682, y: 512 },
   journal: { x: 586, y: 530 },
-  medical: { x: 171, y: 618 },
+  medical: { x: 1058, y: 531 },
 };
 
 /** A small pulsing ring over something that can be clicked, named on hover or focus. */
@@ -592,7 +594,7 @@ export function ShelterView({
                     ? t('view.lanternDark')
                     : t('view.lanternOut')}
               </title>
-              <Layer id="lantern" />
+              <Layer id={lanternLit ? 'lantern' : 'lantern-off'} />
               {lanternLit && (
                 <ellipse
                   cx={MARK.lantern.x}
