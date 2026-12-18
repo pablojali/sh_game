@@ -58,8 +58,19 @@ for key in ['solar-panels', 'rain-collector', 'ventilation', 'battery', 'radio',
 import os
 save('hatch-open', rgba('shelter-hatch-open.png' if os.path.exists(f'{IN}/shelter-hatch-open.png') else 'door-opened.png'))
 
-# Lantern (when uploaded): the object on the shelf, cut by its outline from the dark lantern picture.
-if os.path.exists(f'{IN}/shelter-lantern.png'):
+# Lantern hanging from the ceiling: shelter-lantern-off.png is the unlit lantern alone; the lit one is cut
+# by the same outline (the game adds the glow) from the room lit by the lantern.
+OFF = next((n for n in ['shelter-lantern-off.png', 'lantern-off.png'] if os.path.exists(f'{IN}/{n}')), None)
+if OFF:
+  off = rgba(OFF)
+  save('lantern-off', off.copy())
+  if os.path.exists(f'{IN}/shelter-lantern.png'):
+    edge = off.getchannel('A').filter(ImageFilter.GaussianBlur(0.5 * S))
+    on = rgba('shelter-lantern.png')
+    on.putalpha(edge)
+    save('lantern', on)
+# Older lantern on the shelf, cut by its outline from the dark lantern picture.
+elif os.path.exists(f'{IN}/shelter-lantern.png'):
   L = np.asarray(rgba('shelter-lantern.png')).astype(float); B = np.asarray(base).astype(float)
   k = 0.7
   diff = np.abs(L[..., :3] - k * B[..., :3]).sum(-1)

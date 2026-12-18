@@ -7,6 +7,7 @@ import shelterBase from '@/assets/shelter/base.webp';
 import shelterBattery from '@/assets/shelter/battery.webp';
 import shelterHatchOpen from '@/assets/shelter/hatch-open.webp';
 import shelterLantern from '@/assets/shelter/lantern.webp';
+import shelterLanternOff from '@/assets/shelter/lantern-off.webp';
 import shelterLit from '@/assets/shelter/lit.webp';
 import shelterMedical from '@/assets/shelter/medical.webp';
 import shelterRadio from '@/assets/shelter/radio.webp';
@@ -142,9 +143,15 @@ export const SHELTER_LAYERS: InboxRequest[] = [
   ),
   inGameLayer(
     'lantern',
-    'Lantern',
-    'The crank lantern found outside: lit on the shelf when the lights are off.',
+    'Lantern · lit',
+    'The whole room lit only by the crank lantern hanging from the ceiling: the game cuts the lit lantern out of it.',
     shelterLantern,
+  ),
+  inGameLayer(
+    'lantern-off',
+    'Lantern · off',
+    'The crank lantern alone, unlit, hanging in its place: shown once found, when it is not lit.',
+    shelterLanternOff,
   ),
   inGameLayer(
     'water-1',
