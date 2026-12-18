@@ -11,6 +11,9 @@ export class FakeCloud {
   users = new Map<string, { password: string; user: CloudUser }>();
   /** Password-reset emails asked for, newest last. */
   resetRequests: { email: string; redirectTo: string }[] = [];
+  /** Accounts that own the full game (by id), and Play tokens the fake store accepts. */
+  owners = new Set<string>();
+  playTokens = new Set<string>();
   /** When set, every call fails as if the network or server were down. */
   down = false;
   #nextId = 1;
@@ -111,7 +114,17 @@ export class FakeCloud {
         for (const [k, s] of cloud.saves) if (s.userId === id) cloud.saves.delete(k);
         cloud.stats.delete(id);
         for (const [email, u] of cloud.users) if (u.user.id === id) cloud.users.delete(email);
+        cloud.owners.delete(id);
         api.signedIn = null;
+      },
+      async ownsFullGame() {
+        return cloud.owners.has(me().id);
+      },
+      async verifyPlayPurchase(purchaseToken) {
+        const id = me().id;
+        if (!cloud.playTokens.has(purchaseToken))
+          throw new Error('Google Play does not know this purchase.');
+        cloud.owners.add(id);
       },
     };
     return api;

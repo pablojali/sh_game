@@ -169,5 +169,25 @@ export async function createSupabaseBackend(config: CloudConfig): Promise<CloudB
       fail(error);
       await client.auth.signOut({ scope: 'local' });
     },
+
+    async ownsFullGame() {
+      const { data, error } = await client
+        .from('entitlements')
+        .select('id')
+        .eq('user_id', await userId())
+        .eq('product', 'full_game')
+        .is('revoked_at', null)
+        .limit(1);
+      fail(error);
+      return (data ?? []).length > 0;
+    },
+
+    async verifyPlayPurchase(purchaseToken, productId) {
+      await userId();
+      const { error } = await client.functions.invoke('play-verify', {
+        body: { purchaseToken, productId },
+      });
+      if (error) throw new Error(error.message);
+    },
   };
 }

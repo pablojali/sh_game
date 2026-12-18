@@ -1,6 +1,9 @@
 import { AUTH_STORAGE_KEY, cloudConfig } from '@/app/cloud/config';
 import { browserConnectivity, type Connectivity } from '@/app/cloud/connectivity';
 import { SyncService } from '@/app/cloud/SyncService';
+import { Billing } from '@/app/billing/Billing';
+import { getLocale } from '@/i18n/i18n';
+import { billingConfig } from '@/app/billing/config';
 import { GameStore } from '@/app/game/GameStore';
 import {
   createLocalStorageStore,
@@ -23,6 +26,8 @@ export interface PlayerServices {
   saves: SessionSaves;
   game: GameStore;
   sync: SyncService;
+  /** What the player bought, and buying it. */
+  billing: Billing;
   connectivity: Connectivity;
   /** Opens storage, imports an old save once, loads the game, then starts the cloud (if used). */
   start(): Promise<void>;
@@ -157,12 +162,29 @@ export function createPlayerServices(): PlayerServices {
 
   followRemoteChanges(repo, saves, game);
 
+  const billingCfg = billingConfig();
+  const native = 'Capacitor' in window;
+  const billing = new Billing({
+    config: billingCfg,
+    native,
+    backend: () => sync.backend(),
+    platform: async () =>
+      native
+        ? (await import('@/app/billing/googlePlay')).googlePlay(billingCfg.playProductId)
+        : billingCfg.paddle
+          ? (await import('@/app/billing/paddle')).paddle(billingCfg.paddle, getLocale())
+          : Promise.reject(new Error('Payments are not available in this version')),
+    storage: hasLocalStorageStore() ? window.localStorage : null,
+  });
+  sync.subscribe(() => void billing.setUser(sync.getSnapshot().user));
+
   let started: Promise<void> | null = null;
   return {
     repo,
     saves,
     game,
     sync,
+    billing,
     connectivity,
     start() {
       // Read before anything loads the cloud client, which clears the tokens from the address.

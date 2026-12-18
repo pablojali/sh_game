@@ -98,6 +98,11 @@ export class SyncService {
     for (const l of this.#listeners) l();
   }
 
+  /** The cloud client (loaded on first use), for what is not sync: purchases. */
+  backend(): Promise<CloudBackend> {
+    return this.#backendNow();
+  }
+
   #backendNow(): Promise<CloudBackend> {
     if (!this.#o.loadBackend) return Promise.reject(new Error('Cloud backup is not available'));
     this.#backend ??= this.#o.loadBackend().catch((e: unknown) => {

@@ -36,7 +36,8 @@
     "chooseSurvivor": "Choose your survivor",
     "yourSurvivor": "Your survivor",
     "man": "Man",
-    "woman": "Woman"
+    "woman": "Woman",
+    "fullGame": "Full game"
   },
   "prepare": {
     "step3": "New game · Step 3 of 3 · {scenario}",
@@ -979,5 +980,21 @@
     "failed": "It could not be sent. Try again later.",
     "offline": "You need an internet connection to send feedback.",
     "unavailable": "Feedback is not available in this version."
+  },
+  "unlock": {
+    "title": "Unlock the full game",
+    "lead": "{scenario} is part of the full game. The earthquake stays free.",
+    "allDisasters": "Every disaster: tsunami, volcano, fallout, asteroid, and the ones still to come.",
+    "oncePayment": "One payment. No subscription.",
+    "everyDevice": "Kept in your account: play it on the web and on Android.",
+    "unavailable": "Purchases are not available in this version yet.",
+    "needAccount": "Sign in or create an account to buy: the purchase stays with your account.",
+    "offline": "You are offline. Connect to buy or restore.",
+    "pending": "Payment received. Unlocking can take a minute: try “Restore purchases” shortly.",
+    "failed": "The purchase did not go through: {error}",
+    "restore": "Restore purchases",
+    "signIn": "Sign in",
+    "working": "Working…",
+    "buy": "Buy the full game"
   }
 }

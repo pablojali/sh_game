@@ -36,7 +36,8 @@
     "chooseSurvivor": "Escolha seu sobrevivente",
     "yourSurvivor": "Seu sobrevivente",
     "man": "Homem",
-    "woman": "Mulher"
+    "woman": "Mulher",
+    "fullGame": "Jogo completo"
   },
   "prepare": {
     "step3": "Novo jogo · Etapa 3 de 3 · {scenario}",
@@ -979,5 +980,21 @@
     "failed": "Não foi possível enviar. Tente mais tarde.",
     "offline": "Você precisa de internet para enviar feedback.",
     "unavailable": "O feedback não está disponível nesta versão."
+  },
+  "unlock": {
+    "title": "Desbloqueie o jogo completo",
+    "lead": "{scenario} faz parte do jogo completo. O terremoto continua grátis.",
+    "allDisasters": "Todos os desastres: tsunami, vulcão, precipitação radioativa, asteroide e os que ainda virão.",
+    "oncePayment": "Um único pagamento. Sem assinatura.",
+    "everyDevice": "Fica na sua conta: jogue na web e no Android.",
+    "unavailable": "As compras ainda não estão disponíveis nesta versão.",
+    "needAccount": "Entre ou crie uma conta para comprar: a compra fica na sua conta.",
+    "offline": "Você está offline. Conecte-se para comprar ou restaurar.",
+    "pending": "Pagamento recebido. O desbloqueio pode levar um minuto: tente “Restaurar compras” em instantes.",
+    "failed": "A compra não foi concluída: {error}",
+    "restore": "Restaurar compras",
+    "signIn": "Entrar",
+    "working": "Processando…",
+    "buy": "Comprar o jogo completo"
   }
 }

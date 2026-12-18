@@ -321,4 +321,23 @@ describe('Supabase migration', () => {
       await db.exec('reset role');
     }
   });
+
+  it('keeps purchases that only the server writes and each player reads', async () => {
+    const CARL = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    await db.query(`insert into auth.users (id, email) values ($1, 'c@x')`, [CARL]);
+    const grant = `insert into public.entitlements (user_id, product, source, external_id)
+                   values ($1, 'full_game', 'paddle', 'txn_1')`;
+    await expect(as(CARL, grant, [CARL])).rejects.toThrow(/row-level security/);
+    // The service role (the webhook) bypasses RLS.
+    await db.query(grant, [CARL]);
+    await expect(db.query(grant, [CARL])).rejects.toThrow(/duplicate key/);
+    expect((await as(CARL, 'select product from public.entitlements')).rows).toEqual([
+      { product: 'full_game' },
+    ]);
+    expect((await as(BOB, 'select product from public.entitlements')).rows).toEqual([]);
+    expect((await as(null, 'select product from public.entitlements')).rows).toEqual([]);
+    await expect(
+      as(CARL, 'update public.entitlements set revoked_at = null returning id'),
+    ).resolves.toMatchObject({ rows: [] });
+  });
 });
