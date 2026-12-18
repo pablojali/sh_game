@@ -317,6 +317,21 @@ export const INBOX_REQUESTS: InboxRequest[] = [
     kind: 'video',
     details: 'The man, the same as the woman above.',
   },
+  {
+    id: 'woman-journal',
+    title: 'Woman · writing the journal',
+    group: SURVIVOR,
+    kind: 'video',
+    details:
+      'Vertical (9:16, e.g. 1080×1920): the woman writing in her journal, by lamplight or the shelter lights. A few seconds that loop, the camera still or barely moving, MP4 or WebM. Shown beside the journal when a new page opens.',
+  },
+  {
+    id: 'man-journal',
+    title: 'Man · writing the journal',
+    group: SURVIVOR,
+    kind: 'video',
+    details: 'The man, the same as the woman above.',
+  },
   ...SHELTER_LAYERS,
   {
     id: 'helicopter',
