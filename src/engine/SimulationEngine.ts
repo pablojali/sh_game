@@ -43,7 +43,7 @@ import { maybeWriteJournal, newJournal, suppliesPage } from './journal.ts';
 import { lockdownDays } from './lockdown.ts';
 import { appendLog, type LogDraft } from './log.ts';
 import { crank, crankBlocker, drainLantern } from './salvage.ts';
-import { summarizeSelection } from './PreparationEngine.ts';
+import { summarizeSelection, withIncluded } from './PreparationEngine.ts';
 import { initialStreamState, normalizeSeed, RandomGenerator } from './RandomGenerator.ts';
 import {
   clampResources,
@@ -99,7 +99,7 @@ export function createGame(options: NewGameOptions, content: SimulationContent):
   validateContent(content);
   const { scenario, config } = content;
   const budget = options.budget ?? scenario.defaultBudget;
-  const selection = summarizeSelection(options.purchased, content, budget);
+  const selection = summarizeSelection(withIncluded(options.purchased, content), content, budget);
   if (!selection.valid) throw new Error(selection.errors.join(' '));
 
   const seed = normalizeSeed(options.seed);
@@ -118,7 +118,12 @@ export function createGame(options: NewGameOptions, content: SimulationContent):
     rngState: initialStreamState(seed),
     tick: 0,
     status: 'running',
-    setup: { initialBudget: budget, spent: selection.spent, purchased },
+    // What the player bought: the radio every shelter has is not part of it.
+    setup: {
+      initialBudget: budget,
+      spent: selection.spent,
+      purchased: selection.items.filter((d) => !d.included).map((d) => d.id),
+    },
     human: createInitialHuman(config),
     shelter: {
       temperatureC: base.temperatureC,

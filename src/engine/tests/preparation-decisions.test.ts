@@ -22,26 +22,36 @@ describe('Shelter preparation', () => {
   });
 
   it('refuses purchases beyond the budget', () => {
-    // As much as fits, in catalogue order.
+    // As much as fits in a smaller budget, in catalogue order.
+    const small = 10000;
     let selection: EquipmentId[] = [];
-    for (const item of content.catalog) selection = toggleItem(item.id, selection, content);
-    const before = summarizeSelection(selection, content);
+    for (const item of content.catalog) selection = toggleItem(item.id, selection, content, small);
+    const before = summarizeSelection(selection, content, small);
     expect(before.valid).toBe(true);
     const tooMuch = content.catalog.find(
-      (c) => c.price > before.remaining && !selection.includes(c.id),
+      (c) => !c.group && c.price > before.remaining && !selection.includes(c.id),
     )!;
-    expect(canAfford(tooMuch.id, selection, content)).toBe(false);
-    expect(toggleItem(tooMuch.id, selection, content)).toEqual(selection);
+    expect(canAfford(tooMuch.id, selection, content, small)).toBe(false);
+    expect(toggleItem(tooMuch.id, selection, content, small)).toEqual(selection);
   });
 
   it('cannot start a game over budget or with duplicates', () => {
     const everything = content.catalog.map((c) => c.id);
     expect(summarizeSelection(everything, content).valid).toBe(false);
-    expect(() => createGame({ seed: 1, purchased: everything }, content)).toThrow(/budget/);
+    expect(() =>
+      createGame({ seed: 1, purchased: ['solarPanels', 'batteryStorage'], budget: 6000 }, content),
+    ).toThrow(/budget/);
     expect(() =>
       createGame({ seed: 1, purchased: ['rainCollector', 'rainCollector'] }, content),
     ).toThrow();
     expect(() => createGame({ seed: 1, purchased: ['foodLittle', 'foodLots'] }, content)).toThrow();
+  });
+
+  it('every shelter has the radio, without buying it', () => {
+    const game = createGame({ seed: 1, purchased: [] }, content);
+    expect(game.shelter.equipment.radio.installed).toBe(true);
+    expect(game.setup).toMatchObject({ spent: 0, purchased: [] });
+    expect(toggleItem('radio', [], content)).toEqual([]);
   });
 
   it('keeps only one food and one water option', () => {

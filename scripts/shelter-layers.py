@@ -50,7 +50,7 @@ save('base', base)
 save('lit', from_lit(bA >= 128), quality=84)
 for key in ['solar-panels', 'rain-collector', 'ventilation', 'battery', 'radio', 'medical',
             'water-0', 'water-1', 'water-2', 'water-3', 'generator', 'food-1', 'food-2', 'food-3',
-            'cracks-1', 'cracks-2', 'lantern-glow']:
+            'cracks-1', 'cracks-2', 'lantern-glow', 'wardrobe-open']:
     try:
         save(key, rgba(f'shelter-{key}.png'))
     except FileNotFoundError:

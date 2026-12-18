@@ -58,7 +58,10 @@ describe('Radio broadcasts', () => {
   });
 
   it('stays silent without a working radio', () => {
-    const none = runTo(newGame(['foodLots', 'waterLots'], {}, content, 7), 40, 21);
+    // Every shelter has a radio: take it out to hear nothing.
+    const bare = newGame(['foodLots', 'waterLots'], {}, content, 7);
+    bare.shelter.equipment.radio.installed = false;
+    const none = runTo(bare, 40, 21);
     expect(none.events.some((e) => e.category === 'radio')).toBe(false);
     expect(none.radio.knownSweeps).toEqual([]);
 

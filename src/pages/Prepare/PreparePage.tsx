@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
-import { canAfford, projectShelter, summarizeSelection, toggleItem } from '@/engine';
+import { canAfford, projectShelter, summarizeSelection, toggleItem, withIncluded } from '@/engine';
 import { contentByScenario, scenarioList } from '@/data/content';
 import { useGame, useGameStore } from '@/app/game/gameContext';
 import { ROUTES } from '@/app/routes/paths';
@@ -59,7 +59,7 @@ function Preparation({
   const summary = useMemo(() => summarizeSelection(selection, content), [selection, content]);
   const projection = useMemo(() => projectShelter(selection, content), [selection, content]);
   const model = useMemo(
-    () => previewShelterModel(selection, content, gender),
+    () => previewShelterModel(withIncluded(selection, content), content, gender),
     [selection, content, gender],
   );
   const detail = content.catalog.find((c) => c.id === focused);
@@ -199,7 +199,9 @@ function Preparation({
       <div className={styles.layout}>
         <section className={styles.catalog} aria-label={t('prepare.catalogue')}>
           <div className={styles.equipGrid}>
-            {content.catalog.filter((item) => !item.group).map((item) => renderTile(item, false))}
+            {content.catalog
+              .filter((item) => !item.group && !item.included)
+              .map((item) => renderTile(item, false))}
           </div>
           {(['food', 'water'] as const).map((group) => (
             <div

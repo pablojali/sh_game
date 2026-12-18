@@ -12,6 +12,7 @@ import rimImg from '@/assets/shelter/rim.webp';
 import sky_dayImg from '@/assets/shelter/sky-day.webp';
 import solar_panelsImg from '@/assets/shelter/solar-panels.webp';
 import ventilationImg from '@/assets/shelter/ventilation.webp';
+import wardrobe_openImg from '@/assets/shelter/wardrobe-open.webp';
 import water_0Img from '@/assets/shelter/water-0.webp';
 import water_1Img from '@/assets/shelter/water-1.webp';
 import water_2Img from '@/assets/shelter/water-2.webp';
@@ -94,6 +95,7 @@ const LAYER = {
   'water-3': { src: water_3Img, x: 366, y: 453, w: 174, h: 174 },
   'hatch-open': { src: hatch_openImg, x: 142, y: 68, w: 166, h: 108 },
   lantern: { src: lanternImg, x: 660, y: 404, w: 54, h: 82 },
+  'wardrobe-open': { src: wardrobe_openImg, x: 845, y: 370, w: 165, h: 263 },
 } as const;
 type LayerId = keyof typeof LAYER;
 
@@ -740,6 +742,9 @@ const SPOTS: Record<OccupantSpot, { x: number; y: number }> = {
 };
 
 const HATCH_TOP = { x: 226, y: GROUND_Y };
+/** In front of the wardrobe, where the survivor gets dressed to go out. */
+const WARDROBE = { x: 928, y: FLOOR };
+const DRESS_MS = 1600;
 const OFF_SCREEN = { x: -80, y: GROUND_Y };
 
 /** One stretch of the way out or back in: where to, how long, and how. */
@@ -752,6 +757,8 @@ interface Leg {
   surface?: boolean;
   /** Walk cycle speed (hurrying). */
   pace?: number;
+  /** Standing at the open wardrobe, getting dressed. */
+  dress?: boolean;
 }
 const CLIMB_MS = 1300;
 const SURFACE_MS = 1300;
@@ -762,7 +769,9 @@ const hurry = (from: { x: number }, to: { x: number }) =>
 
 function legsOut(from: { x: number; y: number }): Leg[] {
   return [
-    { to: SPOTS.hatch, ms: hurry(from, SPOTS.hatch), pace: 1.6 },
+    { to: WARDROBE, ms: hurry(from, WARDROBE), pace: 1.6 },
+    { to: WARDROBE, ms: DRESS_MS, dress: true },
+    { to: SPOTS.hatch, ms: hurry(WARDROBE, SPOTS.hatch), pace: 1.6 },
     { to: HATCH_TOP, ms: CLIMB_MS, climb: true },
     { to: OFF_SCREEN, ms: SURFACE_MS, surface: true },
   ];
@@ -904,8 +913,9 @@ function Occupant({ model }: { model: ShelterViewModel }) {
   // The standing figure stays mounted while lying down, parked by the bed and hidden: on waking it
   // gets up and walks from there (a fresh element would slide in from the corner of the view).
   const home = lying ? SPOTS.bed : SPOTS[occ.spot];
-  // Going out: a brisk walk to the foot of the ladder, straight up the shaft to the hatch, then
-  // off the left edge of the view (searching, so out of sight). Coming back: the same in reverse.
+  // Going out: to the wardrobe to get dressed, a brisk walk to the foot of the ladder, straight up
+  // the shaft to the hatch, then off the left edge of the view (searching, so out of sight).
+  // Coming back: the way out in reverse, without the wardrobe.
   const [trip, setTrip] = useState<{ away: boolean; legs: Leg[]; i: number }>({
     away: occ.away,
     legs: [],
@@ -927,7 +937,9 @@ function Occupant({ model }: { model: ShelterViewModel }) {
   // Faces the way they last walked (the sprites face left).
   const [heading, setHeading] = useState({ x: spot.x, left: true });
   if (heading.x !== spot.x) setHeading({ x: spot.x, left: spot.x < heading.x });
-  const walking = (!settled && !lying && !leg?.climb) || (leg !== undefined && !leg.climb);
+  const walking =
+    (!settled && !lying && !leg?.climb && !leg?.dress) ||
+    (leg !== undefined && !leg.climb && !leg.dress);
   const set = SPRITES[occ.gender];
   const repairing = settled && occ.repairing;
   const sprite =
@@ -940,8 +952,19 @@ function Occupant({ model }: { model: ShelterViewModel }) {
         ? C.danger
         : C.accent
       : null;
+  // Painted in full light, like the kit: dimmed with the room.
+  const dim = model.lightsOn
+    ? undefined
+    : model.lantern === 'lit'
+      ? 'brightness(0.72)'
+      : 'brightness(0.58)';
   return (
     <>
+      {leg?.dress && (
+        <g style={{ filter: dim }}>
+          <Layer id="wardrobe-open" />
+        </g>
+      )}
       {lying && (
         <g>
           <title>{!occ.alive ? 'Deceased' : 'Sleeping'}</title>
