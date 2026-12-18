@@ -36,7 +36,8 @@
     "chooseSurvivor": "Wähle deine Überlebende oder deinen Überlebenden",
     "yourSurvivor": "Deine Spielfigur",
     "man": "Mann",
-    "woman": "Frau"
+    "woman": "Frau",
+    "fullGame": "Vollversion"
   },
   "prepare": {
     "step3": "Neues Spiel · Schritt 3 von 3 · {scenario}",
@@ -979,5 +980,21 @@
     "failed": "Senden fehlgeschlagen. Versuche es später erneut.",
     "offline": "Zum Senden brauchst du eine Internetverbindung.",
     "unavailable": "Feedback ist in dieser Version nicht verfügbar."
+  },
+  "unlock": {
+    "title": "Vollversion freischalten",
+    "lead": "{scenario} gehört zur Vollversion. Das Erdbeben bleibt kostenlos.",
+    "allDisasters": "Alle Katastrophen: Tsunami, Vulkan, Fallout, Asteroid und alle, die noch kommen.",
+    "oncePayment": "Eine Zahlung. Kein Abo.",
+    "everyDevice": "In deinem Konto gespeichert: spiele im Web und auf Android.",
+    "unavailable": "Käufe sind in dieser Version noch nicht verfügbar.",
+    "needAccount": "Melde dich an oder erstelle ein Konto, um zu kaufen: der Kauf bleibt in deinem Konto.",
+    "offline": "Du bist offline. Verbinde dich, um zu kaufen oder wiederherzustellen.",
+    "pending": "Zahlung erhalten. Das Freischalten kann eine Minute dauern: versuche gleich „Käufe wiederherstellen“.",
+    "failed": "Der Kauf ist fehlgeschlagen: {error}",
+    "restore": "Käufe wiederherstellen",
+    "signIn": "Anmelden",
+    "working": "Wird bearbeitet…",
+    "buy": "Vollversion kaufen"
   }
 }

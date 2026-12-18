@@ -36,7 +36,8 @@
     "chooseSurvivor": "Choisissez votre survivant",
     "yourSurvivor": "Votre survivant",
     "man": "Homme",
-    "woman": "Femme"
+    "woman": "Femme",
+    "fullGame": "Jeu complet"
   },
   "prepare": {
     "step3": "Nouvelle partie · Étape 3 sur 3 · {scenario}",
@@ -979,5 +980,21 @@
     "failed": "L'envoi a échoué. Réessayez plus tard.",
     "offline": "Une connexion internet est nécessaire pour envoyer un avis.",
     "unavailable": "Les avis ne sont pas disponibles dans cette version."
+  },
+  "unlock": {
+    "title": "Débloquer le jeu complet",
+    "lead": "{scenario} fait partie du jeu complet. Le séisme reste gratuit.",
+    "allDisasters": "Toutes les catastrophes : tsunami, volcan, retombées nucléaires, astéroïde, et celles à venir.",
+    "oncePayment": "Un seul paiement. Sans abonnement.",
+    "everyDevice": "Lié à votre compte : jouez sur le web et sur Android.",
+    "unavailable": "Les achats ne sont pas encore disponibles dans cette version.",
+    "needAccount": "Connectez-vous ou créez un compte pour acheter : l’achat reste lié à votre compte.",
+    "offline": "Vous êtes hors ligne. Connectez-vous pour acheter ou restaurer.",
+    "pending": "Paiement reçu. Le déblocage peut prendre une minute : essayez « Restaurer les achats » dans un instant.",
+    "failed": "L’achat n’a pas abouti : {error}",
+    "restore": "Restaurer les achats",
+    "signIn": "Se connecter",
+    "working": "En cours…",
+    "buy": "Acheter le jeu complet"
   }
 }

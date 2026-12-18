@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import type { SyncSnapshot } from '@/app/cloud/SyncService';
+import type { BillingSnapshot } from '@/app/billing/Billing';
 import type { PlayerServices } from './services';
 
 export const PlayerContext = createContext<PlayerServices | null>(null);
@@ -20,4 +21,10 @@ export function useOnline(): boolean {
   const [online, setOnline] = useState(() => connectivity.online());
   useEffect(() => connectivity.subscribe(setOnline), [connectivity]);
   return online;
+}
+
+export function useBilling(): BillingSnapshot & { locked: (scenarioId: string) => boolean } {
+  const { billing } = usePlayer();
+  const snap = useSyncExternalStore(billing.subscribe, billing.getSnapshot);
+  return { ...snap, locked: (id) => billing.locked(id) };
 }

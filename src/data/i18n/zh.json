@@ -36,7 +36,8 @@
     "chooseSurvivor": "选择你的幸存者",
     "yourSurvivor": "你的幸存者",
     "man": "男性",
-    "woman": "女性"
+    "woman": "女性",
+    "fullGame": "完整版"
   },
   "prepare": {
     "step3": "新游戏 · 第 3 步，共 3 步 · {scenario}",
@@ -979,5 +980,21 @@
     "failed": "发送失败，请稍后再试。",
     "offline": "发送反馈需要联网。",
     "unavailable": "此版本无法发送反馈。"
+  },
+  "unlock": {
+    "title": "解锁完整版",
+    "lead": "{scenario}属于完整版。地震关卡仍然免费。",
+    "allDisasters": "所有灾难:海啸、火山、核尘埃、小行星,以及未来推出的灾难。",
+    "oncePayment": "一次付费,无需订阅。",
+    "everyDevice": "保存在你的账户中:网页和安卓都能玩。",
+    "unavailable": "此版本暂不支持购买。",
+    "needAccount": "登录或创建账户后即可购买:购买记录保存在你的账户中。",
+    "offline": "你已离线。请联网后购买或恢复。",
+    "pending": "已收到付款。解锁可能需要一分钟:稍后请点击“恢复购买”。",
+    "failed": "购买未完成:{error}",
+    "restore": "恢复购买",
+    "signIn": "登录",
+    "working": "处理中…",
+    "buy": "购买完整版"
   }
 }

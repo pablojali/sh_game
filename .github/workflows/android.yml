@@ -60,6 +60,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://xqjfevawgdmpfgdjptwc.supabase.co' }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_2VvSXFYWD_WmI51022DgAg_0J9FHtv_' }}
+          VITE_BILLING_LIVE: ${{ vars.VITE_BILLING_LIVE || 'false' }}
         run: npm run android:sync
       - name: Tester signing key
         env:

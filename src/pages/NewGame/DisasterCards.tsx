@@ -3,6 +3,7 @@ import { scenarioList } from '@/data/content';
 import { Icon } from '@/components/icons/Icon';
 import { DISASTER_IMAGES } from '@/components/illustrations/disasterImages';
 import { useT } from '@/i18n/useT';
+import { useBilling } from '@/app/player/playerContext';
 import styles from './NewGamePage.module.css';
 
 /** The disasters to choose from, as picture cards: on the home screen and in step 1. */
@@ -16,6 +17,7 @@ export function DisasterCards({
   className?: string | undefined;
 }) {
   const t = useT();
+  const { locked } = useBilling();
   return (
     <div
       className={[styles.cards, className].filter(Boolean).join(' ')}
@@ -24,6 +26,7 @@ export function DisasterCards({
     >
       {scenarioList.map((s) => {
         const active = selected === s.id;
+        const paid = s.available && locked(s.id);
         return (
           <button
             key={s.id}
@@ -42,7 +45,7 @@ export function DisasterCards({
             <span className={styles.body}>
               <span className={styles.nameRow}>
                 <span className={styles.check} aria-hidden="true">
-                  {s.available ? (
+                  {s.available && !paid ? (
                     active && <Icon name="check" size={16} />
                   ) : (
                     <Icon name="lock" size={14} />
@@ -65,6 +68,7 @@ export function DisasterCards({
                 <span className={styles.budget}>{formatCredits(s.budget)}</span>
               </span>
               {!s.available && <span className={styles.soon}>{t('newGame.comingSoon')}</span>}
+              {paid && <span className={styles.soon}>{t('newGame.fullGame')}</span>}
             </span>
           </button>
         );

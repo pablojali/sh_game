@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { scenarioList } from '@/data/content';
 import shelterLit from '@/assets/shelter/lit.webp';
@@ -10,6 +10,8 @@ import { t as translate } from '@/i18n/i18n';
 import { useT } from '@/i18n/useT';
 import type { Gender } from '@/types/simulation.types';
 import { DisasterCards } from './DisasterCards';
+import { UnlockDialog } from '@/components/billing/UnlockDialog';
+import { useBilling } from '@/app/player/playerContext';
 import styles from './NewGamePage.module.css';
 
 const GENDERS: Gender[] = ['male', 'female'];
@@ -23,8 +25,9 @@ const survivorLabel = (g: Gender) => translate(g === 'male' ? 'newGame.man' : 'n
  */
 export function NewGamePage() {
   const [params] = useSearchParams();
+  const { locked } = useBilling();
   const scenario = scenarioList.find((s) => s.id === params.get('scenario') && s.available);
-  if (scenario && params.get('step') === 'survivor') {
+  if (scenario && params.get('step') === 'survivor' && !locked(scenario.id)) {
     const g = params.get('survivor');
     return (
       <SurvivorStep
@@ -42,6 +45,13 @@ function DisasterStep({ initial }: { initial: string | null }) {
   const navigate = useNavigate();
   const t = useT();
   const [selected, setSelected] = useState<string | null>(initial);
+  const { locked } = useBilling();
+  const [asking, setAsking] = useState(false);
+  const next = useCallback(
+    () => void navigate(`${ROUTES.newGame}?scenario=${selected ?? ''}&step=survivor`),
+    [navigate, selected],
+  );
+  const selectedName = scenarioList.find((s) => s.id === selected)?.name ?? '';
 
   return (
     <div className={styles.page}>
@@ -65,13 +75,21 @@ function DisasterStep({ initial }: { initial: string | null }) {
       <footer className={styles.footer}>
         <Button
           disabled={!selected}
-          onClick={() =>
-            void navigate(`${ROUTES.newGame}?scenario=${selected ?? ''}&step=survivor`)
-          }
+          onClick={() => {
+            if (selected && locked(selected)) setAsking(true);
+            else next();
+          }}
         >
           {t('common.continue')}
         </Button>
       </footer>
+      {asking && (
+        <UnlockDialog
+          scenarioName={selectedName}
+          onClose={() => setAsking(false)}
+          onUnlocked={next}
+        />
+      )}
     </div>
   );
 }

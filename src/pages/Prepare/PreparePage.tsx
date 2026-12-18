@@ -23,6 +23,7 @@ import { Button } from '@/components/common/Button';
 import { Icon, type IconName } from '@/components/icons/Icon';
 import { EQUIPMENT_ICON } from '@/components/icons/equipmentIcons';
 import { ShelterView } from '@/components/shelter/ShelterView';
+import { useBilling } from '@/app/player/playerContext';
 import { previewShelterModel } from '@/components/shelter/shelterViewModel';
 import type { EquipmentDefinition, EquipmentId } from '@/types/shelter.types';
 import type { Gender } from '@/types/simulation.types';
@@ -38,7 +39,11 @@ export function PreparePage() {
   const gender = params.get('survivor') === 'female' ? 'female' : 'male';
   const scenario = scenarioList.find((s) => s.id === scenarioId && s.available);
   const content = contentByScenario[scenarioId];
+  const { locked } = useBilling();
   if (!scenario || !content) return <Navigate to={ROUTES.newGame} replace />;
+  // Not bought yet: back to choosing, where the full game is offered.
+  if (locked(scenarioId))
+    return <Navigate to={`${ROUTES.newGame}?scenario=${scenarioId}`} replace />;
   return <Preparation scenarioId={scenarioId} scenarioName={scenario.name} gender={gender} />;
 }
 

@@ -50,4 +50,8 @@ export interface CloudBackend {
   pushStatistics(stats: PlayerStatistics): Promise<void>;
   /** Deletes the account and all its cloud data. */
   deleteAccount(): Promise<void>;
+  /** Whether the signed-in account owns the full game (bought and not refunded). */
+  ownsFullGame(): Promise<boolean>;
+  /** Has the server check a Google Play purchase and, if paid, unlock the game for the account. */
+  verifyPlayPurchase(purchaseToken: string, productId: string): Promise<void>;
 }
