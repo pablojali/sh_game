@@ -276,7 +276,11 @@ function InboxItem({
     : received
       ? { url: rawUrl(received), video: /\.(webm|mp4|mov)$/.test(received.name) }
       : request.current
-        ? { url: request.current, video: false, frames: request.currentFrames }
+        ? {
+            url: request.current,
+            video: /\.(webm|mp4|mov)$/.test(request.current),
+            frames: request.currentFrames,
+          }
         : null;
 
   return (
