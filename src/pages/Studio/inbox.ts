@@ -49,8 +49,11 @@ export interface InboxRequest {
   canvas?: { w: number; h: number };
 }
 
-/** The new shelter picture, in layers. Every layer is the whole picture's size. */
-export const SHELTER_CANVAS = { w: 1376, h: 768 };
+/**
+ * The shelter picture, in layers. Every layer is the whole picture's size, in high definition
+ * (16:9); the game draws them in its own 1376-wide view, so they stay sharp on large screens.
+ */
+export const SHELTER_CANVAS = { w: 2720, h: 1530 };
 
 const SURVIVOR = 'Survivor';
 const SHELTER = 'Shelter layers';
