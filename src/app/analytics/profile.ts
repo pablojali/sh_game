@@ -1,4 +1,4 @@
-import { defaultContent } from '@/data/content';
+import { contentFor } from '@/data/content';
 import { defaultPlan, sourceText } from '@/engine';
 import type { SimulationState } from '@/types/simulation.types';
 
@@ -38,7 +38,7 @@ export function profileOf(state: SimulationState): GameProfile {
   let medicalUses = 0;
   for (const d of state.decisionHistory) {
     if (d.goOutside) {
-      const plan = d.goOutside === true ? defaultPlan(defaultContent) : d.goOutside;
+      const plan = d.goOutside === true ? defaultPlan(contentFor(state.scenarioId)) : d.goOutside;
       voluntaryTrips += 1;
       count(objectives, plan.objective);
       count(hours, String(plan.hours));

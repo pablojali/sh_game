@@ -13,7 +13,7 @@ import {
 import { SessionSaves } from '@/app/persistence/gameSaves';
 import { PlayerRepository } from '@/app/persistence/PlayerRepository';
 import { sameGame, summarizeRaw } from '@/app/persistence/summary';
-import { defaultContent } from '@/data/content';
+import { contentFor } from '@/data/content';
 import { profileOfSave } from '@/app/analytics/profile';
 import { httpAccount, httpSend, storedSignIn, Telemetry, TICK_MS } from '@/app/analytics/telemetry';
 
@@ -143,7 +143,7 @@ export function createPlayerServices(): PlayerServices {
     repo,
     telemetry ? (id, s, data) => telemetry.saved(id, s, data) : undefined,
   );
-  const game = new GameStore(defaultContent, saves);
+  const game = new GameStore(contentFor, saves);
   if (blocked) game.setStorageBlocked();
   const connectivity = browserConnectivity();
   const sync = new SyncService({

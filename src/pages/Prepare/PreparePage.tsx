@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
-import { canAfford, projectShelter, summarizeSelection, toggleItem, withIncluded } from '@/engine';
+import {
+  canAfford,
+  onSale,
+  projectShelter,
+  summarizeSelection,
+  toggleItem,
+  withIncluded,
+} from '@/engine';
 import { contentByScenario, scenarioList } from '@/data/content';
 import { useGame, useGameStore } from '@/app/game/gameContext';
 import { ROUTES } from '@/app/routes/paths';
@@ -48,7 +55,7 @@ function Preparation({
   const { game } = useGame();
   const navigate = useNavigate();
   const t = useT();
-  const content = store.content;
+  const content = store.contentOf(scenarioId);
   const [selection, setSelection] = useState<EquipmentId[]>([]);
   const [focused, setFocused] = useState<EquipmentId>(content.catalog[0]?.id ?? 'solarPanels');
   const [seedText, setSeedText] = useState(() => String(randomSeed()));
@@ -146,7 +153,7 @@ function Preparation({
   };
 
   const start = () => {
-    store.startNewGame(seed, selection, gender);
+    store.startNewGame(seed, selection, gender, scenarioId);
     void navigate(ROUTES.play);
   };
 
@@ -200,7 +207,7 @@ function Preparation({
         <section className={styles.catalog} aria-label={t('prepare.catalogue')}>
           <div className={styles.equipGrid}>
             {content.catalog
-              .filter((item) => !item.group && !item.included)
+              .filter((item) => !item.group && onSale(item, content))
               .map((item) => renderTile(item, false))}
           </div>
           {(['food', 'water'] as const).map((group) => (
@@ -215,7 +222,7 @@ function Preparation({
                 {t(group === 'food' ? 'prepare.food' : 'prepare.water')}
               </span>
               {content.catalog
-                .filter((item) => item.group === group)
+                .filter((item) => item.group === group && onSale(item, content))
                 .map((item) => renderTile(item, true))}
             </div>
           ))}

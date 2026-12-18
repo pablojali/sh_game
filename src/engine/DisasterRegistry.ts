@@ -10,6 +10,8 @@ import { earthquakeModule } from './EarthquakeEngine.ts';
  */
 export interface DisasterModule {
   type: string;
+  /** Log event ids that shake the shelter picture (the impact and its echoes). */
+  shakes: readonly string[];
   /** Applies the initial impact at tick 0. Mutates the draft. */
   applyInitialImpact(
     draft: SimulationState,
@@ -33,4 +35,9 @@ export function getDisasterModule(type: string): DisasterModule {
   const module = registry[type];
   if (!module) throw new Error(`No disaster module registered for "${type}"`);
   return module;
+}
+
+/** Whether a log event of this scenario shakes the shelter (none for an unknown disaster). */
+export function shakesShelter(type: string, eventId: string): boolean {
+  return registry[type]?.shakes.includes(eventId) ?? false;
 }

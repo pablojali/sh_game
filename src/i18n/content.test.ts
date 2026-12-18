@@ -85,7 +85,7 @@ describe('Content translations', () => {
 
   it('plays the same game in every language, and writes it in that language', async () => {
     const play = (v: DataValues) => {
-      const content = assembleContent(v).earthquake;
+      const content = assembleContent(v).byScenario.earthquake!;
       return run(
         createGame({ seed: 42, purchased: FULL_KIT, budget: 1_000_000 }, content),
         24 * 30,

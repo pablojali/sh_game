@@ -69,3 +69,4 @@ export {
   abandonJournal,
   writeReflection,
 } from './journal.ts';
+export { shakesShelter } from './DisasterRegistry.ts';
