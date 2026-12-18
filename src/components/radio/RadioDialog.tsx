@@ -62,7 +62,7 @@ const STATUS_TONE: Record<CommResult, 'good' | 'warn' | 'muted'> = {
   garbled: 'muted',
 };
 
-/** The survivor listening at the radio, by gender (none yet: no clip). */
+/** The survivor listening at the radio, by gender (null: no clip yet, an empty frame). */
 const LISTENER: Record<Gender, string | null> = { male: manListening, female: null };
 
 /**
@@ -104,7 +104,7 @@ export function RadioDialog({
   const incoming = blocked ? null : replyable(game, content);
   const result = sentFrom === null ? [] : game.events.filter((e) => e.seq >= sentFrom);
   const history = radioHistory(game);
-  // Only the man's clip so far: the woman's comes later.
+  // Only the man's clip so far: the woman's comes later (the frame stays empty).
   const listener = LISTENER[game.character?.gender ?? 'male'];
 
   const send = (req: TransmitRequest) => {
@@ -263,11 +263,14 @@ export function RadioDialog({
           </section>
 
           {/* The survivor at the radio (a vertical clip, forth and back so it loops smoothly). */}
-          {listener && (
-            <div className={styles.listener}>
+          {/* Without a clip (the woman's is still to come) the frame stays, with the radio drawn. */}
+          <div className={styles.listener} data-empty={listener ? undefined : 'yes'}>
+            {listener ? (
               <video src={listener} autoPlay loop muted playsInline aria-hidden="true" />
-            </div>
-          )}
+            ) : (
+              <Icon name="radio" size={56} />
+            )}
+          </div>
           <section className={styles.history}>
             <h3>{t('comms.history')}</h3>
             {history.length === 0 ? (
