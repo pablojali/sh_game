@@ -3,6 +3,8 @@
  * repository as they are; Claude turns them into game assets and then takes them off this list.
  */
 
+import manWriting from '@/assets/journal/man-writing.mp4';
+import womanWriting from '@/assets/journal/woman-writing.mp4';
 import shelterBase from '@/assets/shelter/base.webp';
 import shelterBattery from '@/assets/shelter/battery.webp';
 import shelterHatchOpen from '@/assets/shelter/hatch-open.webp';
@@ -319,6 +321,9 @@ export const INBOX_REQUESTS: InboxRequest[] = [
   },
   {
     id: 'woman-journal',
+    current: womanWriting,
+    inGame: true,
+    optional: true,
     title: 'Woman · writing the journal',
     group: SURVIVOR,
     kind: 'video',
@@ -327,6 +332,9 @@ export const INBOX_REQUESTS: InboxRequest[] = [
   },
   {
     id: 'man-journal',
+    current: manWriting,
+    inGame: true,
+    optional: true,
     title: 'Man · writing the journal',
     group: SURVIVOR,
     kind: 'video',

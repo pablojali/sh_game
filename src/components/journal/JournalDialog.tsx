@@ -13,6 +13,8 @@ import {
 import type { SimulationState } from '@/types/simulation.types';
 import { Handwriting } from './Handwriting';
 import styles from './JournalDialog.module.css';
+import manWriting from '@/assets/journal/man-writing.mp4';
+import womanWriting from '@/assets/journal/woman-writing.mp4';
 
 /** Moods and conditions have a key each under `journal.` (`journal.hopeful`, `journal.weak`…). */
 const label = (x: JournalMood | JournalCondition) => t(`journal.${x}`);
@@ -170,6 +172,16 @@ export function JournalBook({
                   </li>
                 ))}
               </ol>
+              {/* The survivor writing it (a vertical clip, forth and back so it loops smoothly). */}
+              <video
+                className={styles.writer}
+                src={game.character?.gender === 'female' ? womanWriting : manWriting}
+                autoPlay
+                loop
+                muted
+                playsInline
+                aria-hidden="true"
+              />
               <p className={styles.next}>
                 {game.status === 'running'
                   ? t('journal.nextPage', { day: nextPageDay })
