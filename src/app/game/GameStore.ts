@@ -63,7 +63,8 @@ const AUTO_RESUME_MS = 7000;
  * Contains no simulation rules.
  */
 export class GameStore {
-  #content: SimulationContent;
+  /** Each game plays with its own scenario's content. */
+  #contentFor: (scenarioId: string) => SimulationContent;
   #storage: GameSaves;
   #listeners = new Set<Listener>();
   #snapshot: GameSnapshot = {
@@ -88,13 +89,27 @@ export class GameStore {
   /** Real time of the last autosave while playing (ms). */
   #lastAutosave = 0;
 
-  constructor(content: SimulationContent, storage: GameSaves) {
-    this.#content = content;
+  /** `content`: one bundle for every game, or the bundle of each scenario id. */
+  constructor(
+    content: SimulationContent | ((scenarioId: string) => SimulationContent),
+    storage: GameSaves,
+  ) {
+    this.#contentFor = typeof content === 'function' ? content : () => content;
     this.#storage = storage;
   }
 
+  /** The content of the game being played (with no game, the first scenario's). */
   get content(): SimulationContent {
     return this.#content;
+  }
+
+  /** The content of a scenario (to prepare a new game of it). */
+  contentOf(scenarioId: string): SimulationContent {
+    return this.#contentFor(scenarioId);
+  }
+
+  get #content(): SimulationContent {
+    return this.#contentFor(this.#snapshot.game?.scenarioId ?? '');
   }
 
   subscribe = (listener: Listener): (() => void) => {
@@ -187,9 +202,14 @@ export class GameStore {
     }
   }
 
-  startNewGame(seed: number, purchased: EquipmentId[], gender: Gender = 'male'): void {
+  startNewGame(
+    seed: number,
+    purchased: EquipmentId[],
+    gender: Gender = 'male',
+    scenarioId = '',
+  ): void {
     this.#stopLoop();
-    const game = createGame({ seed, purchased, gender }, this.#content);
+    const game = createGame({ seed, purchased, gender }, this.#contentFor(scenarioId));
     this.#clearHolds();
     this.#set({
       game,

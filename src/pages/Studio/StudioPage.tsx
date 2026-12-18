@@ -18,7 +18,7 @@ import {
   type DataValues,
 } from '@/data/files';
 import { writeOverride } from '@/data/overrides';
-import { advance, createGame, EQUIPMENT_IDS } from '@/engine';
+import { advance, createGame } from '@/engine';
 import { Inbox } from './Inbox';
 import { fileFor, INBOX_REQUESTS, listInbox } from './inbox';
 import { Field } from './JsonForm';
@@ -67,11 +67,15 @@ function loadDrafts(applied: Values): Values {
 function check(values: Values): string[] {
   const errors: string[] = [];
   try {
-    const { earthquake } = assembleContent(values as unknown as DataValues);
-    // Everything, with the biggest of each exclusive supply tier.
-    const purchased = EQUIPMENT_IDS.filter((id) => !/^(food|water)(Little|Medium)$/.test(id));
-    const game = createGame({ seed: 7, purchased, budget: 1e9 }, earthquake);
-    advance(game, 14 * 24, earthquake);
+    const { byScenario } = assembleContent(values as unknown as DataValues);
+    for (const content of Object.values(byScenario)) {
+      // Everything on sale, with the biggest of each exclusive supply tier.
+      const purchased = content.catalog
+        .map((d) => d.id)
+        .filter((id) => !/^(food|water)(Little|Medium)$/.test(id));
+      const game = createGame({ seed: 7, purchased, budget: 1e9 }, content);
+      advance(game, 14 * 24, content);
+    }
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   }

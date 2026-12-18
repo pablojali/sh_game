@@ -32,6 +32,10 @@ export function summarizeSelection(
     }
     unique.add(id);
     const def = equipmentDefinition(id, content);
+    if (!def.included && !onSale(def, content)) {
+      errors.push(`"${id}" is not on sale in this scenario.`);
+      continue;
+    }
     if (def.group && items.some((item) => item.group === def.group)) {
       errors.push(`Only one "${def.group}" option can be chosen.`);
       continue;
@@ -41,6 +45,12 @@ export function summarizeSelection(
   const spent = items.reduce((sum, item) => sum + item.price, 0);
   if (spent > budget) errors.push('The selection exceeds the available budget.');
   return { budget, spent, remaining: budget - spent, items, valid: errors.length === 0, errors };
+}
+
+/** Whether the scenario sells this item (not the ones every shelter has, nor those it leaves out). */
+export function onSale(def: EquipmentDefinition, content: SimulationContent): boolean {
+  const list = content.scenario.equipment;
+  return !def.included && (!list || list.includes(def.id));
 }
 
 /** The selection plus what every shelter has (the catalogue items marked included). */
@@ -88,8 +98,8 @@ export function toggleItem(
   content: SimulationContent,
   budget = content.scenario.defaultBudget,
 ): EquipmentId[] {
-  // Not on sale: every shelter has it.
-  if (equipmentDefinition(id, content).included) return [...purchased];
+  // Not on sale: every shelter has it, or this scenario does not sell it.
+  if (!onSale(equipmentDefinition(id, content), content)) return [...purchased];
   if (purchased.includes(id)) return purchased.filter((item) => item !== id);
   if (!canAfford(id, purchased, content, budget)) return [...purchased];
   const kept = withoutRivals(id, purchased, content);

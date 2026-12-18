@@ -90,6 +90,7 @@ function applyShock(
 
 export const earthquakeModule: DisasterModule = {
   type: 'earthquake',
+  shakes: ['earthquake', 'aftershock'],
 
   applyInitialImpact(draft, content, rng) {
     const p = earthquakeParameters(content);

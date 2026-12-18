@@ -1,23 +1,12 @@
 import { t } from '@/i18n/i18n';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import baseImg from '@/assets/shelter/base.webp';
-import batteryImg from '@/assets/shelter/battery.webp';
-import hatch_openImg from '@/assets/shelter/hatch-open.webp';
-import lanternImg from '@/assets/shelter/lantern.webp';
-import lantern_offImg from '@/assets/shelter/lantern-off.webp';
-import litImg from '@/assets/shelter/lit.webp';
-import medicalImg from '@/assets/shelter/medical.webp';
-import radioImg from '@/assets/shelter/radio.webp';
-import rain_collectorImg from '@/assets/shelter/rain-collector.webp';
-import rimImg from '@/assets/shelter/rim.webp';
-import sky_dayImg from '@/assets/shelter/sky-day.webp';
-import solar_panelsImg from '@/assets/shelter/solar-panels.webp';
-import ventilationImg from '@/assets/shelter/ventilation.webp';
-import wardrobe_openImg from '@/assets/shelter/wardrobe-open.webp';
-import water_0Img from '@/assets/shelter/water-0.webp';
-import water_1Img from '@/assets/shelter/water-1.webp';
-import water_2Img from '@/assets/shelter/water-2.webp';
-import water_3Img from '@/assets/shelter/water-3.webp';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import armyImg from '@/assets/surface/army.webp';
 import helicopterImg from '@/assets/surface/helicopter.webp';
 import sleeperFemaleImg from '@/assets/survivor/sleep-female.webp';
@@ -30,11 +19,11 @@ import standFemaleImg from '@/assets/survivor/stand-female.webp';
 import standImg from '@/assets/survivor/stand.webp';
 import walkFemaleImg from '@/assets/survivor/walk-female.webp';
 import walkImg from '@/assets/survivor/walk.webp';
-import type { OccupantSpot } from './shelterViewModel';
 import type { ItemStatus, ShelterViewModel } from './shelterViewModel';
 import type { Gender } from '@/types/simulation.types';
 import { personTris, RESCUER, rnd, type Outfit, type Pose } from './lowpoly';
 import { Tris } from './Tris';
+import { GROUND_Y, shelterPack, type HotspotId, type LayerId, type ShelterPack } from './packs';
 import styles from './ShelterView.module.css';
 
 /**
@@ -56,9 +45,6 @@ const C = {
   interior: '#1c1d1f',
 };
 
-/** Where the surface is (the survivor's feet up there) and where the floor is (feet inside). */
-const GROUND_Y = 152;
-const FLOOR = 652;
 /** The room: walls, ceiling and floor of the shelter. */
 const IN = { x: 100, y: 288, w: 1200, h: 366 };
 /** How much of the sky the compact view trims (it keeps anything on the surface). */
@@ -78,28 +64,8 @@ const STARS: [number, number, number][] = Array.from({ length: 70 }, (_, i) => [
   0.9 + (i % 3) * 0.45,
 ]);
 
-/** Each layer, trimmed to its part, and where that part sits in the whole picture. */
-const LAYER = {
-  'sky-day': { src: sky_dayImg, x: 0, y: 0, w: 1376, h: 220 },
-  rim: { src: rimImg, x: 100, y: 131, w: 956, h: 27 },
-  base: { src: baseImg, x: 0, y: 133, w: 1376, h: 641 },
-  lit: { src: litImg, x: 0, y: 134, w: 1376, h: 640 },
-  'solar-panels': { src: solar_panelsImg, x: 885, y: 51, w: 372, h: 114 },
-  'rain-collector': { src: rain_collectorImg, x: 322, y: 65, w: 269, h: 563 },
-  ventilation: { src: ventilationImg, x: 786, y: 16, w: 266, h: 313 },
-  battery: { src: batteryImg, x: 115, y: 553, w: 115, h: 105 },
-  radio: { src: radioImg, x: 654, y: 452, w: 57, h: 90 },
-  medical: { src: medicalImg, x: 1030, y: 507, w: 56, h: 50 },
-  'water-0': { src: water_0Img, x: 365, y: 462, w: 171, h: 164 },
-  'water-1': { src: water_1Img, x: 366, y: 462, w: 170, h: 164 },
-  'water-2': { src: water_2Img, x: 366, y: 462, w: 174, h: 164 },
-  'water-3': { src: water_3Img, x: 366, y: 453, w: 174, h: 174 },
-  'hatch-open': { src: hatch_openImg, x: 142, y: 68, w: 166, h: 108 },
-  lantern: { src: lanternImg, x: 511, y: 279, w: 80, h: 157 },
-  'lantern-off': { src: lantern_offImg, x: 511, y: 280, w: 79, h: 156 },
-  'wardrobe-open': { src: wardrobe_openImg, x: 845, y: 370, w: 165, h: 263 },
-} as const;
-type LayerId = keyof typeof LAYER;
+/** The scenario's pictures and spots, for the pieces drawn inside the view. */
+const Pack = createContext<ShelterPack>(shelterPack(''));
 
 function Layer({
   id,
@@ -110,7 +76,7 @@ function Layer({
   opacity?: number | undefined;
   className?: string | undefined;
 }) {
-  const l = LAYER[id];
+  const l = useContext(Pack).layers[id];
   return (
     <image
       href={l.src}
@@ -150,20 +116,6 @@ const CRACKS = [
   'M0.38 0.2l0.012 0.05-0.007 0.05',
   'M0.94 0.95l-0.009-0.07 0.007-0.04',
 ];
-
-/** Fixed spots on the picture: failure marks of each item and the lantern hanging from the ceiling. */
-const MARK = {
-  solar: { x: 1240, y: 60 },
-  rain: { x: 600, y: 80 },
-  vent: { x: 880, y: 300 },
-  battery: { x: 225, y: 553 },
-  radio: { x: 716, y: 496 },
-  medical: { x: 1086, y: 507 },
-  lantern: { x: 540, y: 400 },
-  ventGrill: { x: 846, y: 322 },
-  filter: { x: 452, y: 446 },
-  smoke: { x: 848, y: 12 },
-};
 
 /* -------------------------------------------------------------- pieces */
 
@@ -260,16 +212,7 @@ function Figure({
 
 /* -------------------------------------------------------------- view */
 
-/** Things in the picture the player can click. */
-export type HotspotId = 'hatch' | 'radio' | 'journal' | 'medical';
-
-/** Where each hotspot's ring sits on the picture. */
-const HOTSPOT: Record<HotspotId, { x: number; y: number }> = {
-  hatch: { x: 232, y: 420 },
-  radio: { x: 682, y: 512 },
-  journal: { x: 586, y: 530 },
-  medical: { x: 1058, y: 531 },
-};
+export type { HotspotId } from './packs';
 
 /** A small pulsing ring over something that can be clicked, named on hover or focus. */
 function Hotspot({
@@ -281,7 +224,7 @@ function Hotspot({
   label: string;
   onPick: (id: HotspotId) => void;
 }) {
-  const { x, y } = HOTSPOT[id];
+  const { x, y } = useContext(Pack).hotspots[id];
   const w = label.length * 13 + 28;
   return (
     <g
@@ -342,6 +285,8 @@ export function ShelterView({
   onHotspot?: (id: HotspotId) => void;
 }) {
   const m = model;
+  const pack = shelterPack(m.scenarioId);
+  const { layers: LAYER, marks: MARK } = pack;
   // Shake only for shocks that hit while the view is up, not for the last one of a loaded game.
   const [quietSeq] = useState(m.quakeSeq);
   const quake = m.quakeSeq !== quietSeq ? m.quakeSeq : 0;
@@ -373,379 +318,374 @@ export function ShelterView({
   };
   const roomScale = `translate(${String(IN.x)} ${String(IN.y)}) scale(${String(IN.w)} ${String(IN.h)})`;
   return (
-    <svg
-      viewBox={
-        cropSky
-          ? `0 ${String(SKY_CROP)} ${String(W)} ${String(H - SKY_CROP)}`
-          : `0 0 ${String(W)} ${String(H)}`
-      }
-      className={`${styles.view} ${className ?? ''}`}
-      role="img"
-      aria-label={t('view.crossSection')}
-      preserveAspectRatio={fill ? 'xMidYMid slice' : 'xMidYMid meet'}
-    >
-      <defs>
-        <radialGradient id="sv-lantern">
-          <stop offset="0" stopColor={C.lamp} stopOpacity="0.55" />
-          <stop offset="0.35" stopColor={C.lamp} stopOpacity="0.2" />
-          <stop offset="1" stopColor={C.lamp} stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="sv-sky-feather" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={SKY_TOP} stopOpacity="1" />
-          <stop offset="1" stopColor={SKY_TOP} stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="sv-earth-feather" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={EARTH_BOTTOM} stopOpacity="0" />
-          <stop offset="1" stopColor={EARTH_BOTTOM} stopOpacity="1" />
-        </linearGradient>
-        <filter id="sv-soft" x="-50%" y="-200%" width="200%" height="500%">
-          <feGaussianBlur stdDeviation="4" />
-        </filter>
-        <clipPath id="sv-in">
-          <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} />
-        </clipPath>
-      </defs>
+    <Pack.Provider value={pack}>
+      <svg
+        viewBox={
+          cropSky
+            ? `0 ${String(SKY_CROP)} ${String(W)} ${String(H - SKY_CROP)}`
+            : `0 0 ${String(W)} ${String(H)}`
+        }
+        className={`${styles.view} ${className ?? ''}`}
+        role="img"
+        aria-label={t('view.crossSection')}
+        preserveAspectRatio={fill ? 'xMidYMid slice' : 'xMidYMid meet'}
+      >
+        <defs>
+          <radialGradient id="sv-lantern">
+            <stop offset="0" stopColor={C.lamp} stopOpacity="0.55" />
+            <stop offset="0.35" stopColor={C.lamp} stopOpacity="0.2" />
+            <stop offset="1" stopColor={C.lamp} stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="sv-sky-feather" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={SKY_TOP} stopOpacity="1" />
+            <stop offset="1" stopColor={SKY_TOP} stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="sv-earth-feather" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={EARTH_BOTTOM} stopOpacity="0" />
+            <stop offset="1" stopColor={EARTH_BOTTOM} stopOpacity="1" />
+          </linearGradient>
+          <filter id="sv-soft" x="-50%" y="-200%" width="200%" height="500%">
+            <feGaussianBlur stdDeviation="4" />
+          </filter>
+          <clipPath id="sv-in">
+            <rect x={IN.x} y={IN.y} width={IN.w} height={IN.h} />
+          </clipPath>
+        </defs>
 
-      {/* Bleed: when the panel is not the picture's shape, the picture carries on past its edges
+        {/* Bleed: when the panel is not the picture's shape, the picture carries on past its edges
           (meet keeps the whole picture in view; what lies outside the viewBox still shows inside
           the panel): plain sky above, which the sky picture fades into, and plain earth below, which
           the bottom of the picture fades into (no mirrored copies). */}
-      <rect x={-W} y={-H} width={W * 3} height={H * 3} fill={EARTH_BOTTOM} />
-      <rect x={-W} y={-H} width={W * 3} height={H + GROUND_Y} fill={SKY_TOP} />
-      {/* Sky: the one picture, darkened at night and warmed at dusk, with stars at night */}
-      <Layer id="sky-day" />
-      <rect x={-W} y="0" width={W * 3} height={SKY_FEATHER} fill="url(#sv-sky-feather)" />
-      <rect
-        x={-W}
-        y={-H}
-        width={W * 3}
-        height={H + GROUND_Y + 10}
-        fill="#040a1c"
-        opacity={nightOpacity}
-        className={styles.fade}
-      />
-      <rect
-        x={-W}
-        y={-H}
-        width={W * 3}
-        height={H + GROUND_Y + 10}
-        fill="#c26a2a"
-        opacity={phase === 'dusk' ? 0.22 : 0}
-        className={styles.fade}
-      />
-      <g fill="#e9eefc" opacity={phase === 'night' ? 0.85 : 0} className={styles.fade}>
-        {STARS.map(([x, y, r], i) => (
-          <circle key={i} cx={x} cy={y} r={r} />
-        ))}
-      </g>
-
-      {/* Everything on and under the ground shakes when a quake hits (keyed, so each new shock
-          replays the animation). */}
-      <g key={quake} className={quake > 0 ? styles.quake : undefined}>
-        {m.raining && (
-          <g className={styles.rain} stroke="#9aa8b5" strokeWidth="2" opacity="0.6">
-            <title>{t('view.raining')}</title>
-            {Array.from({ length: 50 }, (_, i) => (
-              <path key={i} d={`M${String(i * 28 + 8)} ${String((i * 37) % 110)}l-8 20`} />
-            ))}
-          </g>
-        )}
-
-        {/* Visitors on the surface (low poly, on the picture's ground) */}
-        <g transform={LOWPOLY_SURFACE}>
-          {m.rescueNearby && m.arrival === 'none' && (
-            <g className={styles.heli}>
-              <title>{t('view.helicopter')}</title>
-              {/* Flies right to left (the picture faces right), drawn in view units. */}
-              <g
-                transform={`scale(${String(960 / W)}) translate(0 ${String(HELI_FLYING.drop)}) scale(-1 1)`}
-                style={dimmed}
-              >
-                <Sprite strip={HELICOPTER} px={HELI_FLYING.width / HELICOPTER.fw} />
-              </g>
-            </g>
-          )}
-          {m.arrival === 'helicopter' && (
-            <g>
-              <title>{t('view.rescuerAtHatch')}</title>
-              <Figure outfit={RESCUER} x={250} y={108} scale={0.34} seed={13} />
-            </g>
-          )}
-        </g>
-
-        <Layer id="rim" />
-        {/* (The army's picture brings its own open hatch.) */}
-        {hatchOpen && m.arrival !== 'army' && (
-          <g>
-            <title>{t('view.hatchOpen')}</title>
-            <Layer id="hatch-open" />
-          </g>
-        )}
-
-        {/* The shelter: dark, and lit over it while the lights are on */}
-        <Layer id="base" />
-        <Layer id="lit" opacity={lit ? 1 : 0} className={styles.fade} />
+        <rect x={-W} y={-H} width={W * 3} height={H * 3} fill={EARTH_BOTTOM} />
+        <rect x={-W} y={-H} width={W * 3} height={H + GROUND_Y} fill={SKY_TOP} />
+        {/* Sky: the one picture, darkened at night and warmed at dusk, with stars at night */}
+        <Layer id="sky-day" />
+        <rect x={-W} y="0" width={W * 3} height={SKY_FEATHER} fill="url(#sv-sky-feather)" />
         <rect
           x={-W}
-          y={H - EARTH_FEATHER}
+          y={-H}
           width={W * 3}
-          height={EARTH_FEATHER}
-          fill="url(#sv-earth-feather)"
+          height={H + GROUND_Y + 10}
+          fill="#040a1c"
+          opacity={nightOpacity}
+          className={styles.fade}
         />
-
-        <g style={kit}>
-          <Item
-            status={it.solarPanels}
-            preview={preview}
-            label={t('view.solarPanels')}
-            mark={MARK.solar}
-          >
-            <Layer id="solar-panels" />
-          </Item>
-          <Item
-            status={it.rainCollector}
-            preview={preview}
-            label={t('view.rainCollector')}
-            mark={MARK.rain}
-          >
-            <Layer id="rain-collector" />
-            {m.raining && it.rainCollector === 'ok' && (
-              <circle
-                className={styles.drip}
-                cx={MARK.filter.x}
-                cy={MARK.filter.y + 40}
-                r="3"
-                fill={C.waterLight}
-              />
-            )}
-          </Item>
-          <Item
-            status={it.ventilation}
-            preview={preview}
-            label={t('view.ventilation')}
-            mark={MARK.vent}
-          >
-            <Layer id="ventilation" />
-            {m.ventilating && (
-              <g className={styles.air} stroke="#c9d3da" strokeWidth="2" opacity="0.5" fill="none">
-                <path d={`M${String(MARK.ventGrill.x - 14)} ${String(MARK.ventGrill.y + 8)}v18`} />
-                <path d={`M${String(MARK.ventGrill.x)} ${String(MARK.ventGrill.y + 12)}v22`} />
-                <path d={`M${String(MARK.ventGrill.x + 14)} ${String(MARK.ventGrill.y + 8)}v18`} />
-              </g>
-            )}
-          </Item>
-          <Item
-            status={it.batteryStorage}
-            preview={preview}
-            label={t('view.batteryStorage')}
-            mark={MARK.battery}
-          >
-            <Layer id="battery" />
-          </Item>
-          <g>
-            <title>{t('view.batteryPct', { pct: Math.round(battery * 100) })}</title>
-            <circle
-              cx={MARK.battery.x - 12}
-              cy={MARK.battery.y + 14}
-              r="4"
-              fill={battery > 0.4 ? C.good : battery > 0.15 ? C.accent : C.danger}
-            />
-          </g>
-          <Item status={it.radio} preview={preview} label={t('view.radio')} mark={MARK.radio}>
-            <Layer id="radio" />
-            {m.radio !== 'off' && (
-              <circle
-                cx={LAYER.radio.x + 16}
-                cy={LAYER.radio.y + 69}
-                r="3"
-                fill={m.radio === 'live' ? '#c8d98a' : '#5f7a4f'}
-              />
-            )}
-            {m.radio === 'live' && (
-              <path
-                d={`M${String(MARK.radio.x)} ${String(MARK.radio.y - 10)}l8 6-8 6M${String(MARK.radio.x + 8)} ${String(MARK.radio.y - 16)}l12 12-12 12`}
-                stroke={C.accent}
-                strokeWidth="3"
-                fill="none"
-                className={styles.blink}
-              />
-            )}
-          </Item>
-          <Item
-            status={it.medicalSupplies}
-            preview={preview}
-            label={t('view.medicalSupplies')}
-            mark={MARK.medical}
-          >
-            <Layer id="medical" />
-          </Item>
-          {waterLayer && (
-            <g>
-              <title>{t('view.drinkingWater')}</title>
-              <Layer id={waterLayer} />
-            </g>
-          )}
-          {m.lantern !== 'none' && (
-            <g>
-              <title>
-                {m.lantern === 'lit'
-                  ? t('view.lanternLit')
-                  : m.lantern === 'dark'
-                    ? t('view.lanternDark')
-                    : t('view.lanternOut')}
-              </title>
-              <Layer id={lanternLit ? 'lantern' : 'lantern-off'} />
-              {lanternLit && (
-                <ellipse
-                  cx={MARK.lantern.x}
-                  cy={MARK.lantern.y + 4}
-                  rx="5"
-                  ry="8"
-                  fill="#ffd98a"
-                  opacity="0.75"
-                  className={styles.flicker}
-                />
-              )}
-            </g>
-          )}
-        </g>
-
-        {/* The army at the hatch (painted over this picture's surface: soldiers, the open door
-            and their truck), in front of the surface kit, like the landed helicopter. */}
-        {m.arrival === 'army' && (
-          <g style={dimmed}>
-            <title>{t('view.armyAtHatch')}</title>
-            <image href={armyImg} x={ARMY.x} y={ARMY.y} width={ARMY.w} height={ARMY.h} />
-          </g>
-        )}
-
-        {/* Landed: in front of the surface kit, nearer than it (there is no room beside it). */}
-        {m.arrival === 'helicopter' && (
-          <g
-            transform={`translate(${String(HELI_LANDED.x)} ${String(HELI_LANDED.y)})`}
-            style={dimmed}
-          >
-            <title>{t('view.helicopterLanded')}</title>
-            <Sprite strip={HELICOPTER} px={HELI_LANDED.width / HELICOPTER.fw} />
-          </g>
-        )}
-
-        {/* Cracks on the walls, behind the survivor. */}
-        <g clipPath="url(#sv-in)" pointerEvents="none">
-          {CRACKS.slice(0, crackCount).map((d) => (
-            <path
-              key={d}
-              d={d}
-              transform={roomScale}
-              fill="none"
-              stroke="#0b0c0d"
-              strokeWidth="3.5"
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-            />
+        <rect
+          x={-W}
+          y={-H}
+          width={W * 3}
+          height={H + GROUND_Y + 10}
+          fill="#c26a2a"
+          opacity={phase === 'dusk' ? 0.22 : 0}
+          className={styles.fade}
+        />
+        <g fill="#e9eefc" opacity={phase === 'night' ? 0.85 : 0} className={styles.fade}>
+          {STARS.map(([x, y, r], i) => (
+            <circle key={i} cx={x} cy={y} r={r} />
           ))}
         </g>
-        {crackCount > 0 && <title>{t('view.structuralDamage')}</title>}
 
-        {/* The survivor is under the room's light, like everything in it. */}
-        <Occupant model={m} />
+        {/* Everything on and under the ground shakes when a quake hits (keyed, so each new shock
+          replays the animation). */}
+        <g key={quake} className={quake > 0 ? styles.quake : undefined}>
+          {m.raining && (
+            <g className={styles.rain} stroke="#9aa8b5" strokeWidth="2" opacity="0.6">
+              <title>{t('view.raining')}</title>
+              {Array.from({ length: 50 }, (_, i) => (
+                <path key={i} d={`M${String(i * 28 + 8)} ${String((i * 37) % 110)}l-8 20`} />
+              ))}
+            </g>
+          )}
 
-        <g clipPath="url(#sv-in)" pointerEvents="none">
-          {!lit && !preview && (
-            <rect
-              x={IN.x}
-              y={IN.y}
-              width={IN.w}
-              height={IN.h}
-              fill="#000"
-              opacity={lanternLit ? 0.05 : 0.22}
-            />
+          {/* Visitors on the surface (low poly, on the picture's ground) */}
+          <g transform={LOWPOLY_SURFACE}>
+            {m.rescueNearby && m.arrival === 'none' && (
+              <g className={styles.heli}>
+                <title>{t('view.helicopter')}</title>
+                {/* Flies right to left (the picture faces right), drawn in view units. */}
+                <g
+                  transform={`scale(${String(960 / W)}) translate(0 ${String(HELI_FLYING.drop)}) scale(-1 1)`}
+                  style={dimmed}
+                >
+                  <Sprite strip={HELICOPTER} px={HELI_FLYING.width / HELICOPTER.fw} />
+                </g>
+              </g>
+            )}
+            {m.arrival === 'helicopter' && (
+              <g>
+                <title>{t('view.rescuerAtHatch')}</title>
+                <Figure outfit={RESCUER} x={250} y={108} scale={0.34} seed={13} />
+              </g>
+            )}
+          </g>
+
+          <Layer id="rim" />
+          {/* (The army's picture brings its own open hatch.) */}
+          {hatchOpen && m.arrival !== 'army' && (
+            <g>
+              <title>{t('view.hatchOpen')}</title>
+              <Layer id="hatch-open" />
+            </g>
           )}
-          {lanternLit && (
-            <circle
-              cx={MARK.lantern.x}
-              cy={MARK.lantern.y}
-              r={lit ? 110 : 360}
-              fill="url(#sv-lantern)"
-              className={styles.flicker}
-            />
-          )}
-          {m.humidity > 75 &&
-            [0.05, 0.14, 0.38, 0.47, 0.6, 0.86].map((f) => (
+
+          {/* The shelter: dark, and lit over it while the lights are on */}
+          <Layer id="base" />
+          <Layer id="lit" opacity={lit ? 1 : 0} className={styles.fade} />
+          <rect
+            x={-W}
+            y={H - EARTH_FEATHER}
+            width={W * 3}
+            height={EARTH_FEATHER}
+            fill="url(#sv-earth-feather)"
+          />
+
+          <g style={kit}>
+            <Item
+              status={it.solarPanels}
+              preview={preview}
+              label={t('view.solarPanels')}
+              mark={MARK.solar}
+            >
+              <Layer id="solar-panels" />
+            </Item>
+            <Item
+              status={it.rainCollector}
+              preview={preview}
+              label={t('view.rainCollector')}
+              mark={MARK.rain}
+            >
+              <Layer id="rain-collector" />
+              {m.raining && it.rainCollector === 'ok' && (
+                <circle
+                  className={styles.drip}
+                  cx={MARK.filter.x}
+                  cy={MARK.filter.y + 40}
+                  r="3"
+                  fill={C.waterLight}
+                />
+              )}
+            </Item>
+            <Item
+              status={it.ventilation}
+              preview={preview}
+              label={t('view.ventilation')}
+              mark={MARK.vent}
+            >
+              <Layer id="ventilation" />
+              {m.ventilating && (
+                <g
+                  className={styles.air}
+                  stroke="#c9d3da"
+                  strokeWidth="2"
+                  opacity="0.5"
+                  fill="none"
+                >
+                  <path
+                    d={`M${String(MARK.ventGrill.x - 14)} ${String(MARK.ventGrill.y + 8)}v18`}
+                  />
+                  <path d={`M${String(MARK.ventGrill.x)} ${String(MARK.ventGrill.y + 12)}v22`} />
+                  <path
+                    d={`M${String(MARK.ventGrill.x + 14)} ${String(MARK.ventGrill.y + 8)}v18`}
+                  />
+                </g>
+              )}
+            </Item>
+            <Item
+              status={it.batteryStorage}
+              preview={preview}
+              label={t('view.batteryStorage')}
+              mark={MARK.battery}
+            >
+              <Layer id="battery" />
+            </Item>
+            <g>
+              <title>{t('view.batteryPct', { pct: Math.round(battery * 100) })}</title>
               <circle
-                key={f}
-                cx={IN.x + f * IN.w}
-                cy={IN.y + 42}
-                r="3"
-                fill={C.waterLight}
-                opacity="0.7"
+                cx={MARK.battery.x - 12}
+                cy={MARK.battery.y + 14}
+                r="4"
+                fill={battery > 0.4 ? C.good : battery > 0.15 ? C.accent : C.danger}
+              />
+            </g>
+            <Item status={it.radio} preview={preview} label={t('view.radio')} mark={MARK.radio}>
+              <Layer id="radio" />
+              {m.radio !== 'off' && (
+                <circle
+                  cx={LAYER.radio.x + 16}
+                  cy={LAYER.radio.y + 69}
+                  r="3"
+                  fill={m.radio === 'live' ? '#c8d98a' : '#5f7a4f'}
+                />
+              )}
+              {m.radio === 'live' && (
+                <path
+                  d={`M${String(MARK.radio.x)} ${String(MARK.radio.y - 10)}l8 6-8 6M${String(MARK.radio.x + 8)} ${String(MARK.radio.y - 16)}l12 12-12 12`}
+                  stroke={C.accent}
+                  strokeWidth="3"
+                  fill="none"
+                  className={styles.blink}
+                />
+              )}
+            </Item>
+            <Item
+              status={it.medicalSupplies}
+              preview={preview}
+              label={t('view.medicalSupplies')}
+              mark={MARK.medical}
+            >
+              <Layer id="medical" />
+            </Item>
+            {waterLayer && (
+              <g>
+                <title>{t('view.drinkingWater')}</title>
+                <Layer id={waterLayer} />
+              </g>
+            )}
+            {m.lantern !== 'none' && (
+              <g>
+                <title>
+                  {m.lantern === 'lit'
+                    ? t('view.lanternLit')
+                    : m.lantern === 'dark'
+                      ? t('view.lanternDark')
+                      : t('view.lanternOut')}
+                </title>
+                <Layer id={lanternLit ? 'lantern' : 'lantern-off'} />
+                {lanternLit && (
+                  <ellipse
+                    cx={MARK.lantern.x}
+                    cy={MARK.lantern.y + 4}
+                    rx="5"
+                    ry="8"
+                    fill="#ffd98a"
+                    opacity="0.75"
+                    className={styles.flicker}
+                  />
+                )}
+              </g>
+            )}
+          </g>
+
+          {/* The army at the hatch (painted over this picture's surface: soldiers, the open door
+            and their truck), in front of the surface kit, like the landed helicopter. */}
+          {m.arrival === 'army' && (
+            <g style={dimmed}>
+              <title>{t('view.armyAtHatch')}</title>
+              <image href={armyImg} x={ARMY.x} y={ARMY.y} width={ARMY.w} height={ARMY.h} />
+            </g>
+          )}
+
+          {/* Landed: in front of the surface kit, nearer than it (there is no room beside it). */}
+          {m.arrival === 'helicopter' && (
+            <g
+              transform={`translate(${String(HELI_LANDED.x)} ${String(HELI_LANDED.y)})`}
+              style={dimmed}
+            >
+              <title>{t('view.helicopterLanded')}</title>
+              <Sprite strip={HELICOPTER} px={HELI_LANDED.width / HELICOPTER.fw} />
+            </g>
+          )}
+
+          {/* Cracks on the walls, behind the survivor. */}
+          <g clipPath="url(#sv-in)" pointerEvents="none">
+            {CRACKS.slice(0, crackCount).map((d) => (
+              <path
+                key={d}
+                d={d}
+                transform={roomScale}
+                fill="none"
+                stroke="#0b0c0d"
+                strokeWidth="3.5"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
               />
             ))}
-        </g>
-        {quake > 0 && (
-          <g className={styles.dust} fill="#b9b2a4">
-            <title>{t('view.aftershock')}</title>
-            {Array.from({ length: 30 }, (_, i) => (
+          </g>
+          {crackCount > 0 && <title>{t('view.structuralDamage')}</title>}
+
+          {/* The survivor is under the room's light, like everything in it. */}
+          <Occupant model={m} />
+
+          <g clipPath="url(#sv-in)" pointerEvents="none">
+            {!lit && !preview && (
               <rect
-                key={i}
-                x={IN.x + 10 + rnd(i + 50) * (IN.w - 20)}
-                y={IN.y + 30}
-                width={3 + rnd(i + 80) * 5}
-                height={3 + rnd(i + 90) * 5}
-                style={{ animationDelay: `${(rnd(i + 70) * 0.6).toFixed(2)}s` }}
+                x={IN.x}
+                y={IN.y}
+                width={IN.w}
+                height={IN.h}
+                fill="#000"
+                opacity={lanternLit ? 0.05 : 0.22}
               />
-            ))}
+            )}
+            {lanternLit && (
+              <circle
+                cx={MARK.lantern.x}
+                cy={MARK.lantern.y}
+                r={lit ? 110 : 360}
+                fill="url(#sv-lantern)"
+                className={styles.flicker}
+              />
+            )}
+            {m.humidity > 75 &&
+              [0.05, 0.14, 0.38, 0.47, 0.6, 0.86].map((f) => (
+                <circle
+                  key={f}
+                  cx={IN.x + f * IN.w}
+                  cy={IN.y + 42}
+                  r="3"
+                  fill={C.waterLight}
+                  opacity="0.7"
+                />
+              ))}
           </g>
-        )}
+          {quake > 0 && (
+            <g className={styles.dust} fill="#b9b2a4">
+              <title>{t('view.aftershock')}</title>
+              {Array.from({ length: 30 }, (_, i) => (
+                <rect
+                  key={i}
+                  x={IN.x + 10 + rnd(i + 50) * (IN.w - 20)}
+                  y={IN.y + 30}
+                  width={3 + rnd(i + 80) * 5}
+                  height={3 + rnd(i + 90) * 5}
+                  style={{ animationDelay: `${(rnd(i + 70) * 0.6).toFixed(2)}s` }}
+                />
+              ))}
+            </g>
+          )}
 
-        {/* Exhaust from the stack while the generator runs */}
-        {m.generatorRunning && (
-          <g fill="#8a8e92" className={styles.smoke}>
-            <title>{t('view.generatorRunning')}</title>
-            <circle cx={MARK.smoke.x} cy={MARK.smoke.y} r="10" />
-            <circle cx={MARK.smoke.x + 14} cy={MARK.smoke.y - 12} r="13" />
-          </g>
-        )}
-      </g>
-
-      {hotspots?.some((h) => h.id === 'journal') && (
-        <g transform="rotate(-3 585 532)" pointerEvents="none" style={kit}>
-          <rect x="560" y="526" width="52" height="11" rx="2" fill="#5a3a22" />
-          <rect x="563" y="523" width="46" height="5" rx="1" fill="#e8dcc0" />
-          <rect x="588" y="521" width="3" height="17" fill="#c0392b" />
+          {/* Exhaust from the stack while the generator runs */}
+          {m.generatorRunning && (
+            <g fill="#8a8e92" className={styles.smoke}>
+              <title>{t('view.generatorRunning')}</title>
+              <circle cx={MARK.smoke.x} cy={MARK.smoke.y} r="10" />
+              <circle cx={MARK.smoke.x + 14} cy={MARK.smoke.y - 12} r="13" />
+            </g>
+          )}
         </g>
-      )}
-      {onHotspot &&
-        hotspots?.map((h) => <Hotspot key={h.id} id={h.id} label={h.label} onPick={onHotspot} />)}
 
-      {preview && (
-        <text x={W / 2} y={H - 24} textAnchor="middle" className={styles.label}>
-          FAINT ITEMS = AVAILABLE, NOT INSTALLED
-        </text>
-      )}
-    </svg>
+        {hotspots?.some((h) => h.id === 'journal') && (
+          <g transform="rotate(-3 585 532)" pointerEvents="none" style={kit}>
+            <rect x="560" y="526" width="52" height="11" rx="2" fill="#5a3a22" />
+            <rect x="563" y="523" width="46" height="5" rx="1" fill="#e8dcc0" />
+            <rect x="588" y="521" width="3" height="17" fill="#c0392b" />
+          </g>
+        )}
+        {onHotspot &&
+          hotspots?.map((h) => <Hotspot key={h.id} id={h.id} label={h.label} onPick={onHotspot} />)}
+
+        {preview && (
+          <text x={W / 2} y={H - 24} textAnchor="middle" className={styles.label}>
+            FAINT ITEMS = AVAILABLE, NOT INSTALLED
+          </text>
+        )}
+      </svg>
+    </Pack.Provider>
   );
 }
 
 /* -------------------------------------------------------------- survivor */
 
-/** Feet position of the standing survivor for each spot. */
-const SPOTS: Record<OccupantSpot, { x: number; y: number }> = {
-  bed: { x: 1180, y: FLOOR },
-  // Beside the table's right end (it spans about x 550–752), facing it: where the chair of the
-  // sitting sprite stands, so sitting down to eat happens on the spot.
-  table: { x: 784, y: FLOOR },
-  center: { x: 1000, y: FLOOR },
-  stores: { x: 800, y: FLOOR },
-  water: { x: 452, y: FLOOR },
-  power: { x: 872, y: FLOOR },
-  // Foot of the access ladder: surface kit is serviced from the shaft, not outside.
-  hatch: { x: 232, y: FLOOR },
-};
-
-const HATCH_TOP = { x: 226, y: GROUND_Y };
-/** In front of the wardrobe, where the survivor gets dressed to go out. */
-const WARDROBE = { x: 928, y: FLOOR };
 const DRESS_MS = 1600;
 const OFF_SCREEN = { x: -80, y: GROUND_Y };
 
@@ -769,7 +709,8 @@ const HURRY = 900;
 const hurry = (from: { x: number }, to: { x: number }) =>
   Math.max(350, Math.round((Math.abs(to.x - from.x) / HURRY) * 1000));
 
-function legsOut(from: { x: number; y: number }): Leg[] {
+function legsOut(from: { x: number; y: number }, pack: ShelterPack): Leg[] {
+  const { spots: SPOTS, wardrobe: WARDROBE, hatchTop: HATCH_TOP } = pack;
   return [
     { to: WARDROBE, ms: hurry(from, WARDROBE), pace: 1.6 },
     { to: WARDROBE, ms: DRESS_MS, dress: true },
@@ -779,7 +720,8 @@ function legsOut(from: { x: number; y: number }): Leg[] {
   ];
 }
 
-function legsIn(to: { x: number; y: number }): Leg[] {
+function legsIn(to: { x: number; y: number }, pack: ShelterPack): Leg[] {
+  const { spots: SPOTS, hatchTop: HATCH_TOP } = pack;
   return [
     { to: HATCH_TOP, ms: SURFACE_MS, surface: true },
     { to: SPOTS.hatch, ms: CLIMB_MS, climb: true },
@@ -903,6 +845,8 @@ const SLEEPER: Record<Gender, { href: string; x: number; y: number; w: number; h
  * asleep or dead, they lie on the lower bunk; away, they cross the surface.
  */
 function Occupant({ model }: { model: ShelterViewModel }) {
+  const pack = useContext(Pack);
+  const SPOTS = pack.spots;
   const occ = model.occupant;
   const lying = occ.asleep || !occ.alive;
   const target = occ.away ? 'away' : occ.spot;
@@ -924,7 +868,7 @@ function Occupant({ model }: { model: ShelterViewModel }) {
     i: 0,
   });
   if (trip.away !== occ.away)
-    setTrip({ away: occ.away, legs: occ.away ? legsOut(home) : legsIn(home), i: 0 });
+    setTrip({ away: occ.away, legs: occ.away ? legsOut(home, pack) : legsIn(home, pack), i: 0 });
   const leg = trip.legs[trip.i] as Leg | undefined;
   useEffect(() => {
     if (!leg) return;

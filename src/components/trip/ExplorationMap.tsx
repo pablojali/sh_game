@@ -19,48 +19,15 @@ import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/icons/Icon';
 import { t as translate } from '@/i18n/i18n';
 import { useT } from '@/i18n/useT';
-import mapImage from '@/assets/map/exploration-map.webp';
 import { TripPlanner } from './TripPlanner';
 import { sectorText } from './tripText';
-import { SECTOR_VIEWS, spotLabel, type SectorView, type Spot, type SpotKind } from './sectorSpots';
+import { mapPack, type MapPack } from './mapPacks';
+import { spotLabel, type SectorView, type Spot, type SpotKind } from './sectorSpots';
 import styles from './ExplorationMap.module.css';
-
-/** The picture's own size: the areas and labels below are drawn in its pixels. */
-const W = 1536;
-const H = 1024;
-
-interface Area {
-  /** Outline of the sector on the picture. */
-  points: string;
-  /** The label box painted on the picture (covered by the translated one): x, y, w, h. */
-  label: [number, number, number, number];
-}
-
-const AREAS: Record<SectorId, Area> = {
-  residential: {
-    points:
-      '420,240 445,140 560,95 660,75 800,85 870,150 915,270 880,330 800,370 700,378 620,350 520,320',
-    label: [614, 186, 204, 62],
-  },
-  commercial: {
-    points:
-      '805,385 830,345 1000,260 1160,220 1340,250 1385,330 1350,420 1200,530 1120,565 970,530 830,450',
-    label: [1020, 318, 226, 67],
-  },
-  industrial: {
-    points:
-      '265,620 300,575 430,535 560,490 650,480 800,620 845,650 820,760 740,840 560,850 420,810 285,680',
-    label: [435, 600, 219, 65],
-  },
-  medical: {
-    points: '845,740 880,620 1000,575 1350,640 1400,700 1370,810 1250,910 1150,895 950,830',
-    label: [1053, 658, 197, 68],
-  },
-};
 
 const pct = (x: number, of: number) => `${String((x / of) * 100)}%`;
 
-function box([x, y, w, h]: [number, number, number, number], width = W, height = H) {
+function box([x, y, w, h]: [number, number, number, number], width: number, height: number) {
   return {
     left: pct(x, width),
     top: pct(y, height),
@@ -70,11 +37,13 @@ function box([x, y, w, h]: [number, number, number, number], width = W, height =
 }
 
 /** Where a sector sits on the town map (the middle of its outline): the zoom heads there. */
-function centre(id: SectorId) {
-  const xy = AREAS[id].points.split(' ').map((p) => p.split(',').map(Number) as [number, number]);
+function centre(map: MapPack, id: SectorId) {
+  const xy = map.areas[id].points
+    .split(' ')
+    .map((p) => p.split(',').map(Number) as [number, number]);
   const x = xy.reduce((sum, p) => sum + p[0], 0) / xy.length;
   const y = xy.reduce((sum, p) => sum + p[1], 0) / xy.length;
-  return `${pct(x, W)} ${pct(y, H)}`;
+  return `${pct(x, map.width)} ${pct(y, map.height)}`;
 }
 
 /** How long the zoom into a sector takes (the close-up then comes in). */
@@ -127,6 +96,7 @@ export function ExplorationMap({
 }) {
   const store = useGameStore();
   const t = useT();
+  const map = mapPack(content.scenario.id);
   const [plan, setPlan] = useState<TripPlan>(() => defaultPlan(content));
   const [hover, setHover] = useState<SectorId | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -166,9 +136,9 @@ export function ExplorationMap({
   const choose = (id: SectorId) => {
     // Another sector: the building picked in the last one no longer applies.
     setPlan((p) => (p.sector === id ? p : { hours: p.hours, objective: p.objective, sector: id }));
-    if (SECTOR_VIEWS[id]) setZooming(id);
+    if (map.sectors[id]) setZooming(id);
   };
-  const view = closeUp ? SECTOR_VIEWS[closeUp] : null;
+  const view = closeUp ? map.sectors[closeUp] : null;
   const pickedSpot = view?.spots.find((x) => x.id === plan.spot) ?? null;
   const searched = sector ? searchedSpots(game, sector) : [];
   const late = lateDeparture(game.tick, content, plan.hours);
@@ -219,19 +189,19 @@ export function ExplorationMap({
               <div
                 className={styles.map}
                 data-zooming={zooming ? 'yes' : undefined}
-                style={zooming ? { transformOrigin: centre(zooming) } : undefined}
+                style={zooming ? { transformOrigin: centre(map, zooming) } : undefined}
               >
-                <img src={mapImage} alt="" className={styles.image} draggable={false} />
+                <img src={map.image} alt="" className={styles.image} draggable={false} />
                 <svg
                   className={styles.areas}
-                  viewBox={`0 0 ${String(W)} ${String(H)}`}
+                  viewBox={`0 0 ${String(map.width)} ${String(map.height)}`}
                   preserveAspectRatio="none"
                   aria-hidden="true"
                 >
                   {ids.map((id) => (
                     <polygon
                       key={id}
-                      points={AREAS[id].points}
+                      points={map.areas[id].points}
                       className={styles.area}
                       data-sector={id}
                       data-selected={sector === id ? 'yes' : undefined}
@@ -244,14 +214,23 @@ export function ExplorationMap({
                 </svg>
 
                 {/* The picture's English captions, covered by translated ones. */}
-                <div className={styles.titleBox} style={box([22, 17, 480, 88])}>
+                <div
+                  className={styles.titleBox}
+                  style={box(map.captions.title, map.width, map.height)}
+                >
                   <strong>{t('map.title')}</strong>
                   <span>{t('map.hint')}</span>
                 </div>
-                <div className={styles.shelterBox} style={box([150, 322, 112, 46])}>
+                <div
+                  className={styles.shelterBox}
+                  style={box(map.captions.shelter, map.width, map.height)}
+                >
                   {t('map.shelter')}
                 </div>
-                <div className={styles.infoBox} style={box([20, 906, 483, 84])}>
+                <div
+                  className={styles.infoBox}
+                  style={box(map.captions.info, map.width, map.height)}
+                >
                   {t('map.info')}
                 </div>
 
@@ -266,7 +245,7 @@ export function ExplorationMap({
                         aria-checked={sector === id}
                         className={styles.label}
                         data-sector={id}
-                        style={box(AREAS[id].label)}
+                        style={box(map.areas[id].label, map.width, map.height)}
                         onClick={() => choose(id)}
                         onMouseEnter={() => setHover(id)}
                         onMouseLeave={() => setHover(null)}
@@ -343,7 +322,7 @@ export function ExplorationMap({
               <Button
                 disabled={
                   (ids.length > 0 && !sector) ||
-                  (sector !== null && !!SECTOR_VIEWS[sector] && !plan.spot)
+                  (sector !== null && !!map.sectors[sector] && !plan.spot)
                 }
                 onClick={() => {
                   store.goOutside(plan);

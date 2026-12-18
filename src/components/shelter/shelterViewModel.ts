@@ -8,6 +8,7 @@ import {
   radioWorks,
   resourceView,
   rescueSweeps,
+  shakesShelter,
 } from '@/engine';
 import type { EquipmentId } from '@/types/shelter.types';
 import type { Gender, SimulationContent, SimulationState } from '@/types/simulation.types';
@@ -21,6 +22,8 @@ export type OccupantSpot = 'bed' | 'table' | 'stores' | 'water' | 'power' | 'cen
 
 export interface ShelterViewModel {
   mode: 'preview' | 'live';
+  /** Whose shelter this is: picks the painting (components/shelter/packs). */
+  scenarioId: string;
   hourOfDay: number;
   items: Record<EquipmentId, ItemStatus>;
   /** Fill levels, 0–1 (food and water relative to a year's supply). */
@@ -151,12 +154,13 @@ export function liveShelterModel(
   const away = game.expedition !== null && game.status === 'running';
   const spot: OccupantSpot = away ? 'hatch' : occupantSpot(game, content, hour);
   const quake = game.events
-    .filter((e) => e.eventId === 'earthquake' || e.eventId === 'aftershock')
+    .filter((e) => shakesShelter(content.scenario.disasterType, e.eventId))
     .at(-1);
   const rainThreshold =
     content.catalog.find((c) => c.id === 'rainCollector')?.params.rainBelowSunlight ?? 0;
   return {
     mode: 'live',
+    scenarioId: content.scenario.id,
     hourOfDay: hour,
     items,
     levels: {
@@ -228,6 +232,7 @@ export function previewShelterModel(
   const base = content.scenario.baseShelter;
   return {
     mode: 'preview',
+    scenarioId: content.scenario.id,
     hourOfDay: 12,
     items,
     levels: {

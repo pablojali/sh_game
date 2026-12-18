@@ -179,7 +179,21 @@ export interface ScenarioDefinition {
   };
   /** Disaster-specific parameters, read by the disaster module. */
   disaster: Record<string, unknown>;
+  /**
+   * This scenario's own values for any of the shared settings (simulation-config.json): its
+   * sectors to search, lockdown, rescue… Objects are merged key by key; lists and numbers replace.
+   */
+  config?: DeepPartial<SimulationConfig>;
+  /** The equipment on sale in this scenario (catalogue ids); all of it when absent. */
+  equipment?: string[];
 }
+
+/** Any part of `T`, nested objects included (lists are taken whole). */
+export type DeepPartial<T> = T extends readonly unknown[]
+  ? T
+  : T extends object
+    ? { [K in keyof T]?: DeepPartial<T[K]> }
+    : T;
 
 export interface EarthquakeParameters {
   magnitude: number;

@@ -36,6 +36,8 @@ describe('editable data files', () => {
   });
 
   it('assemble into valid content', () => {
-    expect(() => validateContent(assembleContent(shippedValues()).earthquake)).not.toThrow();
+    expect(() =>
+      validateContent(assembleContent(shippedValues()).byScenario.earthquake!),
+    ).not.toThrow();
   });
 });
