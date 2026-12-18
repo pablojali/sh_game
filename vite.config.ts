@@ -16,6 +16,8 @@ import {
   INBOX_DIR,
   INBOX_FILE,
   INBOX_TYPES,
+  PROMO_DIR,
+  PROMO_FILE,
   readInboxUploads,
   sameName,
 } from './studio-server/inbox';
@@ -51,19 +53,29 @@ function studioSave(env: AnalyticsEnv): Plugin {
           reply(200, { target: 'disk' });
           return;
         }
-        if (req.method === 'GET' && req.url?.startsWith('/inbox/raw?')) {
-          const name = new URLSearchParams(req.url.slice('/inbox/raw?'.length)).get('name') ?? '';
-          if (!INBOX_FILE.test(name)) {
-            reply(400, { error: 'Not an inbox file' });
+        const promoDir = fileURLToPath(new URL(`./${PROMO_DIR}/`, import.meta.url));
+        const raw = /^\/(inbox|promo)\/raw\?/.exec(req.url ?? '');
+        if (req.method === 'GET' && raw) {
+          const promo = raw[1] === 'promo';
+          const params = new URLSearchParams((req.url ?? '').slice(raw[0].length));
+          const name = params.get('name') ?? '';
+          if (!(promo ? PROMO_FILE : INBOX_FILE).test(name)) {
+            reply(400, { error: 'Not a file there' });
             return;
           }
-          void readFile(join(inbox, name)).then(
+          void readFile(join(promo ? promoDir : inbox, name)).then(
             (bytes) => {
               res.setHeader('content-type', INBOX_TYPES[name.split('.').pop() ?? ''] ?? '');
+              if (params.has('download'))
+                res.setHeader('content-disposition', `attachment; filename="${name}"`);
               res.end(bytes);
             },
             () => reply(404, { error: 'Not found' }),
           );
+          return;
+        }
+        if (req.method === 'GET' && req.url === '/promo') {
+          void inboxFiles(promoDir).then((files) => reply(200, { files }));
           return;
         }
         if (req.method === 'GET' && req.url === '/inbox') {
