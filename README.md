@@ -283,7 +283,7 @@ the dev server, one commit on `main` on the studio site); nothing there ships, s
 only take `src` and `public`. PNG, JPG, WebP, GIF, WebM, MP4 or MOV, up to 15 MB each (12 files,
 60 MB per save); saving again under a name replaces the file. Uploads show their preview
 (read back through `/api/studio/inbox/raw`), and the **shelter layers** (transparent PNGs the size
-of the whole shelter picture, 1376×768, checked before uploading) are stacked in a preview, with a
+of the whole shelter picture, 2720×1530, checked before uploading) are stacked in a preview, with a
 switch per layer, to check that they line up. `scripts/shelter-layers.py` turns them into the trimmed WebPs of
 `src/assets/shelter` and prints each one's position for `LAYER` in `ShelterView.tsx`. `scripts/survivor-sprites.py` turns the survivor videos (WebM with alpha) into the sprite strips of
 `src/assets/survivor` (walking, sitting, kneeling to repair) for `SPRITES` in the same file, and
