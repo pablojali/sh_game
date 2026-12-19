@@ -1,3 +1,8 @@
+import earthquakePoster from '@/assets/disasters/video/earthquake-poster.webp';
+import meteorPoster from '@/assets/disasters/video/meteor-poster.webp';
+import nuclearPoster from '@/assets/disasters/video/nuclear-poster.webp';
+import tsunamiPoster from '@/assets/disasters/video/tsunami-poster.webp';
+import volcanoPoster from '@/assets/disasters/video/volcano-poster.webp';
 import earthquakeVideo from '@/assets/disasters/video/earthquake.mp4';
 import meteorVideo from '@/assets/disasters/video/meteor.mp4';
 import nuclearVideo from '@/assets/disasters/video/nuclear.mp4';
@@ -18,11 +23,14 @@ export const DISASTER_IMAGES: Partial<Record<string, string>> = {
   meteor,
 };
 
-/** A short clip of each disaster, played once in its card when it is chosen (no loop), or tapped while still to come. */
-export const DISASTER_VIDEOS: Partial<Record<string, string>> = {
-  earthquake: earthquakeVideo,
-  tsunami: tsunamiVideo,
-  volcano: volcanoVideo,
-  nuclear: nuclearVideo,
-  meteor: meteorVideo,
+/**
+ * A short clip of each disaster, shown in its card in place of the picture: its first frame is
+ * the poster (no grey placeholder while it loads) and each tap plays it once from the start.
+ */
+export const DISASTER_VIDEOS: Partial<Record<string, { src: string; poster: string }>> = {
+  earthquake: { src: earthquakeVideo, poster: earthquakePoster },
+  tsunami: { src: tsunamiVideo, poster: tsunamiPoster },
+  volcano: { src: volcanoVideo, poster: volcanoPoster },
+  nuclear: { src: nuclearVideo, poster: nuclearPoster },
+  meteor: { src: meteorVideo, poster: meteorPoster },
 };
