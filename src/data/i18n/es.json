@@ -332,7 +332,9 @@
     "discoveries": "Hallazgos",
     "sector": "Sector",
     "adviceDay": "Se recomienda salir recién el día {day}.",
-    "adviceDaylight": "Se recomienda salir solo durante el día."
+    "adviceDaylight": "Se recomienda salir solo durante el día.",
+    "lockdownTitle": "No está permitido salir",
+    "lockdownText": "Afuera es muy peligroso. Quédense en sus refugios hasta el día {day}: avisaremos por radio cuando sea seguro."
   },
   "map": {
     "title": "Mapa de exploración",

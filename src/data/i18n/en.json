@@ -332,7 +332,9 @@
     "discoveries": "Discoveries",
     "sector": "Sector",
     "adviceDay": "Best not to go out before day {day}.",
-    "adviceDaylight": "Best to go out only during the day."
+    "adviceDaylight": "Best to go out only during the day.",
+    "lockdownTitle": "Going out is not allowed",
+    "lockdownText": "It is far too dangerous out there. Stay in your shelters until day {day}: we will tell you on the radio when it is safe."
   },
   "map": {
     "title": "Exploration map",

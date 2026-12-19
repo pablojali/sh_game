@@ -332,7 +332,9 @@
     "discoveries": "Entdeckungen",
     "sector": "Sektor",
     "adviceDay": "Am besten erst ab Tag {day} hinausgehen.",
-    "adviceDaylight": "Am besten nur tagsüber hinausgehen."
+    "adviceDaylight": "Am besten nur tagsüber hinausgehen.",
+    "lockdownTitle": "Hinausgehen ist nicht erlaubt",
+    "lockdownText": "Draußen ist es viel zu gefährlich. Bleiben Sie bis Tag {day} in Ihren Schutzräumen: Wir sagen es über Funk, sobald es sicher ist."
   },
   "map": {
     "title": "Erkundungskarte",

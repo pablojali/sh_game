@@ -332,7 +332,9 @@
     "discoveries": "发现",
     "sector": "区域",
     "adviceDay": "建议从第{day}天起再出去。",
-    "adviceDaylight": "建议只在白天出去。"
+    "adviceDaylight": "建议只在白天出去。",
+    "lockdownTitle": "禁止外出",
+    "lockdownText": "外面太危险了。请在避难所里待到第{day}天:安全后我们会通过无线电通知。"
   },
   "map": {
     "title": "探索地图",

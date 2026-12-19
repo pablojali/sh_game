@@ -636,3 +636,10 @@
     opacity: 0;
   }
 }
+
+/* The general's warning, over the map (story dialogs sit under it otherwise). */
+.overMap {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+}

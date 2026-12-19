@@ -20,6 +20,7 @@ import { Icon } from '@/components/icons/Icon';
 import { t as translate } from '@/i18n/i18n';
 import { useT } from '@/i18n/useT';
 import { TripPlanner } from './TripPlanner';
+import { StoryDialog } from '@/components/story/StoryDialog';
 import { sectorText } from './tripText';
 import { mapPack, type MapPack } from './mapPacks';
 import { spotLabel, type SectorView, type Spot, type SpotKind } from './sectorSpots';
@@ -52,14 +53,9 @@ const ZOOM_MS = 480;
 const spotName = (kind: SpotKind) =>
   translate(`map.spot${kind.charAt(0).toUpperCase()}${kind.slice(1)}`);
 
-/** Two plain tips before opening the hatch: wait for the lockdown to end, go out by day. */
-function tripAdvice(game: SimulationState, content: SimulationContent): string[] {
-  return [
-    ...(inLockdown(game.tick, content)
-      ? [translate('trip.adviceDay', { day: lockdownDays(content) + 1 })]
-      : []),
-    translate('trip.adviceDaylight'),
-  ];
+/** A plain tip before opening the hatch (the lockdown is said by the general, on Go). */
+function tripAdvice(): string[] {
+  return [translate('trip.adviceDaylight')];
 }
 
 /** What the survivor knows of a sector right now (for its tags on the map). */
@@ -142,6 +138,12 @@ export function ExplorationMap({
   const pickedSpot = view?.spots.find((x) => x.id === plan.spot) ?? null;
   const searched = sector ? searchedSpots(game, sector) : [];
   const late = lateDeparture(game.tick, content, plan.hours);
+  // Going out during the lockdown: the general forbids it first; the player may go anyway.
+  const [forbidden, setForbidden] = useState(false);
+  const go = () => {
+    store.goOutside(plan);
+    onClose();
+  };
   const facts = sector ? sectorFacts(game, content, sector) : null;
   const text = sector ? sectorText(sector) : null;
 
@@ -310,7 +312,7 @@ export function ExplorationMap({
             <TripPlanner game={game} content={content} plan={plan} onChange={setPlan} />
 
             <ul className={styles.warning}>
-              {tripAdvice(game, content).map((line) => (
+              {tripAdvice().map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
@@ -325,8 +327,8 @@ export function ExplorationMap({
                   (sector !== null && !!map.sectors[sector] && !plan.spot)
                 }
                 onClick={() => {
-                  store.goOutside(plan);
-                  onClose();
+                  if (inLockdown(game.tick, content)) setForbidden(true);
+                  else go();
                 }}
               >
                 {late ? t('radio.goAnyway') : t('radio.goFor', { hours: plan.hours })}
@@ -335,6 +337,26 @@ export function ExplorationMap({
           </aside>
         </div>
       </div>
+      {forbidden && (
+        <div className={styles.overMap}>
+          <StoryDialog
+            speaker="general"
+            title={t('trip.lockdownTitle')}
+            text={t('trip.lockdownText', { day: lockdownDays(content) + 1 })}
+            tone="bad"
+            actions={
+              <>
+                <Button variant="ghost" onClick={go}>
+                  {t('radio.goAnyway')}
+                </Button>
+                <Button data-autofocus onClick={onClose}>
+                  {t('radio.stayInside')}
+                </Button>
+              </>
+            }
+          />
+        </div>
+      )}
     </div>
   );
 }
