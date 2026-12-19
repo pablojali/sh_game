@@ -11,11 +11,11 @@ import { EventLog } from '@/components/game/EventLog';
 import { HumanPanel } from '@/components/game/HumanPanel';
 import { GaugeGroup, OrderBar, ResourceChips, SpeedIcon } from '@/components/game/Hud';
 import { shelterGauges, survivorGauges } from '@/components/game/hudGauges';
-import { RadioPanel } from '@/components/game/RadioPanel';
 import { ShelterPanel } from '@/components/game/ShelterPanel';
 import { Icon } from '@/components/icons/Icon';
 import { ShelterView, type HotspotId } from '@/components/shelter/ShelterView';
 import { ExplorationMap } from '@/components/trip/ExplorationMap';
+import { RadioDialog } from '@/components/radio/RadioDialog';
 import { liveShelterModel } from '@/components/shelter/shelterViewModel';
 import { StoryLayer } from '@/components/story/StoryLayer';
 import { RadioVoiceLayer } from '@/components/radio/RadioVoiceLayer';
@@ -23,7 +23,7 @@ import { useT } from '@/i18n/useT';
 import styles from './GamePage.module.css';
 
 /** What is open over the picture: one panel at a time. */
-type Sheet = 'survivor' | 'shelter' | 'radio' | 'log' | 'menu';
+type Sheet = 'survivor' | 'shelter' | 'log' | 'menu';
 
 /**
  * The game screen: the shelter picture fills the screen and the controls sit on top of it.
@@ -48,6 +48,8 @@ export function GamePage() {
   const portrait = useMediaQuery('(orientation: portrait)');
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [exploring, setExploring] = useState(false);
+  // The radio in the picture opens the console (listener clip and calls) straight away.
+  const [onAir, setOnAir] = useState(false);
   const [toast, setToast] = useState<{ text: string; seq: number } | null>(null);
   // The log button lights up on news.
   const logCount = game ? game.events.filter((e) => e.category !== 'radio').length : 0;
@@ -119,7 +121,7 @@ export function GamePage() {
     if (id === 'journal') {
       store.openJournal();
     } else if (id === 'radio') {
-      toggle('radio');
+      setOnAir(true);
     } else if (id === 'hatch') {
       const blocker = goOutsideBlocker(game, content);
       if (blocker) say(blocker);
@@ -136,8 +138,6 @@ export function GamePage() {
       <HumanPanel game={game} content={content} />
     ) : sheet === 'shelter' ? (
       <ShelterPanel game={game} content={content} />
-    ) : sheet === 'radio' ? (
-      <RadioPanel game={game} content={content} />
     ) : sheet === 'log' ? (
       <EventLog events={game.events} content={content} />
     ) : sheet === 'menu' ? (
@@ -329,6 +329,7 @@ export function GamePage() {
         </section>
       )}
 
+      {onAir && <RadioDialog game={game} content={content} onClose={() => setOnAir(false)} />}
       {exploring && (
         <ExplorationMap game={game} content={content} onClose={() => setExploring(false)} />
       )}

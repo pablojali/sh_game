@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { radioVoice } from '@/audio/radioVoice';
 import { useGameStore } from '@/app/game/gameContext';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/icons/Icon';
@@ -15,10 +16,11 @@ import {
   type SignalQuality,
   type TransmitRequest,
 } from '@/engine';
-import { t } from '@/i18n/i18n';
+import { getLocale, t } from '@/i18n/i18n';
 import type {
   CommAction,
   CommResult,
+  DayWindow,
   Gender,
   SimulationContent,
   SimulationState,
@@ -27,6 +29,12 @@ import { COMM_STATUS, RECEPTION, radioHistory, recordStatus } from './radioHisto
 import styles from './RadioDialog.module.css';
 import manListening from '@/assets/radio/man-listening.mp4';
 import womanListening from '@/assets/radio/woman-listening.mp4';
+
+function windowLabel(w: DayWindow, content: SimulationContent): string {
+  const from = logTimestamp(w.fromDay * 24, content).date;
+  const to = logTimestamp(w.toDay * 24, content).date;
+  return from === to ? from : `${from} – ${to}`;
+}
 
 const SIGNAL: Record<SignalQuality, string> = {
   clear: 'comms.qualityClear',
@@ -105,7 +113,13 @@ export function RadioDialog({
   const incoming = blocked ? null : replyable(game, content);
   const result = sentFrom === null ? [] : game.events.filter((e) => e.seq >= sentFrom);
   const history = radioHistory(game);
-  // Only the man's clip so far: the woman's comes later (the frame stays empty).
+  // What the broadcasts announced: the rescue sweep and the supply drop.
+  const day = Math.floor(game.tick / 24);
+  const sweep = game.radio.knownSweeps.find((w) => w.toDay >= day);
+  const drop = game.radio.knownDrops.find((w) => w.toDay >= day);
+  // The radio read aloud (a device setting, not part of the game).
+  useSyncExternalStore(radioVoice.subscribe, radioVoice.getSnapshot, () => '');
+  const voice = radioVoice.supported && radioVoice.hasVoice(getLocale());
   const listener = LISTENER[game.character?.gender ?? 'male'];
 
   const send = (req: TransmitRequest) => {
@@ -149,6 +163,31 @@ export function RadioDialog({
             )}
             {comms.sosHeard > 0 && (
               <span className={styles.tag}>{t('comms.sosHeard', { n: comms.sosHeard })}</span>
+            )}
+            {sweep && (
+              <span className={styles.tag} data-tone={sweep.fromDay <= day ? 'good' : 'warn'}>
+                {sweep.fromDay <= day
+                  ? t('radio.rescueNow')
+                  : t('radio.rescueWhen', { when: windowLabel(sweep, content) })}
+              </span>
+            )}
+            {drop && (
+              <span className={styles.tag} data-tone="good">
+                {t('radio.dropUntil', { date: logTimestamp(drop.toDay * 24, content).date })}
+              </span>
+            )}
+            {radioVoice.supported && (
+              <button
+                type="button"
+                className={styles.tag}
+                data-tone={voice && radioVoice.enabled ? 'good' : undefined}
+                aria-pressed={voice && radioVoice.enabled}
+                disabled={!voice}
+                title={voice ? t('comms.voiceHint') : t('comms.voiceUnavailable')}
+                onClick={() => radioVoice.setEnabled(!radioVoice.enabled)}
+              >
+                {voice && radioVoice.enabled ? t('comms.voiceOn') : t('comms.voiceOff')}
+              </button>
             )}
           </div>
           <button

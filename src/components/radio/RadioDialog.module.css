@@ -78,6 +78,21 @@
   border-radius: 999px;
 }
 
+button.tag {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: none;
+  cursor: pointer;
+}
+
+button.tag:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
 .tag[data-tone='good'] {
   color: var(--color-good);
   border-color: var(--color-good);
