@@ -4,6 +4,7 @@
  */
 
 import manListening from '@/assets/radio/man-listening.mp4';
+import womanListening from '@/assets/radio/woman-listening.mp4';
 import manWriting from '@/assets/journal/man-writing.mp4';
 import womanWriting from '@/assets/journal/woman-writing.mp4';
 import shelterBase from '@/assets/shelter/base.webp';
@@ -343,11 +344,14 @@ export const INBOX_REQUESTS: InboxRequest[] = [
   },
   {
     id: 'woman-radio',
+    current: womanListening,
+    inGame: true,
+    optional: true,
     title: 'Woman · listening to the radio',
     group: SURVIVOR,
     kind: 'video',
     details:
-      'Vertical (9:16, e.g. 720×1280): the woman at the table, tuning and listening to the radio. A few seconds, the camera still or barely moving, MP4 or WebM. Shown in the middle of the radio console; until it arrives she has none.',
+      'Vertical (9:16, e.g. 720×1280): the woman at the table, tuning and listening to the radio. A few seconds, the camera still or barely moving, MP4 or WebM. Shown in the middle of the radio console.',
   },
   {
     id: 'man-radio',

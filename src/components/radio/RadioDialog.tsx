@@ -26,6 +26,7 @@ import type {
 import { COMM_STATUS, RECEPTION, radioHistory, recordStatus } from './radioHistory';
 import styles from './RadioDialog.module.css';
 import manListening from '@/assets/radio/man-listening.mp4';
+import womanListening from '@/assets/radio/woman-listening.mp4';
 
 const SIGNAL: Record<SignalQuality, string> = {
   clear: 'comms.qualityClear',
@@ -63,7 +64,7 @@ const STATUS_TONE: Record<CommResult, 'good' | 'warn' | 'muted'> = {
 };
 
 /** The survivor listening at the radio, by gender (null: no clip yet, an empty frame). */
-const LISTENER: Record<Gender, string | null> = { male: manListening, female: null };
+const LISTENER: Record<Gender, string | null> = { male: manListening, female: womanListening };
 
 /**
  * The radio transmitter: predefined calls (SOS, position, survivors, scanning the band) and
