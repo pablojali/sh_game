@@ -8,31 +8,30 @@ import { useBilling } from '@/app/player/playerContext';
 import styles from './NewGamePage.module.css';
 
 /**
- * The disaster's clip over its picture, played once when the card is chosen, with sound when the
- * browser allows (choosing is a click), else muted. It stays on its last frame; a clip that
- * cannot play is hidden and the picture shows.
+ * The disaster's clip in place of its picture, on its first frame until played. Each change of
+ * `plays` (a tap on the card) plays it once from the start, with sound when the browser allows
+ * (a tap allows it), else muted. It stays on its last frame.
  */
-function CardClip({ src }: { src: string }) {
+function CardClip({ src, poster, plays }: { src: string; poster: string; plays: number }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const video = ref.current;
-    if (!video) return;
+    if (!video || plays === 0) return;
+    video.currentTime = 0;
     video.play().catch(() => {
       video.muted = true;
-      video.play().catch(() => setFailed(true));
+      void video.play().catch(() => undefined);
     });
-  }, []);
-  if (failed) return null;
+  }, [plays]);
   return (
     <video
       ref={ref}
       className={styles.clip}
       src={src}
+      poster={poster}
       playsInline
-      preload="auto"
+      preload="metadata"
       aria-hidden="true"
-      onError={() => setFailed(true)}
     />
   );
 }
@@ -49,8 +48,9 @@ export function DisasterCards({
 }) {
   const t = useT();
   const { locked } = useBilling();
-  // A disaster still to come cannot be chosen, but tapping it plays its clip (a fresh one each tap).
-  const [preview, setPreview] = useState<{ id: string; n: number } | null>(null);
+  // Taps on each card: every tap plays its clip again. A disaster still to come cannot be chosen,
+  // but its clip plays.
+  const [plays, setPlays] = useState<Record<string, number>>({});
   return (
     <div
       className={[styles.cards, className].filter(Boolean).join(' ')}
@@ -61,7 +61,7 @@ export function DisasterCards({
         const active = selected === s.id;
         const paid = s.available && locked(s.id);
         const clip = DISASTER_VIDEOS[s.id];
-        const previewing = !s.available && preview?.id === s.id;
+        const played = (plays[s.id] ?? 0) > 0;
         return (
           <button
             key={s.id}
@@ -71,16 +71,18 @@ export function DisasterCards({
             aria-disabled={!s.available}
             className={styles.card}
             data-active={active}
-            data-playing={previewing}
+            data-playing={played}
             onClick={() => {
               if (s.available) onSelect(active ? null : s.id);
-              else if (clip) setPreview((p) => ({ id: s.id, n: (p?.n ?? 0) + 1 }));
+              // Choosing plays the clip; taking the choice back does not.
+              if (!s.available || !active) setPlays((p) => ({ ...p, [s.id]: (p[s.id] ?? 0) + 1 }));
             }}
           >
             <span className={styles.art}>
-              <img src={DISASTER_IMAGES[s.id]} alt="" loading="lazy" />
-              {clip && (active || previewing) && (
-                <CardClip key={previewing ? (preview?.n ?? 0) : 'chosen'} src={clip} />
+              {clip ? (
+                <CardClip src={clip.src} poster={clip.poster} plays={plays[s.id] ?? 0} />
+              ) : (
+                <img src={DISASTER_IMAGES[s.id]} alt="" loading="lazy" />
               )}
             </span>
             <span className={styles.body}>
