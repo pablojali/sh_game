@@ -1,4 +1,8 @@
 import earthquakeVideo from '@/assets/disasters/video/earthquake.mp4';
+import meteorVideo from '@/assets/disasters/video/meteor.mp4';
+import nuclearVideo from '@/assets/disasters/video/nuclear.mp4';
+import tsunamiVideo from '@/assets/disasters/video/tsunami.mp4';
+import volcanoVideo from '@/assets/disasters/video/volcano.mp4';
 import earthquake from '@/assets/disasters/earthquake.webp';
 import meteor from '@/assets/disasters/meteor.webp';
 import nuclear from '@/assets/disasters/nuclear.webp';
@@ -14,7 +18,11 @@ export const DISASTER_IMAGES: Partial<Record<string, string>> = {
   meteor,
 };
 
-/** A short clip of each disaster, played once in its card when it is chosen (no loop). */
+/** A short clip of each disaster, played once in its card when it is chosen (no loop), or tapped while still to come. */
 export const DISASTER_VIDEOS: Partial<Record<string, string>> = {
   earthquake: earthquakeVideo,
+  tsunami: tsunamiVideo,
+  volcano: volcanoVideo,
+  nuclear: nuclearVideo,
+  meteor: meteorVideo,
 };
