@@ -1,10 +1,41 @@
+import { useEffect, useRef, useState } from 'react';
 import { formatCredits } from '@/app/format';
 import { scenarioList } from '@/data/content';
 import { Icon } from '@/components/icons/Icon';
-import { DISASTER_IMAGES } from '@/components/illustrations/disasterImages';
+import { DISASTER_IMAGES, DISASTER_VIDEOS } from '@/components/illustrations/disasterImages';
 import { useT } from '@/i18n/useT';
 import { useBilling } from '@/app/player/playerContext';
 import styles from './NewGamePage.module.css';
+
+/**
+ * The disaster's clip over its picture, played once when the card is chosen, with sound when the
+ * browser allows (choosing is a click), else muted. It stays on its last frame; a clip that
+ * cannot play is hidden and the picture shows.
+ */
+function CardClip({ src }: { src: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    video.play().catch(() => {
+      video.muted = true;
+      video.play().catch(() => setFailed(true));
+    });
+  }, []);
+  if (failed) return null;
+  return (
+    <video
+      ref={ref}
+      className={styles.clip}
+      src={src}
+      playsInline
+      preload="auto"
+      aria-hidden="true"
+      onError={() => setFailed(true)}
+    />
+  );
+}
 
 /** The disasters to choose from, as picture cards: on the home screen and in step 1. */
 export function DisasterCards({
@@ -27,6 +58,7 @@ export function DisasterCards({
       {scenarioList.map((s) => {
         const active = selected === s.id;
         const paid = s.available && locked(s.id);
+        const clip = DISASTER_VIDEOS[s.id];
         return (
           <button
             key={s.id}
@@ -41,6 +73,7 @@ export function DisasterCards({
           >
             <span className={styles.art}>
               <img src={DISASTER_IMAGES[s.id]} alt="" loading="lazy" />
+              {active && clip && <CardClip src={clip} />}
             </span>
             <span className={styles.body}>
               <span className={styles.nameRow}>
