@@ -332,7 +332,9 @@
     "discoveries": "Découvertes",
     "sector": "Secteur",
     "adviceDay": "Mieux vaut ne sortir qu’à partir du jour {day}.",
-    "adviceDaylight": "Mieux vaut ne sortir que de jour."
+    "adviceDaylight": "Mieux vaut ne sortir que de jour.",
+    "lockdownTitle": "Il est interdit de sortir",
+    "lockdownText": "Dehors, c’est beaucoup trop dangereux. Restez dans vos abris jusqu’au jour {day} : nous vous préviendrons à la radio quand ce sera sûr."
   },
   "map": {
     "title": "Carte d'exploration",

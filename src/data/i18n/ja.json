@@ -332,7 +332,9 @@
     "discoveries": "発見",
     "sector": "区域",
     "adviceDay": "外に出るのは{day}日目からがおすすめ。",
-    "adviceDaylight": "外に出るのは昼間だけがおすすめ。"
+    "adviceDaylight": "外に出るのは昼間だけがおすすめ。",
+    "lockdownTitle": "外出は許可されていません",
+    "lockdownText": "外は非常に危険です。{day}日目までシェルターから出ないでください。安全になったら無線でお知らせします。"
   },
   "map": {
     "title": "探索マップ",
