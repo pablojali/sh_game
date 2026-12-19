@@ -49,6 +49,8 @@ export function DisasterCards({
 }) {
   const t = useT();
   const { locked } = useBilling();
+  // A disaster still to come cannot be chosen, but tapping it plays its clip (a fresh one each tap).
+  const [preview, setPreview] = useState<{ id: string; n: number } | null>(null);
   return (
     <div
       className={[styles.cards, className].filter(Boolean).join(' ')}
@@ -59,6 +61,7 @@ export function DisasterCards({
         const active = selected === s.id;
         const paid = s.available && locked(s.id);
         const clip = DISASTER_VIDEOS[s.id];
+        const previewing = !s.available && preview?.id === s.id;
         return (
           <button
             key={s.id}
@@ -66,14 +69,19 @@ export function DisasterCards({
             role="radio"
             aria-checked={active}
             aria-disabled={!s.available}
-            disabled={!s.available}
             className={styles.card}
             data-active={active}
-            onClick={() => onSelect(active ? null : s.id)}
+            data-playing={previewing}
+            onClick={() => {
+              if (s.available) onSelect(active ? null : s.id);
+              else if (clip) setPreview((p) => ({ id: s.id, n: (p?.n ?? 0) + 1 }));
+            }}
           >
             <span className={styles.art}>
               <img src={DISASTER_IMAGES[s.id]} alt="" loading="lazy" />
-              {active && clip && <CardClip src={clip} />}
+              {clip && (active || previewing) && (
+                <CardClip key={previewing ? (preview?.n ?? 0) : 'chosen'} src={clip} />
+              )}
             </span>
             <span className={styles.body}>
               <span className={styles.nameRow}>

@@ -70,7 +70,7 @@
     transform var(--transition-fast);
 }
 
-.card:hover:not(:disabled) {
+.card:hover:not([aria-disabled='true']) {
   border-color: var(--color-accent-muted);
 }
 
@@ -84,21 +84,27 @@
   box-shadow: 0 0 0 1px var(--color-accent);
 }
 
-.card:disabled {
-  cursor: not-allowed;
+.card[aria-disabled='true'] {
+  cursor: pointer;
 }
 
-.card:disabled .art,
-.card:disabled .body {
+/* Still to come, but its clip can be watched: in colour while it plays. */
+.card[aria-disabled='true'][data-playing='true'] .art {
+  filter: none;
+  opacity: 1;
+}
+
+.card[aria-disabled='true'] .art,
+.card[aria-disabled='true'] .body {
   filter: grayscale(1);
   opacity: 0.4;
 }
 
-.card:disabled .art img {
+.card[aria-disabled='true'] .art img {
   filter: grayscale(0.5) brightness(0.8);
 }
 
-.card:disabled .art {
+.card[aria-disabled='true'] .art {
   filter: none;
   opacity: 0.6;
 }
@@ -134,7 +140,7 @@
   transition: transform 400ms ease;
 }
 
-.card:not(:disabled):hover .art img,
+.card:not([aria-disabled='true']):hover .art img,
 .card[data-active='true'] .art img {
   transform: scale(1.04);
 }
@@ -168,7 +174,7 @@
   border-color: var(--color-accent);
 }
 
-.card:disabled .check {
+.card[aria-disabled='true'] .check {
   color: var(--color-text-faint);
 }
 
@@ -278,7 +284,7 @@
   filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.55));
 }
 
-.card:not(:disabled):hover .art .figure,
+.card:not([aria-disabled='true']):hover .art .figure,
 .card[data-active='true'] .art .figure {
   transform: scale(1.03);
   transform-origin: 50% 100%;
