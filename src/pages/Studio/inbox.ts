@@ -34,6 +34,7 @@ import womanStand from '@/assets/survivor/stand-female.webp';
 import manStand from '@/assets/survivor/stand.webp';
 import womanFull from '@/assets/survivors/female-full.webp';
 import manFull from '@/assets/survivors/male-full.webp';
+import { studioApi } from './api';
 
 export interface InboxRequest {
   /** File name in the inbox, without extension. */
@@ -394,10 +395,10 @@ export interface InboxFile {
 
 /** Where the studio reads an uploaded file (the inbox is not served by the site). */
 export const rawUrl = (file: InboxFile) =>
-  `/api/studio/inbox/raw?name=${encodeURIComponent(file.name)}&v=${file.sha ?? String(file.size)}`;
+  studioApi(`inbox/raw?name=${encodeURIComponent(file.name)}&v=${file.sha ?? String(file.size)}`);
 
 export async function listInbox(): Promise<InboxFile[]> {
-  const res = await fetch('/api/studio/inbox');
+  const res = await fetch(studioApi('inbox'));
   const body = (await res.json().catch(() => ({}))) as { files?: InboxFile[]; error?: string };
   if (!res.ok) throw new Error(body.error ?? res.statusText);
   return body.files ?? [];
@@ -418,7 +419,7 @@ export async function saveToInbox(files: { name: string; file: Blob }[]): Promis
       files.map(async ({ name, file }) => ({ name, base64: await base64Of(file) })),
     ),
   };
-  const res = await fetch('/api/studio/inbox', {
+  const res = await fetch(studioApi('inbox'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),

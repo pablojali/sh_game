@@ -213,7 +213,7 @@ set: see [`supabase/README.md`](supabase/README.md).
 
 ## Private content studio
 
-The Studio (`/studio`) has two parts, switched at the top of its sidebar:
+The Studio (`/studio` on the dev server; studio.deuxdrapeaux.eu/shelter/ online) has two parts, switched at the top of its sidebar:
 
 - **Analysis** — how the public game is played: visits (and first-time visitors), games started,
   games being played right now (seen in the last 5 minutes) and games left mid-game; results
@@ -296,6 +296,21 @@ keys shorter than 24 characters are refused. A studio deployment without `STUDIO
 (503), not open. On the public game, its build's `_routes.json` only routes `/api/studio/*` to
 functions, which answers 404 there because the studio variables are not set.
 
+Where it lives: **studio.deuxdrapeaux.eu/shelter/**. The studio build uses Vite's `base: '/shelter/'`
+(the public game and the dev server stay at `/`), and its root opens the Studio (`/studio` still
+works). The hub at studio.deuxdrapeaux.eu (another repository) takes `/shelter/<rest>`, asks
+`sh-studio` for `/<rest>` with the same cookies and `x-forwarded-prefix: /shelter`, and turns
+redirects to `/x` into `/shelter/x`. So the app never writes a path starting with `/`: the router's
+basename, the API (`studioApi()` in `src/pages/Studio/api.ts`), pictures, downloads and links all go
+through `import.meta.env.BASE_URL`, and the key form posts to the forwarded prefix
+(`studio-server/base.ts`). The session cookie is the site's own (no `Domain`): the hub passes it on
+and the site checks it as always. Opened directly, `sh-studio.pages.dev` sends `/` to `/shelter/`,
+serves `/shelter/<rest>` itself and still asks for the key. The hub draws a fixed 44 px bar on top
+and sets `--dd-studio-bar: 44px`; every full-height or fixed-to-the-top layout subtracts
+`var(--dd-studio-bar, 0px)`, which is 0 without the hub. The studio build registers no service
+worker and keeps `X-Frame-Options: DENY`. `src/pages/Studio/studioBase.test.ts` builds it and serves
+it through a stand-in for the hub.
+
 ### One-time setup of the studio site (free plan)
 
 1. **Studio key.** Generate a long random key, e.g. `openssl rand -base64 32`, and keep it in your
@@ -315,7 +330,8 @@ functions, which answers 404 there because the studio variables are not set.
      - `GITHUB_BRANCH`: `main`
    - Save and Deploy. If you add the variables after the first deploy, redeploy (Deployments → …
      → Retry deployment): they apply from the next deploy.
-4. Open `https://sh-studio.pages.dev` in a private window: it must ask for the key.
+4. Open `https://sh-studio.pages.dev` in a private window: it must go to `/shelter/` and ask for
+   the key. Behind the hub: `https://studio.deuxdrapeaux.eu/shelter/`.
 
 Never set these variables on the public `sh-game` project.
 

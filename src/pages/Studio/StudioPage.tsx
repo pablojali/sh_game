@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes/paths';
+import { WEB_GAME_URL } from '@/app/player/services';
 import { AdBanner } from '@/components/ads/AdBanner';
 import type { AdsConfig } from '@/components/ads/ads';
 import { RewardedVideo } from '@/components/ads/RewardedVideo';
@@ -28,6 +29,7 @@ import { MediaContext } from './mediaContext';
 import { saveFiles, saveTarget, type SaveTarget } from './save';
 import { firstSection, SECTIONS, type Scope, type Section } from './sections';
 import { Analysis } from './Analysis';
+import { underBase } from './api';
 import { Marketing } from './Marketing';
 import { TextStudio } from './TextStudio';
 import { contentTexts, UI_TEXTS } from './textSets';
@@ -474,11 +476,17 @@ export function StudioPage() {
             </>
           )}
           <div className={styles.sideFoot}>
-            <a href={ROUTES.newGame} target="_blank" rel="noreferrer">
+            <a href={underBase(ROUTES.newGame.slice(1))} target="_blank" rel="noreferrer">
               Play-test ↗
             </a>
-            <Link to={ROUTES.home}>← Back to the game</Link>
-            {target.target === 'github' && <a href="/studio-logout">Sign out</a>}
+            {import.meta.env.MODE === 'studio' ? (
+              <a href={WEB_GAME_URL} target="_blank" rel="noreferrer">
+                Public game ↗
+              </a>
+            ) : (
+              <Link to={ROUTES.home}>← Back to the game</Link>
+            )}
+            {target.target === 'github' && <a href={underBase('studio-logout')}>Sign out</a>}
           </div>
         </aside>
 

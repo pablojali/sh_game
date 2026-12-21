@@ -1,4 +1,5 @@
 import type { InboxFile } from './inbox';
+import { studioApi } from './api';
 
 /** The voice-over languages (the game's). */
 export const LANGS = [
@@ -22,10 +23,12 @@ export const uploadsOf = (files: InboxFile[]) => files.filter((f) => f.name.star
 
 /** Where the studio plays (or downloads) a finished video. */
 export const promoUrl = (file: InboxFile, download = false) =>
-  `/api/studio/promo/raw?name=${encodeURIComponent(file.name)}&v=${file.sha ?? String(file.size)}${download ? '&download' : ''}`;
+  studioApi(
+    `promo/raw?name=${encodeURIComponent(file.name)}&v=${file.sha ?? String(file.size)}${download ? '&download' : ''}`,
+  );
 
 export async function listPromo(): Promise<InboxFile[]> {
-  const res = await fetch('/api/studio/promo');
+  const res = await fetch(studioApi('promo'));
   const body = (await res.json().catch(() => ({}))) as { files?: InboxFile[]; error?: string };
   if (!res.ok) throw new Error(body.error ?? res.statusText);
   return body.files ?? [];

@@ -1,6 +1,6 @@
 .stack {
   position: fixed;
-  top: 108px;
+  top: calc(108px + var(--dd-studio-bar, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;

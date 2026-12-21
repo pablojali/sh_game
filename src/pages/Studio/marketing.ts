@@ -1,3 +1,4 @@
+import { studioApi } from './api';
 /** What `/api/studio/marketing` returns (the `studio_marketing` database function). */
 export interface MarketingReport {
   generatedAt: string;
@@ -62,7 +63,7 @@ export type MarketingLoad =
 
 export async function fetchMarketing(): Promise<MarketingLoad> {
   try {
-    const res = await fetch('/api/studio/marketing', { cache: 'no-store' });
+    const res = await fetch(studioApi('marketing'), { cache: 'no-store' });
     const body = (await res.json().catch(() => ({}))) as Partial<MarketingReport> & {
       error?: string;
       setup?: boolean;
