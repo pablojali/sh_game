@@ -47,22 +47,49 @@ export async function validSession(
   return sameSecret(sig, await hmac(key, `studio:${exp}`));
 }
 
-export function readCookie(request: Request, name: string): string | undefined {
+/** Every value of a cookie: a browser can send two with one name (host-only and Domain). */
+export function readCookies(request: Request, name: string): string[] {
   const header = request.headers.get('cookie') ?? '';
+  const values: string[] = [];
   for (const part of header.split(';')) {
     const [k, ...v] = part.trim().split('=');
-    if (k === name) return v.join('=');
+    if (k === name) values.push(v.join('='));
   }
-  return undefined;
+  return values;
 }
 
-export function sessionCookie(value: string, maxAge = SESSION_DAYS * 86400): string {
-  return `${COOKIE}=${value}; Path=/; Max-Age=${String(maxAge)}; HttpOnly; Secure; SameSite=Strict`;
+export function readCookie(request: Request, name: string): string | undefined {
+  return readCookies(request, name)[0];
 }
 
-/** Whether the request carries a valid session for this key. */
+/** The studios share one sign-in across deuxdrapeaux.eu and its subdomains. */
+export const SHARED_DOMAIN = 'deuxdrapeaux.eu';
+
+/** The Domain for the session cookie on this host: the shared one, or none (host-only). */
+export function cookieDomain(hostname: string): string | undefined {
+  const host = hostname.toLowerCase().replace(/\.$/, '');
+  return host === SHARED_DOMAIN || host.endsWith(`.${SHARED_DOMAIN}`) ? SHARED_DOMAIN : undefined;
+}
+
+export function sessionCookie(
+  value: string,
+  maxAge = SESSION_DAYS * 86400,
+  domain?: string,
+): string {
+  const scope = domain ? `; Domain=${domain}` : '';
+  return `${COOKIE}=${value}; Path=/${scope}; Max-Age=${String(maxAge)}; HttpOnly; Secure; SameSite=Strict`;
+}
+
+/** Sign-out: clears the cookie host-only and, on the shared domain, with Domain too. */
+export function clearSessionCookies(hostname: string): string[] {
+  const domain = cookieDomain(hostname);
+  return [sessionCookie('', 0), ...(domain ? [sessionCookie('', 0, domain)] : [])];
+}
+
+/** Whether the request carries a valid session for this key (any of its session cookies). */
 export async function signedIn(request: Request, key: string): Promise<boolean> {
-  return validSession(key, readCookie(request, COOKIE));
+  for (const value of readCookies(request, COOKIE)) if (await validSession(key, value)) return true;
+  return false;
 }
 
 /** Keys shorter than this are refused outright: the site would be too easy to guess into. */

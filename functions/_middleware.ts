@@ -1,4 +1,6 @@
 import {
+  clearSessionCookies,
+  cookieDomain,
   MIN_KEY_LENGTH,
   newSession,
   sameSecret,
@@ -57,16 +59,15 @@ export async function onRequest({ request, env, next }: Context): Promise<Respon
       status: 303,
       headers: {
         location: '/studio',
-        'set-cookie': sessionCookie(await newSession(key)),
+        'set-cookie': sessionCookie(await newSession(key), undefined, cookieDomain(url.hostname)),
         ...PRIVATE,
       },
     });
   }
   if (url.pathname === '/studio-logout') {
-    return new Response(null, {
-      status: 303,
-      headers: { location: '/studio-login', 'set-cookie': sessionCookie('', 0), ...PRIVATE },
-    });
+    const headers = new Headers({ location: '/studio-login', ...PRIVATE });
+    for (const cookie of clearSessionCookies(url.hostname)) headers.append('set-cookie', cookie);
+    return new Response(null, { status: 303, headers });
   }
 
   if (!(await signedIn(request, key))) {
