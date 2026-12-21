@@ -22,6 +22,7 @@ import {
   sameName,
 } from './studio-server/inbox';
 import { checkUpload } from './studio-server/media';
+import { studioHeaders } from './studio-server/headers';
 
 /**
  * Dev server only: the Studio's save endpoint, writing an edited data file back into src/data.
@@ -175,6 +176,23 @@ function pagesRoutes(studio: boolean): Plugin {
   };
 }
 
+/** The studio build may be framed by studio.deuxdrapeaux.eu (see studio-server/headers.ts). */
+function studioFraming(studio: boolean): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'studio-framing',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    async closeBundle() {
+      if (!studio) return;
+      const file = join(outDir, '_headers');
+      await writeFile(file, studioHeaders(await readFile(file, 'utf8')));
+    },
+  };
+}
+
 /**
  * The public game's service worker (PWA): precaches the whole build, so the game installs and
  * runs offline. Not in the studio build, which sits behind its key lock.
@@ -242,6 +260,7 @@ export default defineConfig(({ command, mode }) => ({
     react(),
     studioSave(loadEnv(mode, process.cwd(), 'SUPABASE_') as AnalyticsEnv),
     pagesRoutes(mode === 'studio'),
+    studioFraming(mode === 'studio'),
     offlineShell(mode !== 'studio'),
   ],
   define: {
