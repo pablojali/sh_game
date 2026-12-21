@@ -2,7 +2,7 @@
 
 .backdrop {
   position: fixed;
-  inset: 0;
+  inset: var(--dd-studio-bar, 0px) 0 0;
   z-index: 60;
   display: grid;
   place-items: center;
@@ -640,6 +640,6 @@
 /* The general's warning, over the map (story dialogs sit under it otherwise). */
 .overMap {
   position: fixed;
-  inset: 0;
+  inset: var(--dd-studio-bar, 0px) 0 0;
   z-index: 70;
 }

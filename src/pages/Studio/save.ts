@@ -1,3 +1,4 @@
+import { studioApi } from './api';
 /**
  * Where "save" goes: the project files on the dev server, or a commit on GitHub from the private
  * studio site (a Cloudflare Pages Function behind the studio key). Without either, the Studio
@@ -11,7 +12,7 @@ export type SaveTarget =
 
 export async function saveTarget(): Promise<SaveTarget> {
   try {
-    const res = await fetch('/api/studio/info');
+    const res = await fetch(studioApi('info'));
     if (!res.ok) return { target: 'none' };
     const info = (await res.json()) as SaveTarget;
     return info.target === 'disk' || info.target === 'github' ? info : { target: 'none' };
@@ -43,7 +44,7 @@ export async function saveFiles(files: { path: string; data: unknown }[]): Promi
       files.map(async ({ path, data }) => ({ path, text: await formatJson(data) })),
     ),
   };
-  const res = await fetch('/api/studio/save', {
+  const res = await fetch(studioApi('save'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -62,7 +63,7 @@ export async function uploadMedia(dir: string, name: string, blob: Blob): Promis
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000)
     bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  const res = await fetch('/api/studio/upload', {
+  const res = await fetch(studioApi('upload'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ dir, name, base64: btoa(bin) }),

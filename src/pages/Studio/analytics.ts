@@ -1,3 +1,4 @@
+import { studioApi } from './api';
 /** Reading and summing the Analysis page's statistics (see Analysis.tsx). */
 
 /** What `/api/studio/analytics` returns (the `studio_analytics` database function). */
@@ -113,7 +114,7 @@ export type Load =
 
 export async function fetchAnalytics(): Promise<Load> {
   try {
-    const res = await fetch('/api/studio/analytics', { cache: 'no-store' });
+    const res = await fetch(studioApi('analytics'), { cache: 'no-store' });
     const body = (await res.json().catch(() => ({}))) as Partial<AnalyticsReport> & {
       error?: string;
       setup?: boolean;
@@ -160,7 +161,7 @@ export function totals(list: ScenarioStats[]) {
 /** Leaves a player's account out of the statistics, or puts it back. Returns an error or null. */
 export async function setPlayerExcluded(email: string, excluded: boolean): Promise<string | null> {
   try {
-    const res = await fetch('/api/studio/analytics/exclude', {
+    const res = await fetch(studioApi('analytics/exclude'), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email, excluded }),

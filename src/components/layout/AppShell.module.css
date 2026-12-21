@@ -1,5 +1,5 @@
 .shell {
-  height: 100dvh;
+  height: calc(100dvh - var(--dd-studio-bar, 0px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -32,7 +32,7 @@
 @media (orientation: portrait) and (max-width: 900px) {
   .shell {
     height: auto;
-    min-height: 100dvh;
+    min-height: calc(100dvh - var(--dd-studio-bar, 0px));
     overflow: visible;
   }
 }

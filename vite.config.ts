@@ -21,8 +21,8 @@ import {
   readInboxUploads,
   sameName,
 } from './studio-server/inbox';
+import { STUDIO_BASE } from './studio-server/base';
 import { checkUpload } from './studio-server/media';
-import { studioHeaders } from './studio-server/headers';
 
 /**
  * Dev server only: the Studio's save endpoint, writing an edited data file back into src/data.
@@ -176,23 +176,6 @@ function pagesRoutes(studio: boolean): Plugin {
   };
 }
 
-/** The studio build may be framed by studio.deuxdrapeaux.eu (see studio-server/headers.ts). */
-function studioFraming(studio: boolean): Plugin {
-  let outDir = 'dist';
-  return {
-    name: 'studio-framing',
-    apply: 'build',
-    configResolved(config) {
-      outDir = config.build.outDir;
-    },
-    async closeBundle() {
-      if (!studio) return;
-      const file = join(outDir, '_headers');
-      await writeFile(file, studioHeaders(await readFile(file, 'utf8')));
-    },
-  };
-}
-
 /**
  * The public game's service worker (PWA): precaches the whole build, so the game installs and
  * runs offline. Not in the studio build, which sits behind its key lock.
@@ -255,12 +238,14 @@ async function inboxFiles(dir: string): Promise<{ name: string; size: number }[]
 
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => ({
+  // The studio build is served under /shelter/ by the hub at studio.deuxdrapeaux.eu (see
+  // studio-server/base.ts); the public game and the dev server stay at the root.
+  base: mode === 'studio' ? STUDIO_BASE : '/',
   // The dev server's Analysis reads SUPABASE_* from a local, git-ignored .env file (all prefixes).
   plugins: [
     react(),
     studioSave(loadEnv(mode, process.cwd(), 'SUPABASE_') as AnalyticsEnv),
     pagesRoutes(mode === 'studio'),
-    studioFraming(mode === 'studio'),
     offlineShell(mode !== 'studio'),
   ],
   define: {

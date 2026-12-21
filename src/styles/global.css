@@ -18,7 +18,7 @@ html {
 
 body {
   margin: 0;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--dd-studio-bar, 0px));
   font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: 1.5;
@@ -29,7 +29,7 @@ body {
 }
 
 #root {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--dd-studio-bar, 0px));
 }
 
 a {

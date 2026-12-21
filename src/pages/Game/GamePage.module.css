@@ -5,7 +5,7 @@
   --hud-gauge: 40px;
   --hud-text: 13px;
   position: fixed;
-  inset: 0;
+  inset: var(--dd-studio-bar, 0px) 0 0;
   z-index: 1;
   overflow: hidden;
   background: #0d0e10;
