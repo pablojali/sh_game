@@ -47,10 +47,10 @@ describe('Personal journal', () => {
     const kcal = s.resources.foodKcal;
     const perDay = config.human.nutrition.fullRationKcalPerDay;
     expect(text).toContain(`${String(Math.floor(kcal / (perDay * 0.5)))} days eating little`);
-    expect(text).toContain(`${String(Math.floor(kcal / perDay))} days eating well`);
+    expect(text).toContain(`${String(Math.floor(kcal / perDay))} eating well`);
     const water = s.resources.potableWaterL;
-    expect(text).toContain(`${String(Math.floor(water / 1.5))} days drinking 1.5 liters`);
-    expect(text).toContain(`${String(Math.floor(water / 2.5))} days drinking 2.5 liters`);
+    expect(text).toContain(`${String(Math.floor(water / 1.5))} days at 1.5 L a day`);
+    expect(text).toContain(`${String(Math.floor(water / 2.5))} at 2.5 L`);
     expect(text).toMatch(/Installed: .*radio/i);
     // The three-day pages keep their own numbering.
     const later = untilPage(s, content);
@@ -164,7 +164,7 @@ describe('Personal journal', () => {
     expect(s.expedition).not.toBeNull();
     s = untilPage(s, signals);
     const text = journalEntries(s)[1]?.paragraphs.join(' ') ?? '';
-    expect(text).toMatch(/look for the rescue teams/);
+    expect(text).toMatch(/find the rescue teams/);
     expect(text).toMatch(/On the way, /);
     expect(text).not.toMatch(/\bi \w/);
     expect(text).toMatch(/army marker/);

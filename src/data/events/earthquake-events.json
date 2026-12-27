@@ -63,7 +63,7 @@
   {
     "id": "electrical-fault",
     "title": "Electrical fault",
-    "message": "A short circuit tripped part of the electrical system. The affected equipment is offline until repaired.",
+    "message": "A short circuit tripped part of the power. That equipment is down until repaired.",
     "category": "power",
     "severity": "warning",
     "baseChancePerDay": 0.004,
@@ -157,7 +157,7 @@
   {
     "id": "solar-debris",
     "title": "Debris on solar panels",
-    "message": "Ash and debris have settled on the panels. Solar output is reduced until they are cleaned.",
+    "message": "Ash and debris on the panels. Less solar power until cleaned.",
     "category": "power",
     "severity": "info",
     "baseChancePerDay": 0.012,
@@ -177,7 +177,7 @@
   {
     "id": "gastro-illness",
     "title": "Stomach illness",
-    "message": "Nausea and diarrhoea: probably spoiled food. Fluid needs rise while it lasts.",
+    "message": "Nausea and diarrhoea, likely spoiled food. You need more water for now.",
     "category": "health",
     "severity": "warning",
     "baseChancePerDay": 0.006,
@@ -246,7 +246,7 @@
   {
     "id": "structural-crack",
     "title": "New structural crack",
-    "message": "A crack opened in the shell. Integrity dropped and groundwater is seeping in.",
+    "message": "A crack in the shell. Integrity is down and groundwater is seeping in.",
     "category": "structure",
     "severity": "warning",
     "baseChancePerDay": 0.001,
@@ -268,7 +268,7 @@
   {
     "id": "food-spoilage",
     "title": "Food spoilage",
-    "message": "Mould got into part of the food store. The affected supplies were discarded.",
+    "message": "Mould in part of the food store. That food was thrown out.",
     "category": "food",
     "severity": "warning",
     "baseChancePerDay": 0.001,
