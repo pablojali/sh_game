@@ -673,12 +673,6 @@ export function ShelterView({
         )}
         {onHotspot &&
           hotspots?.map((h) => <Hotspot key={h.id} id={h.id} label={h.label} onPick={onHotspot} />)}
-
-        {preview && (
-          <text x={W / 2} y={H - 24} textAnchor="middle" className={styles.label}>
-            FAINT ITEMS = AVAILABLE, NOT INSTALLED
-          </text>
-        )}
       </svg>
     </Pack.Provider>
   );
