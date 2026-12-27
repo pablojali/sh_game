@@ -2,16 +2,14 @@
   {
     "id": "solarPanels",
     "name": "Solar panels",
-    "description": "1.2 kW photovoltaic array on the surface hatch, wired down to the shelter.",
+    "description": "1.2 kW panels on the surface.",
     "price": 5000,
     "kind": "installation",
     "category": "power",
-    "effects": ["Generates electricity during daylight (up to 1.2 kW at peak)."],
+    "effects": ["Power during the day."],
     "limitations": [
-      "Output depends on daylight hours, season and cloud cover.",
-      "Mounted on the surface: exposed to earthquake and aftershock damage.",
-      "Needs storage to deliver power at night.",
-      "Dust and debris slowly reduce output; maintenance restores it."
+      "Less with clouds and in winter; nothing at night.",
+      "Exposed to aftershocks; dust lowers output."
     ],
     "params": {
       "peakW": 1200
@@ -27,16 +25,12 @@
   {
     "id": "batteryStorage",
     "name": "Battery storage",
-    "description": "10 kWh lithium battery bank with charge controller.",
+    "description": "10 kWh lithium battery bank.",
     "price": 3000,
     "kind": "installation",
     "category": "power",
-    "effects": ["Adds 10 kWh of storage to the 1.5 kWh base battery."],
-    "limitations": [
-      "Finite capacity; it does not generate power.",
-      "Capacity fades as condition drops (cycling, humidity, damage).",
-      "Loses a little charge every day."
-    ],
+    "effects": ["+10 kWh of storage."],
+    "limitations": ["Stores power; doesn’t make it.", "Loses capacity with wear."],
     "params": {
       "capacityWh": 10000
     },
@@ -51,18 +45,14 @@
   {
     "id": "rainCollector",
     "name": "Rain collector",
-    "description": "Surface catchment with a gravity filter and a 300 L cistern feeding the shelter.",
+    "description": "Surface catchment, filter and 300 L cistern.",
     "price": 2500,
     "kind": "installation",
     "category": "water",
-    "effects": [
-      "Collects and filters rainwater into drinking water on rainy days (up to 30 L on a stormy day).",
-      "Adds 300 L of water storage."
-    ],
+    "effects": ["Drinking water on rainy days (up to 30 L).", "+300 L of water storage."],
     "limitations": [
-      "Only works when it rains; dry spells can last weeks.",
-      "Mounted on the surface: exposed to earthquake and aftershock damage.",
-      "The filter clogs with use and needs regular maintenance."
+      "Nothing in dry spells.",
+      "Exposed to aftershocks; the filter needs maintenance."
     ],
     "params": {
       "litersPerStormDay": 30,
@@ -80,16 +70,12 @@
   {
     "id": "ventilation",
     "name": "Ventilation system",
-    "description": "Filtered intake and exhaust fans with ducting to the surface.",
+    "description": "Filtered fans ducted to the surface.",
     "price": 2500,
     "kind": "installation",
     "category": "air",
-    "effects": ["Renews indoor air: keeps air quality up and humidity down."],
-    "limitations": [
-      "Needs electricity (35 W low, 80 W high).",
-      "Moving air also carries heat out of the shelter.",
-      "Fans and filters wear while running."
-    ],
+    "effects": ["Keeps the air clean and dry."],
+    "limitations": ["Uses power (35–80 W) and lets heat out.", "Wears while running."],
     "params": {},
     "degradation": {
       "wearPerHour": 0.006,
@@ -106,15 +92,8 @@
     "price": 3500,
     "kind": "installation",
     "category": "power",
-    "effects": [
-      "Starts automatically when the battery falls below 20 % and charges it to 80 %.",
-      "Includes 100 L of fuel."
-    ],
-    "limitations": [
-      "Burns 0.6 L of fuel per running hour; fuel cannot be replenished.",
-      "Exhaust degrades air quality, badly so without ventilation.",
-      "Wears quickly while running; needs maintenance."
-    ],
+    "effects": ["Charges the battery when it drops below 20 %."],
+    "limitations": ["0.6 L of fuel per hour; no refills.", "Fumes foul the air; wears fast."],
     "params": {
       "outputW": 1500,
       "fuelLph": 0.6,
@@ -133,15 +112,12 @@
   {
     "id": "medicalSupplies",
     "name": "Medical supplies",
-    "description": "Stocked first-aid and medicine cabinet.",
+    "description": "First-aid and medicine cabinet.",
     "price": 1500,
     "kind": "supply",
     "category": "medical",
-    "effects": ["Adds 10 medical units, used automatically for illness, injury and low health."],
-    "limitations": [
-      "Consumable: each treatment uses a unit.",
-      "Speeds recovery; does not prevent illness."
-    ],
+    "effects": ["+10 medical units, used automatically."],
+    "limitations": ["Each treatment uses one unit."],
     "params": {
       "units": 10
     },
@@ -156,20 +132,16 @@
   {
     "id": "radio",
     "name": "Radio",
-    "description": "Hand-crank shortwave receiver with an antenna run up the access shaft.",
+    "description": "Hand-crank shortwave radio.",
     "price": 0,
     "included": true,
     "kind": "installation",
     "category": "comms",
     "effects": [
-      "Every evening at 20:00 you hear the news: rescue-team sweeps, supply drops, weather forecasts and other survivors.",
-      "Knowing when the search team is near lets you go out to meet them."
+      "News every evening at 20:00: rescue teams, supply drops, weather.",
+      "Call for help and give your position."
     ],
-    "limitations": [
-      "Needs no electricity: a few turns of the crank each evening.",
-      "Only receives; nobody can hear you.",
-      "Sensitive to shocks; needs occasional maintenance."
-    ],
+    "limitations": ["Short range on the crank alone.", "Sensitive to shocks; needs maintenance."],
     "params": {},
     "degradation": {
       "wearPerHour": 0.001,
@@ -182,16 +154,13 @@
   {
     "id": "foodLittle",
     "name": "Food · little",
-    "description": "Canned and dried food for about 2 months.",
+    "description": "Canned and dried food.",
     "price": 800,
     "kind": "supply",
     "category": "food",
     "group": "food",
-    "effects": ["Adds 50,000 kcal (about 30 days at a reduced ration)."],
-    "limitations": [
-      "Shelf-stable; may spoil a little in damp conditions.",
-      "When the store is empty you must go outside to find more."
-    ],
+    "effects": ["+50,000 kcal (≈30 days on a reduced ration)."],
+    "limitations": ["May spoil a little in the damp."],
     "params": {
       "kcal": 50000
     },
@@ -206,16 +175,13 @@
   {
     "id": "foodMedium",
     "name": "Food · medium",
-    "description": "Canned and dried food for about 6 months.",
+    "description": "Canned and dried food.",
     "price": 2000,
     "kind": "supply",
     "category": "food",
     "group": "food",
-    "effects": ["Adds 1200,000 kcal (about 90 days at a reduced ration)."],
-    "limitations": [
-      "Shelf-stable; may spoil a little in damp conditions.",
-      "When the store is empty you must go outside to find more."
-    ],
+    "effects": ["+200,000 kcal (≈120 days on a reduced ration)."],
+    "limitations": ["May spoil a little in the damp."],
     "params": {
       "kcal": 200000
     },
@@ -230,16 +196,13 @@
   {
     "id": "foodLots",
     "name": "Food · lots",
-    "description": "Canned and dried food for a full year.",
+    "description": "Canned and dried food.",
     "price": 3500,
     "kind": "supply",
     "category": "food",
     "group": "food",
-    "effects": ["Adds 400,000 kcal (about 200 days at a reduced ration)."],
-    "limitations": [
-      "Shelf-stable; may spoil a little in damp conditions.",
-      "When the store is empty you must go outside to find more."
-    ],
+    "effects": ["+400,000 kcal (≈240 days on a reduced ration)."],
+    "limitations": ["May spoil a little in the damp."],
     "params": {
       "kcal": 400000
     },
@@ -254,13 +217,13 @@
   {
     "id": "waterLittle",
     "name": "Water · little",
-    "description": "Bottled drinking water for about 2 months.",
+    "description": "Bottled drinking water.",
     "price": 500,
     "kind": "supply",
     "category": "water",
     "group": "water",
-    "effects": ["Adds 100 L of drinking water (about 40 days at 2.5 L a day)."],
-    "limitations": ["Finite: once it runs out you must go outside to find more."],
+    "effects": ["+100 L (≈40 days at 2.5 L a day)."],
+    "limitations": [],
     "params": {
       "liters": 100
     },
@@ -275,13 +238,13 @@
   {
     "id": "waterMedium",
     "name": "Water · medium",
-    "description": "Bottled drinking water for about 6 months.",
+    "description": "Bottled drinking water.",
     "price": 1200,
     "kind": "supply",
     "category": "water",
     "group": "water",
-    "effects": ["Adds 250 L of drinking water (about 100 days at 2.5 L a day)."],
-    "limitations": ["Finite: once it runs out you must go outside to find more."],
+    "effects": ["+250 L (≈100 days at 2.5 L a day)."],
+    "limitations": [],
     "params": {
       "liters": 250
     },
@@ -296,13 +259,13 @@
   {
     "id": "waterLots",
     "name": "Water · lots",
-    "description": "Bottled drinking water for a full year.",
+    "description": "Bottled drinking water.",
     "price": 2500,
     "kind": "supply",
     "category": "water",
     "group": "water",
-    "effects": ["Adds 600 L of drinking water (about 240 days at 2.5 L a day)."],
-    "limitations": ["Finite: once it runs out you must go outside to find more."],
+    "effects": ["+600 L (≈240 days at 2.5 L a day)."],
+    "limitations": [],
     "params": {
       "liters": 600
     },
