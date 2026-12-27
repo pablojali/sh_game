@@ -8,20 +8,20 @@
     "the riverside park"
   ],
   "sweepAnnounce": [
-    "This is Daniel from Search and Rescue, team four. We will sweep your district from {from} to {to}. Survivors: get to the surface in daylight and make yourselves seen.",
-    "Rescue convoy update: sector sweeps resume {from} through {to}. If you can hear this, be outside and signal. Smoke, mirrors, anything."
+    "Daniel, Search and Rescue, team four. We sweep your district from {from} to {to}. Survivors: come up in daylight and be seen.",
+    "Rescue convoy: sweeps resume {from} through {to}. Be outside and signal. Smoke, mirrors, anything."
   ],
   "sweepToday": [
-    "Search and Rescue is in your district today. Get to the surface and signal. We will not be back for weeks.",
-    "Team four on air: we are moving street by street through your sector right now. Come out and make noise."
+    "Search and Rescue is in your district today. Come up and signal. We won’t be back for weeks.",
+    "Team four: we’re going street by street through your sector now. Come out and make noise."
   ],
   "dropAnnounce": [
-    "Relief flight confirms a supply drop over {place}. Water, rations, medicine. It will not last long once people find it.",
+    "Supply drop confirmed over {place}. Water, rations, medicine. It won’t last long.",
     "Air drop delivered at {place}. If you are short of food or water, now is the time to go."
   ],
   "chatter": [
     "…anyone on this frequency, I'm in a cellar off Main Street. Two of us. We're okay. Over.",
-    "This is Daniel from Search and Rescue: keep dry and keep warm. Illness kills more people than the quake did.",
+    "Daniel, Search and Rescue: keep dry and warm. Illness kills more than the quake did.",
     "This is Radio Relief. Aftershocks continue. Stay away from damaged buildings.",
     "…is there anyone out there? I keep the radio on all night. It helps.",
     "This is Daniel from Search and Rescue: we know you are out there. Ration carefully and hold on.",
@@ -30,7 +30,7 @@
     "…if you hear this, the bridge on the ring road is gone. Do not try to cross.",
     "Radio Relief: water from broken mains is not safe. Boil it or don't drink it.",
     "…can anyone hear me? Third night in the dark. Just tell me I'm not the only one. Over.",
-    "This is Daniel from Search and Rescue: if you are trapped, knock three times every hour. Our teams listen for it.",
+    "Daniel, Search and Rescue: if you’re trapped, knock three times every hour. We listen for it.",
     "This is Radio Relief. The field hospital at the stadium has power again.",
     "…we found a dog in the rubble of the bakery. He's fine. He's ours now, I guess. Over.",
     "Volunteers needed at the north camp: anyone who can cook, carry or just sit with the kids.",
@@ -42,13 +42,13 @@
     "Forecast for tomorrow: overcast with steady rain."
   ],
   "forecastDry": ["Weather: dry and clear tomorrow.", "Forecast for tomorrow: no rain expected."],
-  "lockdownLifted": "This is General Victoria Hayes, Army Rescue Command. From tomorrow at dawn the surface is open again. Aftershocks continue: go out only by daylight and only if you must. Our teams will start sweeping the districts in the coming days.",
+  "lockdownLifted": "General Victoria Hayes, Army Rescue Command. From dawn tomorrow the surface is open. Go out only by day, only if you must. Sweeps start in the coming days.",
   "situation": {
     "early": [
       {
         "speaker": "general",
         "bulletin": true,
-        "text": "The central hospital has lost its east wing; patients are being treated in the car park under floodlights. Do not try to reach it on foot."
+        "text": "The central hospital lost its east wing; patients are treated in the car park. Don’t try to reach it on foot."
       },
       {
         "speaker": "anchor",
@@ -58,17 +58,17 @@
       {
         "speaker": "rescue",
         "bulletin": true,
-        "text": "Fire crews report more than forty fires burning in the old town, fed by broken gas mains. The smoke will drift north tonight."
+        "text": "Over forty fires are burning in the old town, fed by gas leaks. The smoke drifts north tonight."
       },
       {
         "speaker": "general",
         "bulletin": true,
-        "text": "Three schools in the western districts have collapsed. The day had not started; most of the buildings were empty."
+        "text": "Three schools in the west collapsed. It was before class; most were empty."
       },
       {
         "speaker": "general",
         "bulletin": true,
-        "text": "The water treatment plant is offline. Tap water, where it still runs, is not safe to drink. Do not drink it."
+        "text": "The water plant is down. Tap water is not safe. Don’t drink it."
       },
       {
         "speaker": "rescue",
@@ -78,12 +78,12 @@
       {
         "speaker": "anchor",
         "bulletin": true,
-        "text": "Official figures: more than twelve thousand buildings damaged, four thousand destroyed. These numbers will rise."
+        "text": "Official count: twelve thousand buildings damaged, four thousand destroyed. It will rise."
       },
       {
         "speaker": "general",
         "bulletin": true,
-        "text": "The airport runway is cracked along its length. Relief flights are being diverted to the military base in the hills."
+        "text": "The airport runway is cracked. Relief flights go to the military base in the hills."
       }
     ],
     "middle": [
@@ -95,12 +95,12 @@
       {
         "speaker": "general",
         "bulletin": true,
-        "text": "Engineers have closed the northern ring road: three overpasses are unsafe. Convoys are using the coast road."
+        "text": "The northern ring road is closed: three overpasses are unsafe. Convoys use the coast road."
       },
       {
         "speaker": "rescue",
         "bulletin": true,
-        "text": "The fires in the old town are out. Nineteen blocks are gone. Teams are searching the rubble by hand."
+        "text": "The old town fires are out. Nineteen blocks are gone. Teams dig by hand."
       },
       {
         "speaker": "general",
@@ -110,12 +110,12 @@
       {
         "speaker": "anchor",
         "bulletin": false,
-        "text": "The water company has restored one reservoir. Distribution points will open in the eastern districts first."
+        "text": "One reservoir is back. Water points open first in the east."
       },
       {
         "speaker": "general",
         "bulletin": true,
-        "text": "Aftershock activity is falling, but damaged buildings are still coming down. Keep away from anything with cracks."
+        "text": "Fewer aftershocks, but damaged buildings still fall. Stay away from cracks."
       },
       {
         "speaker": "rescue",
@@ -125,7 +125,7 @@
       {
         "speaker": "anchor",
         "bulletin": false,
-        "text": "The rubble crews have reached the central station. They report survivors in the underground platforms."
+        "text": "Crews reached the central station. Survivors on the underground platforms."
       }
     ],
     "late": [
@@ -137,7 +137,7 @@
       {
         "speaker": "anchor",
         "bulletin": false,
-        "text": "The first temporary bridge across the river opened this morning. Rescue convoys can now reach the southern districts."
+        "text": "The first temporary bridge opened this morning. Convoys can reach the south now."
       },
       {
         "speaker": "general",
@@ -152,17 +152,17 @@
       {
         "speaker": "rescue",
         "bulletin": true,
-        "text": "Rescue teams have now searched most of the city. If you are still underground, listen for the sweeps and be ready."
+        "text": "Most of the city has been searched. If you’re still underground, listen for the sweeps."
       },
       {
         "speaker": "general",
         "bulletin": false,
-        "text": "Officials are preparing the return. Buildings are being marked: green to enter, yellow with care, red to be demolished."
+        "text": "The return is being prepared. Buildings are marked: green enter, yellow care, red demolish."
       },
       {
         "speaker": "anchor",
         "bulletin": false,
-        "text": "The city has held a minute of silence for the victims. The names are being read on this frequency each morning."
+        "text": "A minute of silence for the victims. Their names are read here each morning."
       },
       {
         "speaker": "anchor",
@@ -172,20 +172,20 @@
     ]
   },
   "personal": [
-    "Family messages. Marta Ilić is looking for her husband Goran, last seen at the tram depot. She is at the stadium camp.",
-    "…this is Daniel. I'm looking for my mother, Rosa Vidal, flat 4B on Linden Street. Mum, if you hear this, I'm alive. I'm coming.",
-    "Family messages. The twins from Saint Anne's school, Lea and Nina, are safe with their teacher. Parents, go to the north camp.",
-    "…anyone who was at the central station that morning: a boy in a red coat, six years old, answers to Tomi. Please.",
+    "Family messages. Marta Ilić seeks her husband Goran, last seen at the tram depot. She’s at the stadium camp.",
+    "…this is Daniel. Rosa Vidal, flat 4B on Linden Street: Mum, if you hear this, I’m alive. I’m coming.",
+    "Family messages. Lea and Nina, the twins from Saint Anne’s, are safe with their teacher. Parents: north camp.",
+    "…anyone at the central station that morning: a boy in a red coat, six, called Tomi. Please.",
     "Family messages. To Petra from Ivo: I waited at the bridge every day. I'll keep waiting. Over.",
-    "…my grandfather doesn't hear well and won't leave his cellar on Mill Lane. If a team passes, knock loud. His name is Josip.",
-    "Family messages. Missing since the quake: Elena Novak, nurse at the city hospital. Her colleagues are asking for her.",
-    "…to whoever left the note on the pharmacy door: we got your message. Your sister is with us. She's okay.",
-    "Family messages. Found at the riverside park: a small girl who says her name is Ana and her cat is Pepper. Is anyone looking for her?",
-    "…Sara, it's Marco. I kept the radio you gave me. I talk into it every night in case you're listening.",
-    "Family messages. The Horvat family is complete. All five. They asked us to say thank you to the rescue team.",
-    "…if anyone has seen an old man with a blue cap and a walking stick near the market, that's my father. Please call on this frequency.",
-    "Family messages. No news yet of the night shift at the textile factory. Families are gathering at the school playground.",
-    "…this is Luka, twelve years old. I'm with the neighbours. Mum, I fed the cat like you said. Please come."
+    "…my grandfather Josip won’t leave his cellar on Mill Lane, and he’s hard of hearing. Teams: knock loud.",
+    "Family messages. Missing: Elena Novak, nurse at the city hospital. Her colleagues are asking for her.",
+    "…to whoever left the note on the pharmacy door: we got it. Your sister is with us. She’s okay.",
+    "Family messages. Found at the riverside park: a little girl, Ana, with her cat Pepper. Is anyone looking for her?",
+    "…Sara, it’s Marco. I kept the radio you gave me. I talk into it every night, in case.",
+    "Family messages. The Horvat family is together, all five. They thank the rescue team.",
+    "…an old man with a blue cap and a stick near the market: that’s my father. Please call on this frequency.",
+    "Family messages. No news yet of the textile factory’s night shift. Families gather at the school playground.",
+    "…this is Luka, I’m twelve. I’m with the neighbours. Mum, I fed the cat. Please come."
   ],
   "voices": {
     "lockdownLifted": "general",
@@ -200,20 +200,20 @@
   "comms": {
     "answers": {
       "sos": [
-        "Shelter, this is Search and Rescue. We hear you. Teams are stretched thin, but your call is logged. Keep the radio on. Over.",
+        "Shelter, Search and Rescue here. We hear you. Your call is logged. Keep the radio on. Over.",
         "Copy your mayday. You're on the list. Conserve water, stay put, and call again tomorrow. Over."
       ],
       "sosLockdown": [
-        "We hear you, shelter. Nobody can go in while the aftershocks continue. Stay inside and ration what you have. Your call is logged. Over.",
+        "We hear you, shelter. No one goes in while the aftershocks go on. Stay inside and ration. Your call is logged. Over.",
         "Copy. The city is closed: no teams until the lockdown lifts. Hold on down there. Over."
       ],
       "location": [
-        "Position received and marked. When the teams sweep your district, they will come to your hatch. Keep it clear. Over.",
+        "Position marked. When teams sweep your district, they’ll come to your hatch. Keep it clear. Over.",
         "We have your position. You're on the sweep map now. Listen for us. Over."
       ],
       "survivors": [
-        "There's a group sheltering in the school gym, maybe thirty people. Others on the north side, we can't confirm how many. Over.",
-        "Reports of survivors in cellars near the river. Nothing confirmed. Too many buildings, not enough eyes. Over.",
+        "About thirty people in the school gym. More on the north side, we can’t say how many. Over.",
+        "Reports of survivors in cellars by the river. Nothing confirmed. Not enough eyes. Over.",
         "We pulled people out of the railway yard tunnels. Beyond that, we honestly don't know. Over."
       ],
       "survivorsDrop": [
@@ -225,22 +225,22 @@
       ],
       "safe": ["Good to hear. Stay put and keep checking in. Others need us more right now. Over."],
       "medical": [
-        "We can't bring medicine to every door. Listen for supply drops on this channel: they carry first-aid kits. Over.",
+        "We can’t bring medicine to every door. Listen for supply drops: they carry first-aid kits. Over.",
         "No medical teams free. Keep wounds clean and dry; we'll announce the next drop. Over."
       ],
       "moving": [
-        "Negative. Do not move at night, and do not cross the collapsed districts. Wait for the announced windows. Over.",
+        "Negative. Don’t move at night or cross the collapsed districts. Wait for the announced windows. Over.",
         "If you must move, go in daylight and tell us first. Over."
       ],
       "groupAlive": [
-        "{group}: We hear you! We'll pass your call on to the rescue teams every time we reach them. Hang in there."
+        "{group}: We hear you! We’ll pass your call to the rescue teams. Hang in there."
       ],
       "groupSafe": ["{group}: Glad you're okay. We check this frequency every evening. Stay safe."],
       "groupMedical": [
-        "{group}: We don't have much, but we left a first-aid kit at your hatch. Wait until we're gone before you open."
+        "{group}: We don’t have much, but we left a first-aid kit at your hatch. Wait until we’re gone."
       ],
       "groupSurvivors": [
-        "{group}: There are more of us than you'd think. People in the metro, in basements on Elm Street. Nobody's alone down here.",
+        "{group}: There are more of us than you think. In the metro, in basements on Elm Street. Nobody’s alone.",
         "{group}: We heard a family calling from the old cinema yesterday. We haven't heard them since."
       ],
       "groupMoving": [
@@ -251,7 +251,7 @@
         "We caught a mayday through the static, nothing else. Who is calling? Repeat your message. Over."
       ],
       "locationPartial": [
-        "Your position report came in broken. We have part of it, not enough to send a team. Repeat when you can. Over.",
+        "Your position came in broken. Not enough to send a team. Repeat when you can. Over.",
         "Copy only fragments of your position. Say again, slowly. Over."
       ],
       "sayAgain": [
@@ -277,10 +277,10 @@
       }
     ],
     "relaySweep": [
-      "…automatic relay. Search and Rescue sweep scheduled for your district from {from} to {to}. Signal from the surface. Repeating…"
+      "…automatic relay. Search and Rescue sweep in your district from {from} to {to}. Signal from the surface. Repeating…"
     ],
     "relayRepeat": [
-      "…automatic relay. Stay inside. Ration water. Await further instructions on the evening broadcast. Repeating…"
+      "…automatic relay. Stay inside. Ration water. Wait for the evening broadcast. Repeating…"
     ]
   }
 }
