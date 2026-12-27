@@ -20,6 +20,7 @@ body {
   margin: 0;
   min-height: calc(100dvh - var(--dd-studio-bar, 0px));
   font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-base);
   line-height: 1.5;
   color: var(--color-text);
